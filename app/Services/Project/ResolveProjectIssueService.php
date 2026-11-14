@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Services\Project;
+
+use App\Enums\RoleName;
+use App\Enums\Status\ProjectIssueStatus;
+use App\Enums\Status\ProjectStatus;
+use App\Models\TransProjectIssue;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class ResolveProjectIssueService
+{
+    public function execute(TransProjectIssue $issue, string $resolutionNotes): TransProjectIssue
+    {
+        return DB::transaction(function () use ($issue, $resolutionNotes): TransProjectIssue {
+            [, $project] = ProjectMutation::lockProject($issue->project);
+            $user = auth()->user();
+
+            if (! Gate::allows('ResolveIssue:TransProjectHd')
+                || ($user->employee_id !== $project->pic_employee_id && ! $user->hasRole(RoleName::SuperAdmin->value))) {
+                throw new DomainException('Kendala hanya dapat diselesaikan PIC project atau Owner.');
+            }
+
+            $issue = $project->issues()->lockForUpdate()->findOrFail($issue->id);
+            if ($issue->status?->code !== ProjectIssueStatus::Open->value) {
+                throw new DomainException('Kendala sudah terselesaikan.');
+            }
+
+            $resolutionNotes = trim($resolutionNotes);
+            if ($resolutionNotes === '') {
+                throw ValidationException::withMessages(['resolution_notes' => 'Catatan penyelesaian wajib diisi.']);
+            }
+
+            $issue->update([
+                'resolved_at' => now(),
+                'resolved_by' => $user->id,
+                'resolution_notes' => $resolutionNotes,
+                'status_id' => ProjectMutation::statusId(ProjectIssueStatus::type()->value, ProjectIssueStatus::Resolved->value),
+            ]);
+
+            if ($project->status?->code === ProjectStatus::Blocked->value && ! $project->hasOpenIssue()) {
+                ProjectMutation::recordIssueTransition($project, ProjectStatus::OnProgress, $resolutionNotes);
+            }
+
+            return $issue->refresh();
+        });
+    }
+}

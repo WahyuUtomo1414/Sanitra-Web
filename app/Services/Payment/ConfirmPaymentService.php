@@ -9,12 +9,15 @@ use App\Models\MsStatus;
 use App\Models\TransSalesInvoiceHd;
 use App\Models\TransSalesOrderHd;
 use App\Models\TransSalesPayment;
+use App\Services\Project\CompleteProjectService;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class ConfirmPaymentService
 {
+    public function __construct(private CompleteProjectService $completeProject) {}
+
     public function execute(TransSalesPayment $payment): TransSalesPayment
     {
         return DB::transaction(function () use ($payment): TransSalesPayment {
@@ -45,6 +48,7 @@ class ConfirmPaymentService
                 throw new DomainException('Invoice sudah memiliki pembayaran yang dikonfirmasi.');
             }
 
+            $project = $order->project()->lockForUpdate()->first();
             $termIds = $invoice->items()->pluck('sales_term_id')->all();
             $terms = $order->terms()->whereKey($termIds)->with('status')->lockForUpdate()->get();
 
@@ -60,6 +64,10 @@ class ConfirmPaymentService
 
             foreach ($terms as $term) {
                 $term->update(['status_id' => $paidTermStatusId]);
+            }
+
+            if ($project !== null) {
+                $this->completeProject->execute($project);
             }
 
             return $payment->refresh();

@@ -38,8 +38,8 @@ class CloseOrderService
                 throw new DomainException('Alasan penutupan tidak valid.');
             }
 
-            $project = $order->project()->with('status')->first();
-            if ($project !== null && $project->status?->code === ProjectStatus::OnProgress->value) {
+            $project = $order->project()->with('status')->lockForUpdate()->first();
+            if ($project !== null && in_array($project->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true)) {
                 $project->update([
                     'status_id' => MsStatus::query()
                         ->where('type', ProjectStatus::type()->value)

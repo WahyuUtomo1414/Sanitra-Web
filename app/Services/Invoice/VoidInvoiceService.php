@@ -31,8 +31,15 @@ class VoidInvoiceService
                 throw new DomainException('Hanya invoice Belum Dibayar yang dapat dibatalkan.');
             }
 
-            if ($invoice->project_hd_id !== null) {
-                throw new DomainException('Pembatalan invoice project belum tersedia pada fase ini.');
+            $project = $invoice->project()->lockForUpdate()->first();
+            $hasOtherActiveInvoice = $project?->invoices()->whereKeyNot($invoice->id)
+                ->whereHas('status', fn (Builder $query): Builder => $query
+                    ->where('type', InvoiceStatus::type()->value)
+                    ->where('code', '!=', InvoiceStatus::Void->value))
+                ->exists();
+
+            if ($project !== null && ! $hasOtherActiveInvoice) {
+                $project->stages()->update(['editable' => true]);
             }
 
             $hasActivePayment = $invoice->payments()

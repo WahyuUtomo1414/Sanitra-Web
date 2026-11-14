@@ -24,6 +24,7 @@ class CreateProjectStagesService
                 'project_workflow_id' => $workflow->id,
                 'sequence' => $workflow->sequence,
                 'work_name' => $workflow->name,
+                'work_detail' => $workflow->work_detail,
                 'progress_weight' => $workflow->progress_weight,
                 'editable' => true,
                 'status_id' => $statusId,

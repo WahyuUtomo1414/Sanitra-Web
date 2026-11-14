@@ -443,8 +443,15 @@ Berdasarkan [prd.md](prd.md) alur bisnis:
 
 | Service | Trigger | Fungsi |
 | --- | --- | --- |
-| `CreateProjectStagesService` | Dipanggil di `handleRecordCreation` setelah HD dibuat | Copy workflow stages dari `ms_project_workflow` ke `trans_project_dt` berdasarkan `project_type_id` |
-| `CreateProjectFromSalesOrderService` | Form create project dari SO DP Paid | Guard SO sudah DP Paid dan belum punya project; buat HD project dari data SO; panggil `CreateProjectStagesService`; ubah SO → `on_progress` |
+| `CreateProjectStagesService` | Pembuatan Project | Salin tahap dan detail pekerjaan dari workflow |
+| `CreateProjectFromSalesOrderService` | Form Project | Buat Project dari SO Berjalan, salin tahap, dan cek termin threshold 0% |
+| `ManageProjectStagesService` | Kelola Tahap | Simpan struktur tahap sekaligus dengan total bobot 100% |
+| `UpdateProjectStageStatusService` | Ubah Status | Validasi perubahan status, catat monitoring, dan perbarui progress serta termin |
+| `OverrideLockedStageService` | Override | Ubah tahap terkunci dengan izin dan alasan |
+| `RecalculateProjectProgressService` | Perubahan tahap | Hitung jumlah bobot tahap selesai |
+| `CompleteProjectService` | Perubahan progress atau pembayaran | Selesaikan Project dan tutup SO ketika seluruh syarat terpenuhi |
+| `OpenProjectIssueService` | Catat Kendala | Catat kendala dan bekukan Project |
+| `ResolveProjectIssueService` | Selesaikan Kendala | Catat penyelesaian dan aktifkan kembali Project setelah kendala terakhir selesai |
 
 ### 6.3 Invoice (`app/Services/Invoice/`)
 

@@ -4,7 +4,6 @@ namespace App\Services\Project;
 
 use App\Enums\AutoCodePrefix;
 use App\Enums\RoleName;
-use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\MsEmployee;
@@ -17,7 +16,6 @@ use App\Notifications\ProjectCreatedNotification;
 use App\Services\SalesOrder\CheckTermReadyToBillService;
 use App\Services\Shared\GenerateCodeService;
 use DomainException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -49,10 +47,6 @@ class CreateProjectFromSalesOrderService
 
             if ($order->status?->code !== OrderStatus::Open->value || $order->project()->exists()) {
                 throw new DomainException('Project hanya dapat dibuat sekali dari Sales Order yang sedang berjalan.');
-            }
-
-            if (! $this->hasPaidDownPayment($order)) {
-                throw new DomainException('Invoice DP harus lunas sebelum Project dibuat.');
             }
 
             if (! MsEmployee::query()->whereKey($data['pic_employee_id'])
@@ -143,16 +137,5 @@ class CreateProjectFromSalesOrderService
                 report($exception);
             }
         }
-    }
-
-    public function hasPaidDownPayment(TransSalesOrderHd $order): bool
-    {
-        return $order->invoices()
-            ->whereHas('status', fn (Builder $query): Builder => $query
-                ->where('type', InvoiceStatus::type()->value)
-                ->where('code', InvoiceStatus::Paid->value))
-            ->whereHas('items.salesTerm', fn (Builder $query): Builder => $query
-                ->where('progress_threshold', 0))
-            ->exists();
     }
 }

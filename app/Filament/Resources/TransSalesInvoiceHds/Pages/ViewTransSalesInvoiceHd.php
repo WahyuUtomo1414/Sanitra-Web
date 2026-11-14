@@ -45,6 +45,7 @@ class ViewTransSalesInvoiceHd extends ViewRecord
                 ->modalDescription('Termin invoice akan kembali siap ditagih.')
                 ->action(function (array $data) {
                     Gate::authorize('Void:TransSalesInvoiceHd');
+                    Gate::authorize('update', $this->record);
 
                     return app(VoidInvoiceService::class)->execute($this->record, $data['reason']);
                 })
@@ -58,7 +59,6 @@ class ViewTransSalesInvoiceHd extends ViewRecord
         return Gate::allows('Void:TransSalesInvoiceHd')
             && Gate::allows('update', $this->record)
             && $this->record->status?->code === InvoiceStatus::Unpaid->value
-            && $this->record->project_hd_id === null
             && ! $this->record->payments()->whereHas('status', fn (Builder $query): Builder => $query
                 ->where('type', PaymentStatus::type()->value)
                 ->whereIn('code', [PaymentStatus::Pending->value, PaymentStatus::Confirmed->value]))->exists();

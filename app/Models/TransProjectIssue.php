@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\Status\ProjectIssueStatus;
 use App\Traits\AuditedBySoftDelete;
 use Database\Factories\TransProjectIssueFactory;
+use DomainException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +24,21 @@ class TransProjectIssue extends Model
     protected function casts(): array
     {
         return ['issue_date' => 'date', 'resolved_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $issue): void {
+            $wasResolved = MsStatus::withTrashed()
+                ->whereKey($issue->getOriginal('status_id'))
+                ->where('type', ProjectIssueStatus::type()->value)
+                ->where('code', ProjectIssueStatus::Resolved->value)
+                ->exists();
+
+            if ($wasResolved) {
+                throw new DomainException('Kendala yang sudah terselesaikan tidak dapat diubah.');
+            }
+        });
     }
 
     public function project(): BelongsTo
