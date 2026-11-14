@@ -1,0 +1,59 @@
+# SRS — Cara Memakainya di Project Ini
+
+**Tanggal:** 15 November 2026
+
+Dokumen ini menjelaskan kedudukan SRS terhadap kode, supaya siapa pun yang mengerjakan project (termasuk agent) tahu bagian mana yang mengikat dan bagian mana yang boleh berbeda.
+
+## 1. Dokumen acuan
+
+Semua file berada di luar repository, di folder `Sanitra/Berkas/Dokumen Utama/` (sejajar dengan folder `sanitra web`).
+
+| Dokumen | Nomor | Isi |
+| --- | --- | --- |
+| SRS Aplikasi Web Internal Sanitra v2.0 | 10 November 2026 | Kebutuhan sistem, alur per tipe project, status, hak akses, ERD |
+| Penawaran awal | SQ/2026/09/0001 | Master data, quotation, sales order, project Konsultan, alur dasar Konstruksi, invoice, pembayaran, dashboard, notifikasi |
+| Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST |
+| MoU | MoU/2026/11/0001 | Kerahasiaan, akses server, hak source code, UAT, garansi |
+
+Catatan nama file: PDF SRS bernama `..._v2.1_...` tetapi isinya versi 2.0. PDF di `Berkas/UML/` adalah draft sebelum SRS v2.0 dan sebagian isinya sudah usang (misalnya alur "Menunggu DP").
+
+## 2. Aturan pakai
+
+**SRS mengikat pada alur bisnis makro. Detail teknis boleh berbeda.**
+
+SRS disusun cepat untuk kebutuhan kontrak, sehingga sisi teknisnya tidak dibahas rinci. Pembagiannya:
+
+| Mengikuti SRS | Boleh berbeda dari SRS |
+| --- | --- |
+| Urutan alur: quotation → sales order → project → termin → invoice → pembayaran | Nama dan struktur tabel serta kolom |
+| Alur per tipe project (Konsultan, Konstruksi, Support Service) | Jumlah tabel dan cara menyimpan data |
+| Daftar status dan maknanya | Cara lampiran disimpan |
+| Siapa boleh melakukan apa (matriks hak akses) | Bentuk form dan tata letak halaman |
+| Aturan bisnis: bobot 100, termin dikunci, tahap terkunci setelah ditagih | Nama service, enum, dan permission |
+| Ruang lingkup: fitur apa yang termasuk | Mekanisme teknis di balik sebuah aturan |
+
+Penyimpangan teknis **bukan** Change Request dan tidak perlu ditandai sebagai masalah. Cukup dicatat di bagian 3.
+
+Perubahan mikro diperkirakan sedikit dan terutama ada di Konstruksi dan Support Service.
+
+## 3. Penyimpangan teknis yang sudah diputuskan
+
+| No | Di SRS | Di aplikasi | Alasan |
+| --- | --- | --- | --- |
+| 1 | Status Terkendala project disimpan sebagai kolom `status_notes` di `trans_project_hd`, khusus Konstruksi | Tabel `trans_project_issue`: satu baris per kejadian kendala, berlaku untuk semua tipe project termasuk Konsultan | Kendala bisa terjadi berkali-kali, punya lampiran, dan punya status penyelesaian |
+| 2 | Tidak menyebut lampiran kendala | Lampiran kendala memakai tabel `ms_document` (banyak file per kendala) | Memakai mekanisme dokumen yang sudah ada |
+| 3 | Log monitoring selalu merujuk satu tahap | `trans_project_monitoring.project_dt_id` nullable, agar perubahan status di level project ikut tercatat | Status project sekarang berubah karena kendala |
+| 4 | `trans_sales_term.percentage` desimal dan kolom `trigger_type` | Ditunda sampai Support Service dikerjakan | Belum diperlukan Konsultan |
+
+Tambahkan baris baru di tabel ini setiap kali ada keputusan teknis yang berbeda dari SRS.
+
+## 4. Dokumen turunan di repository
+
+| Dokumen | Isi |
+| --- | --- |
+| [bisnis-type/](bisnis-type/) | Alur per tipe project menurut SRS v2.0 dan mapping terhadap kode |
+| [task/](task/README.md) | Daftar pekerjaan per tipe project dan per modul |
+| [bisnis-flow/](bisnis-flow/) | Alur modul sales. **Masih mengikuti SRS v1.3 (DP wajib)** sampai task Konsultan 00 selesai |
+| [prd.md](prd.md) | Ringkasan produk berdasarkan SRS v1.0. Sudah usang, hanya untuk riwayat |
+
+Bila dokumen di repository bertentangan dengan SRS v2.0 dalam hal alur makro, SRS v2.0 yang dipakai. Bila bertentangan dalam hal teknis, dokumen di `bisnis-type/` dan `task/` yang dipakai.

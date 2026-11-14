@@ -1,0 +1,64 @@
+# Task 04 — Permission, Notifikasi, dan Dashboard
+
+**Tujuan:** mengatur hak akses project sesuai matriks SRS v2.0 bagian 3.14, dan memastikan notifikasi serta dashboard mengikuti alur baru.
+
+**Acuan:** [permision.md](../../permision.md), [implementation/notification.md](../../implementation/notification.md), `database/seeders/RoleSeeder.php`.
+
+## 1. Sudah sesuai (jangan diubah)
+
+- `ProjectCreatedNotification` — email ke Teknis dan PIC saat project dibuat.
+- `TermReadyToBillNotification` — email ke Finance saat termin Ready to Bill.
+
+## 2. Matriks izin
+
+| Izin | super_admin | Teknis | Marketing | Finance |
+| --- | --- | --- | --- | --- |
+| `ViewAny:TransProjectHd`, `View:TransProjectHd` | ✓ | ✓ | ✓ | ✓ |
+| `Create:TransProjectHd`, `Update:TransProjectHd` | ✓ | ✓ | – | – |
+| `UpdateStageStatus:TransProjectHd` | ✓ | ✓ | – | – |
+| `ManageStages:TransProjectHd` | ✓ | ✓ | – | – |
+| `CreateIssue:TransProjectHd` | ✓ | ✓ | – | – |
+| `ResolveIssue:TransProjectHd` | ✓ | ✓ (hanya bila PIC project) | – | – |
+| `Override:TransProjectHd` | ✓ | – | – | – |
+
+Pembatasan "hanya bila PIC project" dijaga di `ResolveProjectIssueService`, bukan di permission.
+
+## 3. Pekerjaan
+
+- [ ] `config/filament-shield.php` → `custom_permissions`: tambah lima izin kustom dengan label Indonesia:
+  - `UpdateStageStatus:TransProjectHd` → `'Ubah Status Tahap'`
+  - `ManageStages:TransProjectHd` → `'Sunting Struktur Tahap'`
+  - `CreateIssue:TransProjectHd` → `'Catat Kendala Project'`
+  - `ResolveIssue:TransProjectHd` → `'Selesaikan Kendala Project'`
+  - `Override:TransProjectHd` → `'Override Tahap Terkunci'`
+- [ ] Buat policy saja, tanpa menulis permission ke database: `php artisan shield:generate --resource=TransProjectHdResource --option=policies --panel=dashboard --no-interaction`. Hasilnya `app/Policies/TransProjectHdPolicy.php`. Bila perintah gagal atau ragu apakah ia menyentuh database, tulis policy manual dengan menyalin `app/Policies/TransSalesOrderHdPolicy.php`.
+- [ ] `RoleSeeder::ROLE_PERMISSIONS['Teknis']`: tambah `ViewAny`, `View`, `Create`, `Update`, `UpdateStageStatus`, `ManageStages`, `CreateIssue`, `ResolveIssue` untuk `TransProjectHd`.
+- [ ] `RoleSeeder::ROLE_PERMISSIONS['Marketing']` dan `['Finance']`: tambah `ViewAny:TransProjectHd` dan `View:TransProjectHd`.
+- [ ] `RoleSeeder::SUPER_ADMIN_ONLY_PERMISSIONS`: tambah `Override:TransProjectHd`.
+- [ ] Pastikan setiap aksi di task 03 memakai `Gate::authorize()` di `visible()` dan di closure `action()`.
+
+## 4. Notifikasi
+
+- [ ] `resources/views/emails/project-created.blade.php` dan `app/Mail/ProjectCreatedMail.php`: hapus kalimat yang menyebut DP atau pembayaran pertama, bila ada.
+- [ ] Tombol **Test Email** di `ViewTransSalesOrderHd` tidak diubah di paket ini.
+
+## 5. Dashboard
+
+- [ ] `app/Filament/Widgets/TeknisStatsWidget.php`: tambah stat **Project Terkendala** (jumlah project berstatus `blocked`). Stat "Project aktif" menghitung project `on_progress` dan `blocked`.
+- [ ] `app/Filament/Widgets/ProjectStatusChart.php` dan `OwnerStats.php`: bila memetakan status project, tambahkan `blocked`.
+- [ ] Jalankan `grep -rn "OrderStatus::Draft\|'draft'" app/Filament/Widgets` dan pastikan tidak ada widget yang masih menghitung Sales Order `draft`.
+
+## 6. Dokumentasi
+
+- [ ] `docs/permision.md`: tambah izin di bagian inventaris tombol dan mapping role.
+
+## Verifikasi
+
+- Hitung di `RoleSeeder`: role Teknis punya tepat 8 izin berakhiran `TransProjectHd`. Seeder **tidak dijalankan agent**.
+- `php -l` dan `vendor/bin/pint --dirty --format agent`.
+
+Perintah database dijalankan pemilik project; daftarnya di [task/README.md](../README.md) bagian "Perintah database".
+
+## Selesai bila
+
+Empat role melihat menu dan tombol project sesuai matriks, dan aksi ditolak di server bila dipanggil tanpa izin.
