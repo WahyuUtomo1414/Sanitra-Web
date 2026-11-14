@@ -3,7 +3,6 @@
 namespace App\Services\Payment;
 
 use App\Enums\Status\InvoiceStatus;
-use App\Enums\Status\OrderStatus;
 use App\Enums\Status\PaymentStatus;
 use App\Enums\Status\TermStatus;
 use App\Models\MsStatus;
@@ -21,7 +20,7 @@ class ConfirmPaymentService
         return DB::transaction(function () use ($payment): TransSalesPayment {
             $paymentReference = TransSalesPayment::query()->findOrFail($payment->id);
             $invoiceReference = TransSalesInvoiceHd::query()->findOrFail($paymentReference->invoice_hd_id);
-            $order = TransSalesOrderHd::query()->with('status')->lockForUpdate()->findOrFail($invoiceReference->order_hd_id);
+            $order = TransSalesOrderHd::query()->lockForUpdate()->findOrFail($invoiceReference->order_hd_id);
             $invoice = TransSalesInvoiceHd::query()->lockForUpdate()->findOrFail($invoiceReference->id);
             $payment = TransSalesPayment::query()->lockForUpdate()->findOrFail($payment->id);
 
@@ -61,11 +60,6 @@ class ConfirmPaymentService
 
             foreach ($terms as $term) {
                 $term->update(['status_id' => $paidTermStatusId]);
-            }
-
-            $hasDpTerm = $terms->contains(fn ($term): bool => (int) $term->progress_threshold === 0);
-            if ($hasDpTerm && $order->status?->code === OrderStatus::Draft->value) {
-                $order->update(['status_id' => $this->statusId(OrderStatus::type()->value, OrderStatus::Open->value)]);
             }
 
             return $payment->refresh();

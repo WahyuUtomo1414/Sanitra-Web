@@ -19,8 +19,8 @@ class CloseOrderService
         return DB::transaction(function () use ($order, $closeReason, $closeNotes): TransSalesOrderHd {
             $order = TransSalesOrderHd::query()->with('status')->lockForUpdate()->findOrFail($order->id);
 
-            if (! in_array($order->status?->code, [OrderStatus::Draft->value, OrderStatus::Open->value])) {
-                throw new DomainException('Sales Order hanya dapat ditutup saat berstatus Menunggu DP atau Berjalan.');
+            if ($order->status?->code !== OrderStatus::Open->value) {
+                throw new DomainException('Sales Order hanya dapat ditutup saat berstatus Berjalan.');
             }
 
             $hasUnpaidInvoice = $order->invoices()

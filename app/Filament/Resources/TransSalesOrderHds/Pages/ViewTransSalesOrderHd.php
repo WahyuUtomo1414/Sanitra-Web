@@ -29,16 +29,6 @@ class ViewTransSalesOrderHd extends ViewRecord
 {
     protected static string $resource = TransSalesOrderHdResource::class;
 
-    public function getSubheading(): ?string
-    {
-        if ($this->record->status?->code === OrderStatus::Open->value
-            && ! $this->record->project()->exists()) {
-            return 'DP lunas.';
-        }
-
-        return null;
-    }
-
     protected function getHeaderActions(): array
     {
         return [
@@ -177,6 +167,6 @@ class ViewTransSalesOrderHd extends ViewRecord
     {
         return Gate::allows('Close:TransSalesOrderHd')
             && Gate::allows('update', $this->record)
-            && in_array($this->record->status?->code, [OrderStatus::Draft->value, OrderStatus::Open->value]);
+            && $this->record->status?->code === OrderStatus::Open->value;
     }
 }

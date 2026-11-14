@@ -6,7 +6,6 @@ use App\Enums\StatusType;
 
 enum OrderStatus: string
 {
-    case Draft = 'draft';
     case Open = 'open';
     case Closed = 'closed';
 
@@ -18,7 +17,6 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Menunggu DP',
             self::Open => 'Berjalan',
             self::Closed => 'Selesai',
         };
@@ -27,7 +25,6 @@ enum OrderStatus: string
     public function color(): string
     {
         return match ($this) {
-            self::Draft => 'warning',
             self::Open => 'info',
             self::Closed => 'success',
         };

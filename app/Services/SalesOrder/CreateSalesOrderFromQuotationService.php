@@ -15,10 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CreateSalesOrderFromQuotationService
 {
-    public function __construct(
-        public GenerateCodeService $generateCode,
-        public NotifyTermReadyToBillService $notifyTermReadyToBill,
-    ) {}
+    public function __construct(public GenerateCodeService $generateCode) {}
 
     public function execute(TransSalesQuotationHd $quotation): TransSalesOrderHd
     {
@@ -41,11 +38,8 @@ class CreateSalesOrderFromQuotationService
             throw new DomainException('Item dan termin quotation wajib tersedia.');
         }
 
-        if (
-            $quotation->terms->sum('percentage') !== 100
-            || $quotation->terms->where('progress_threshold', 0)->count() !== 1
-        ) {
-            throw new DomainException('Skema termin quotation harus berjumlah 100% dengan tepat satu DP.');
+        if ($quotation->terms->sum('percentage') !== 100) {
+            throw new DomainException('Skema termin quotation harus berjumlah 100%.');
         }
 
         $order = TransSalesOrderHd::query()->create([
@@ -62,7 +56,7 @@ class CreateSalesOrderFromQuotationService
             'subtotal' => $quotation->subtotal,
             'grand_total' => $quotation->grand_total,
             'notes' => $quotation->notes,
-            'status_id' => $this->statusId(OrderStatus::type()->value, OrderStatus::Draft->value),
+            'status_id' => $this->statusId(OrderStatus::type()->value, OrderStatus::Open->value),
         ]);
 
         foreach ($quotation->items as $item) {
@@ -78,18 +72,13 @@ class CreateSalesOrderFromQuotationService
             ]);
         }
 
+        $pendingStatusId = $this->statusId(TermStatus::type()->value, TermStatus::Pending->value);
+
         foreach ($quotation->terms->sortBy('sequence') as $term) {
             $term->update([
                 'order_hd_id' => $order->id,
-                'status_id' => $this->statusId(
-                    TermStatus::type()->value,
-                    (int) $term->progress_threshold === 0 ? TermStatus::ReadyToBill->value : TermStatus::Pending->value,
-                ),
+                'status_id' => $pendingStatusId,
             ]);
-
-            if ((int) $term->progress_threshold === 0) {
-                DB::afterCommit(fn () => $this->notifyTermReadyToBill->execute($term));
-            }
         }
 
         return $order;

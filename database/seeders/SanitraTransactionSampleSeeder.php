@@ -95,7 +95,7 @@ class SanitraTransactionSampleSeeder extends SanitraSeeder
                             'discount_total' => $quotation->discount_total,
                             'subtotal' => $quotation->subtotal,
                             'grand_total' => $quotation->grand_total,
-                            'status_id' => $this->statusId('order', 'draft'),
+                            'status_id' => $this->statusId('order', 'open'),
                         ]);
 
                     $this->uncoded(TransSalesOrderDt::class,
