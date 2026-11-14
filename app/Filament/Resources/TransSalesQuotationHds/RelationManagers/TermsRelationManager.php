@@ -31,7 +31,7 @@ class TermsRelationManager extends RelationManager
             TextInput::make('percentage')->label('Persentase')->integer()->minValue(1)->maxValue(100)->required()->suffix('%'),
             TextInput::make('progress_threshold')->label('Threshold Progres')
                 ->integer()->minValue(0)->maxValue(100)->required()->suffix('%')
-                ->helperText('Isi 0 untuk termin DP. Tepat satu DP diperlukan sebelum dikirim.'),
+                ->helperText('Progress minimal agar termin dapat ditagih. Isi 0 bila ditagih saat project dimulai. Tidak boleh sama dengan termin lain.'),
             Textarea::make('notes')->label('Catatan'),
         ]);
     }

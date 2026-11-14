@@ -1,15 +1,15 @@
 # Business Flow — Payment
 
-**Status:** Rancangan berdasarkan SRS v1.3 · **Acuan:** [full-flow.md](full-flow.md), [database.md](../database.md), [invoice.md](invoice.md), [sales-order-term.md](sales-order-term.md)
+**Status:** Alur target SRS v2.0 · **Acuan:** [SRS v2.0](../srs.md), [full-flow.md](full-flow.md), [database.md](../database.md), [invoice.md](invoice.md), [sales-order-term.md](sales-order-term.md)
 
-Entitas: `trans_sales_payment`. Tim pelaksana: **Finance** (catat payment, konfirmasi/tolak). Sistem bertanggung jawab atas kalkulasi status invoice/SO dan membuka akses pembuatan Project manual setelah DP Paid; Project tidak dibuat oleh service Payment.
+Entitas: `trans_sales_payment`. Tim pelaksana: **Finance** (catat payment, konfirmasi/tolak). Sistem melunasi invoice dan termin setelah pembayaran dikonfirmasi.
 
 ## 1. Peran & Tanggung Jawab
 
 | Aktor | Tanggung jawab |
 | --- | --- |
 | Finance | Catat payment, konfirmasi/tolak payment |
-| Sistem | Ubah invoice menjadi Paid setelah pembayaran penuh dikonfirmasi; transisi SO `draft` → `open` otomatis saat DP Paid; izinkan pembuatan Project manual dari SO `open` |
+| Sistem | Ubah invoice menjadi Paid setelah pembayaran penuh dikonfirmasi dan ubah status termin terkait menjadi Paid |
 | Owner | Lihat semua, override jika diperlukan |
 | Marketing / Teknis | Read-only |
 
@@ -72,12 +72,6 @@ stateDiagram-v2
 1. **Guard:** payment status = `pending`, invoice masih `unpaid`, dan tidak ada payment Confirmed lain untuk invoice tersebut.
 2. **Update payment:** `status = confirmed`.
 3. **Lunasi invoice:** pastikan `amount = grand_total`; invoice status → `paid`, semua termin invoice ini → `paid`.
-4. **Transisi SO `draft` → `open` (BR-15):**
-   - Jika termin yang baru dibayar adalah termin DP (threshold 0%) dan SO saat ini berstatus `draft` → SO otomatis berubah ke `open` dalam transaction yang sama.
-   - SO `open` menjadi penanda bahwa DP telah lunas dan Project dapat dibuat.
-
-**Setelah commit:** SO `open` muncul di halaman View SO dengan tombol "Buat Project". Email ke Teknis + PIC dikirim satu kali setelah Project benar-benar dibuat dan PIC sudah diisi, bukan saat payment dikonfirmasi.
-
 ## 8. Service: `RejectPaymentService`
 
 **Trigger:** Action `Reject` di payment resource; visible saat `status = pending`.
@@ -111,7 +105,7 @@ Chart tambahan:
 Operasi berikut **wajib** dalam satu `DB::transaction`:
 
 1. Pembuatan invoice: insert HD + insert DT + update termin + lock tahap (lihat [invoice.md §8](invoice.md)).
-2. Confirm payment: update payment, tandai invoice dan termin terkait lunas, lalu ubah SO dari `draft` ke `open` jika termin yang dibayar adalah DP. SO `open` siap dibuatkan Project.
+2. Confirm payment: ubah status payment menjadi Confirmed, lalu tandai invoice dan termin terkait Paid.
 3. Void invoice: update invoice + kembalikan termin + unlock tahap (sesuai kondisi).
 
 ### 10.2 Race condition pada pembuatan invoice bersamaan
@@ -147,6 +141,6 @@ return match (true) {
 | Kode | Aturan singkat |
 | --- | --- |
 | **BR-13** | Penutupan dan penyelesaian SO setelah Project berjalan berada di tahap berikutnya; bukan bagian flow yang berakhir pada SO `open`. |
-| **BR-15** | Tepat satu termin DP threshold 0% wajib ada. Setelah invoice DP Paid, SO otomatis `open` dan siap dibuatkan Project. |
+| **BR-15** | SO langsung Berjalan saat quotation disetujui. Threshold 0% opsional dan siap ditagih saat project dibuat. |
 
 Daftar BR lengkap ada di [full-flow.md §3](full-flow.md).

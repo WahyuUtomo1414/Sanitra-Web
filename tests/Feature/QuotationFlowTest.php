@@ -21,7 +21,6 @@ use App\Services\Quotation\RejectQuotationService;
 use App\Services\Quotation\ReviseQuotationService;
 use App\Services\Quotation\SendQuotationService;
 use Database\Seeders\SanitraMasterSeeder;
-use DomainException;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -209,7 +208,7 @@ class QuotationFlowTest extends TestCase
         $this->assertSame('999000.000000', $quotation->fresh()->grand_total);
     }
 
-    public function test_sending_and_approving_creates_a_waiting_dp_order_with_copied_items_and_terms(): void
+    public function test_sending_and_approving_creates_an_open_order_without_down_payment_with_copied_items_and_terms(): void
     {
         $this->seed(SanitraMasterSeeder::class);
         $this->actingAs(User::query()->where('email', 'marketing@gmail.com')->firstOrFail());
@@ -224,9 +223,9 @@ class QuotationFlowTest extends TestCase
         TransSalesTerm::factory()->create([
             'quotation_hd_id' => $quotation->id,
             'sequence' => 1,
-            'term_name' => 'DP',
+            'term_name' => 'Termin 1',
             'percentage' => 30,
-            'progress_threshold' => 0,
+            'progress_threshold' => 20,
         ]);
         TransSalesTerm::factory()->create([
             'quotation_hd_id' => $quotation->id,
@@ -243,35 +242,13 @@ class QuotationFlowTest extends TestCase
         $this->assertSame('1900000.000000', $quotation->fresh()->subtotal);
         $this->assertSame('100000.000000', $quotation->fresh()->discount_total);
         $this->assertSame('1900000.000000', $quotation->fresh()->grand_total);
-        $this->assertSame('waiting_dp', $order->status->code);
-        $this->assertSame('unpaid', $order->paymentStatus->code);
+        $this->assertSame('open', $order->status->code);
+        $this->assertSame('Belum Dibayar', $order->paymentSummary());
         $this->assertSame($item->id, $order->items()->firstOrFail()->quotation_dt_id);
         $this->assertSame('570000.000000', $order->terms()->where('sequence', 1)->firstOrFail()->amount);
-        $this->assertSame('ready_to_bill', $order->terms()->where('sequence', 1)->firstOrFail()->status->code);
+        $this->assertSame('pending', $order->terms()->where('sequence', 1)->firstOrFail()->status->code);
         $this->assertSame('1330000.000000', $order->terms()->where('sequence', 2)->firstOrFail()->amount);
         $this->assertSame('pending', $order->terms()->where('sequence', 2)->firstOrFail()->status->code);
-    }
-
-    public function test_sending_rejects_quotation_without_exactly_one_dp(): void
-    {
-        $this->seed(SanitraMasterSeeder::class);
-        $this->actingAs(User::query()->where('email', 'marketing@gmail.com')->firstOrFail());
-        $quotation = TransSalesQuotationHd::factory()->create();
-        TransSalesQuotationDt::factory()->create(['quotation_hd_id' => $quotation->id]);
-        TransSalesTerm::factory()->create([
-            'quotation_hd_id' => $quotation->id,
-            'percentage' => 100,
-            'progress_threshold' => 30,
-        ]);
-
-        try {
-            app(SendQuotationService::class)->execute($quotation);
-            $this->fail('Quotation tanpa DP seharusnya ditolak.');
-        } catch (DomainException $exception) {
-            $this->assertSame('Quotation harus memiliki tepat satu termin DP dengan threshold 0%.', $exception->getMessage());
-        }
-
-        $this->assertSame('draft', $quotation->fresh()->status->code);
     }
 
     public function test_revision_and_rejection_only_work_from_sent_and_are_logged(): void

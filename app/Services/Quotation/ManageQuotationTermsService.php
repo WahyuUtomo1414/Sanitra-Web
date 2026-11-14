@@ -35,9 +35,8 @@ class ManageQuotationTermsService
             $sequence = $term?->sequence ?? ((int) $quotation->terms()->max('sequence') + 1);
             $siblings = $quotation->terms()->when($term, fn ($query) => $query->whereKeyNot($term->id));
 
-            if ((int) $data['progress_threshold'] === 0
-                && (clone $siblings)->where('progress_threshold', 0)->exists()) {
-                throw ValidationException::withMessages(['progress_threshold' => 'Hanya satu termin DP yang diizinkan.']);
+            if ((clone $siblings)->where('progress_threshold', $data['progress_threshold'])->exists()) {
+                throw ValidationException::withMessages(['progress_threshold' => 'Threshold progress sudah dipakai termin lain.']);
             }
 
             if ((int) $data['percentage'] + (int) $siblings->sum('percentage') > 100) {

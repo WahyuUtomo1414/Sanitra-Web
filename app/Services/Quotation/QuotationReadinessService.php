@@ -19,8 +19,8 @@ class QuotationReadinessService
             return 'Total persentase termin harus 100%.';
         }
 
-        if ($terms->where('progress_threshold', 0)->count() !== 1) {
-            return 'Quotation harus memiliki tepat satu termin DP dengan threshold 0%.';
+        if ($terms->duplicates('progress_threshold')->isNotEmpty()) {
+            return 'Threshold progress antartermin tidak boleh sama.';
         }
 
         return null;

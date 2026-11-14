@@ -53,7 +53,7 @@ Tambahkan baris baru di tabel ini setiap kali ada keputusan teknis yang berbeda 
 | --- | --- |
 | [bisnis-type/](bisnis-type/) | Alur per tipe project menurut SRS v2.0 dan mapping terhadap kode |
 | [task/](task/README.md) | Daftar pekerjaan per tipe project dan per modul |
-| [bisnis-flow/](bisnis-flow/) | Alur modul sales. **Masih mengikuti SRS v1.3 (DP wajib)** sampai task Konsultan 00 selesai |
+| [bisnis-flow/](bisnis-flow/) | Alur modul sales. Acuan alur sales mengikuti SRS v2.0 |
 | [prd.md](prd.md) | Ringkasan produk berdasarkan SRS v1.0. Sudah usang, hanya untuk riwayat |
 
 Bila dokumen di repository bertentangan dengan SRS v2.0 dalam hal alur makro, SRS v2.0 yang dipakai. Bila bertentangan dalam hal teknis, dokumen di `bisnis-type/` dan `task/` yang dipakai.

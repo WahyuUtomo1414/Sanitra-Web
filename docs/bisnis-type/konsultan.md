@@ -200,11 +200,11 @@ Kolom `planning_dt_id`, `is_checked`, `checked_at`, `checked_by` pada `trans_pro
 
 ## 5. Keputusan
 
-Keputusan berikut dipakai oleh semua task. Nomor 1 dan 2 adalah nilai bawaan yang belum dikonfirmasi pemilik project; ubah di sini bila keputusannya berbeda.
+Keputusan berikut dipakai oleh semua task. Semua threshold dalam satu quotation harus unik, termasuk threshold 0%.
 
 | No | Hal | Keputusan |
 | --- | --- | --- |
-| 1 | Threshold termin 0% | **Tetap boleh** (rentang 0–100). Termin threshold 0 menjadi Ready to Bill saat project dibuat. Tidak lagi wajib ada dan tidak lagi dibatasi satu. |
+| 1 | Threshold termin 0% | **Tetap boleh** (rentang 0–100). Termin threshold 0 menjadi Ready to Bill saat project dibuat. Tidak lagi wajib ada dan harus unik dalam satu quotation. |
 | 2 | Threshold untuk Full Payment | **Tidak diatur khusus.** Marketing mengisi threshold satu termin 100% seperti termin biasa. |
 | 3 | Sales Order lama berstatus `draft` | Dipindahkan ke `open` lewat migration data. |
 | 4 | `percentage` desimal dan `trigger_type` | Ditunda sampai Support Service. |

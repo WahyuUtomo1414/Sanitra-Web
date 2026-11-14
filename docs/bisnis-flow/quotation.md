@@ -1,6 +1,6 @@
 # Business Flow — Quotation
 
-**Status:** Rancangan berdasarkan SRS v1.3 · **Acuan:** [full-flow.md](full-flow.md), [database.md](../database.md), [sales-order-term.md](sales-order-term.md)
+**Status:** Alur target SRS v2.0 · **Acuan:** [SRS v2.0](../srs.md), [full-flow.md](full-flow.md), [database.md](../database.md), [sales-order-term.md](sales-order-term.md)
 
 Entitas: `trans_sales_quotation_hd` + `trans_sales_quotation_dt`. Tim pelaksana: **Marketing** (buat, kirim, revisi, catat respon client).
 
@@ -77,7 +77,7 @@ Termin disusun di quotation sebagai bagian dari penawaran. Setelah quotation App
 
 - Quotation harus memiliki minimal satu item sebelum dapat dikirim atau diunduh sebagai PDF.
 - Total `percentage` seluruh termin **wajib 100** (BR-01). Validasi dilakukan sebelum status pindah ke Sent.
-- Tepat satu termin DP dengan `progress_threshold = 0` wajib didefinisikan sebelum Quotation dikirim; termin lain boleh memakai threshold progress di atas 0. Ini validasi skema termin, bukan kewajiban membayar DP sebelum SO dibuat.
+- Threshold antartermin harus unik dalam satu quotation. Threshold 0% opsional dan berarti termin siap ditagih saat project dibuat.
 - Threshold berurutan tidak diwajibkan (urutan tampil ≠ urutan threshold).
 
 Pada status Draft, tombol **Kirim Penawaran** dan **Download PDF** hanya tampil setelah ketiga syarat kesiapan di atas terpenuhi. Halaman detail menampilkan syarat pertama yang belum terpenuhi. Perubahan item atau termin memperbarui tampilan tombol. Service pengiriman dan penyusunan data PDF memvalidasi ulang syarat tersebut di server, termasuk jika action dipanggil saat data berubah.
@@ -86,7 +86,7 @@ Pada status Draft, tombol **Kirim Penawaran** dan **Download PDF** hanya tampil 
 
 | Service | Validasi | Side-effect |
 | --- | --- | --- |
-| `QuotationReadinessService` | Minimal 1 item; total `percentage` termin = 100; tepat satu termin DP threshold 0% | Dipakai untuk visibilitas action serta guard Send dan PDF |
+| `QuotationReadinessService` | Minimal 1 item; total `percentage` termin = 100; threshold antartermin unik | Dipakai untuk visibilitas action serta guard Send dan PDF |
 | `SendQuotationService` | Status `draft`; panggil `QuotationReadinessService` | `status = sent` |
 | `ApproveQuotationService` | Status saat ini `sent` | `status = approved`; panggil `CreateSalesOrderFromQuotationService` dalam DB transaction yang sama (BR-17) |
 | `RejectQuotationService` | Status saat ini `sent` | `status = rejected` |

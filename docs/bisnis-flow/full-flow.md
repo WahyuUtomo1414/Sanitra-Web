@@ -1,8 +1,8 @@
 # Business Flow — Full Flow Modul Sales
 
-**Status:** Rancangan berdasarkan SRS v1.3 dan keputusan implementasi terbaru (11 Oktober 2026) · **Acuan:** [SRS v1.3](https://drive.google.com/file/d/1UPHenlYyMfJjUuIgG9wFn3pJP2gAAPq0/view), [database.md](../database.md) · **Modul:** [quotation.md](quotation.md), [sales-order-term.md](sales-order-term.md), [invoice.md](invoice.md), [payment.md](payment.md)
+**Status:** Alur target SRS v2.0 · **Acuan:** [SRS v2.0](../srs.md), [database.md](../database.md) · **Modul:** [quotation.md](quotation.md), [sales-order-term.md](sales-order-term.md), [invoice.md](invoice.md), [payment.md](payment.md)
 
-Dokumen ini adalah peta/overview modul sales. Flow yang sudah dikerjakan saat ini berakhir ketika SO menjadi `open` dan siap dibuatkan Project. Proses setelah Project dibuat masih tahap berikutnya; rincian rancangan lanjutannya ditandai terpisah di dokumen modul.
+Dokumen ini memetakan alur target SRS v2.0. Implementasi guard Project dan alur setelah Project dibuat mengikuti paket Konsultan.
 
 ## 1. Konsep Umum
 
@@ -13,7 +13,7 @@ SRS v1.3 menambahkan entitas **Sales Order (SO)** sebagai jembatan antara Quotat
 - Quotation hanya untuk negosiasi; begitu Approved, data finansial dan item disalin ke Sales Order dan tidak dapat diubah lagi dari Quotation.
 - Termin yang semula hanya di quotation sekarang **dikelola dari Sales Order** setelah Approved. Satu baris termin dapat tetap dipakai, dengan tambahan FK `order_hd_id`.
 - Invoice dan Project **selalu berasal dari Sales Order**, bukan langsung dari Quotation.
-- Untuk implementasi saat ini, setiap quotation wajib memiliki satu termin DP dengan threshold 0%. **SO dibuat saat Quotation Approved dengan status `draft`, sebelum DP dibayar.** Finance membuat invoice DP; setelah pembayaran DP dikonfirmasi, SO menjadi `open` dan siap dibuatkan Project. Audit/flow implementasi saat ini berakhir di titik tersebut. Alur tanpa DP ditunda.
+- Quotation Approved langsung membuat SO `open` dan mengaitkan termin berstatus `pending`. Threshold termin unik dan dapat bernilai 0%.
 
 ### 1.2 Entitas Utama Modul Sales
 
@@ -34,22 +34,19 @@ flowchart TD
     Start([Mulai: Kebutuhan Client]) --> QDraft[Marketing buat Quotation Draft]
     QDraft --> QSent[Marketing kirim ke Client - Status Sent]
     QSent --> Respon{Respon Client}
-    Respon -->|Approved| GenSO[Sistem generate Sales Order<br/>- Copy HD + DT dari Quotation<br/>- Bind termin ke order_hd_id<br/>- Status SO: Draft]
+    Respon -->|Approved| GenSO[Sistem generate Sales Order<br/>- Copy HD + DT dari Quotation<br/>- Bind termin ke order_hd_id<br/>- Status SO: Berjalan]
     Respon -->|Rejected| EndRej([END - Rejected])
     Respon -->|Revisi| QDraft
 
-    GenSO --> DPReady[Termin DP threshold 0% otomatis Ready to Bill<br/>Email ke Finance]
-    DPReady --> DPInv[Finance buat Invoice DP]
-    DPInv --> DPPay[Finance catat & konfirmasi Payment]
-    DPPay --> DPCheck{Invoice DP Paid?}
-    DPCheck -->|Belum| DPPay
-    DPCheck -->|Ya| ProjectReady[SO otomatis Open - siap dibuatkan Project]
-    ProjectReady --> EndCurrent([Batas flow saat ini])
+    GenSO --> Project[Tim Teknis membuat Project]
+    Project --> Ready[Progress mencapai threshold: termin Ready to Bill]
+    Ready --> Invoice[Finance menerbitkan invoice]
+    Invoice --> Payment[Finance mengonfirmasi pembayaran]
 ```
 
 ## 3. Business Rules
 
-Nomor BR mengikuti SRS v1.3 bagian 5. Keputusan implementasi saat ini mewajibkan DP dan pembayaran invoice penuh; ini mempersempit opsi alur dalam SRS. Rule wajib dijaga lintas layer (form validation, service, database constraint). Setiap modul mencantumkan BR yang relevan di bagian akhir file.
+Nomor BR mengikuti SRS v1.3 bagian 5. Alur SRS v2.0 memakai pembayaran invoice penuh dan termin berdasarkan progress. Rule wajib dijaga lintas layer (form validation, service, database constraint). Setiap modul mencantumkan BR yang relevan di bagian akhir file.
 
 ### 3.1 Nilai & Perhitungan
 
@@ -84,13 +81,13 @@ Nomor BR mengikuti SRS v1.3 bagian 5. Keputusan implementasi saat ini mewajibkan
 | --- | --- | --- |
 | **BR-13** | Penutupan SO setelah Project berjalan adalah flow lanjutan dan berada di luar batas implementasi saat ini. | [sales-order-term.md](sales-order-term.md) |
 | **BR-14** | Format nomor dokumen, tarif PPN, dan format PDF mengikuti contoh Sanitra. | Semua modul |
-| **BR-15** | Implementasi saat ini mewajibkan tepat satu termin DP (threshold 0%). Setelah invoice DP Paid, SO otomatis menjadi `open` dan siap dibuatkan Project. Flow audit saat ini berakhir di sini. Opsi SRS untuk SO tanpa DP ditunda. | [quotation.md](quotation.md), [payment.md](payment.md), [sales-order-term.md](sales-order-term.md) |
+| **BR-15** | SO langsung Berjalan saat quotation disetujui. Threshold 0% opsional dan siap ditagih saat project dibuat. | [quotation.md](quotation.md), [payment.md](payment.md), [sales-order-term.md](sales-order-term.md) |
 | **BR-16** | Termin disusun di Quotation. Setelah Quotation Approved, termin **dikelola dari Sales Order** dan tidak dapat diubah dari Quotation. | [sales-order-term.md](sales-order-term.md) |
 | **BR-17** | Pembuatan Sales Order (termasuk penyalinan item dan pengikatan termin) berjalan dalam satu transaksi database. **Satu Quotation → satu Sales Order → satu Project.** | [quotation.md](quotation.md), [sales-order-term.md](sales-order-term.md) |
 
 ## 4. Status & Transisi
 
-Status disimpan di `ms_status` per `type`. Implementasi saat ini memakai **25 status** untuk **7 tipe** entitas. Daftar lengkap ada di [database.md §4.12](../database.md).
+Status disimpan di `ms_status` per `type`. Implementasi saat ini memakai **24 status** untuk **7 tipe** entitas. Daftar lengkap ada di [database.md §4.12](../database.md).
 
 ### 4.1 Ringkasan transisi lintas entitas
 
@@ -98,9 +95,8 @@ Status disimpan di `ms_status` per `type`. Implementasi saat ini memakai **25 st
 | --- | --- | --- | --- | --- |
 | Quotation | Draft | Sent | Marketing kirim ke client | [quotation.md](quotation.md) |
 | Quotation | Sent | Approved / Rejected / Draft | Respon client; revisi balik ke Draft | [quotation.md](quotation.md) |
-| Sales Order | — | Draft | Quotation Approved; satu termin DP wajib ada | [sales-order-term.md](sales-order-term.md) |
-| Sales Order | Draft | Open | Invoice DP dikonfirmasi lunas (otomatis oleh `ConfirmPaymentService`) | [sales-order-term.md](sales-order-term.md), [payment.md](payment.md) |
-| Sales Order | Draft / Open | Closed | Flow penutupan setelah Project berjalan (tahap berikutnya) | [sales-order-term.md](sales-order-term.md) |
+| Sales Order | — | Open | Quotation Approved | [sales-order-term.md](sales-order-term.md) |
+| Sales Order | Open | Closed | Flow penutupan setelah Project berjalan (tahap berikutnya) | [sales-order-term.md](sales-order-term.md) |
 | Project | — | On Progress | Setelah Project dibuat dari SO `open` (di luar batas flow saat ini) | Modul Project |
 | Project / Tahap | — | Status lanjutan | Progress, penyelesaian, dan pembatalan Project (tahap berikutnya) | Modul Project |
 | Termin | Draft | Pending | Quotation Approved, SO dibuat | [sales-order-term.md](sales-order-term.md) |
@@ -149,7 +145,7 @@ erDiagram
 | `trans_sales_order_hd` | `trans_sales_term` | 1 : N | Termin dikelola di SO setelah Approved. FK `trans_sales_term.order_hd_id` di-set saat SO dibuat (nullable awalnya). |
 | `trans_sales_quotation_hd` | `trans_sales_term` | 1 : N | Termin disusun di Quotation. FK `trans_sales_term.quotation_hd_id` wajib. |
 | `trans_sales_order_hd` | `trans_sales_invoice_hd` | 1 : N | Invoice selalu dari SO. FK `trans_sales_invoice_hd.order_hd_id` wajib. |
-| `trans_project_hd` | `trans_sales_invoice_hd` | 1 : N | Invoice terhubung ke project. FK `trans_sales_invoice_hd.project_hd_id` **nullable** (invoice DP dibuat sebelum project ada). |
+| `trans_project_hd` | `trans_sales_invoice_hd` | 1 : N | Invoice terhubung ke project. FK `trans_sales_invoice_hd.project_hd_id` **nullable** (kompatibilitas invoice lama). |
 | `trans_sales_invoice_hd` | `trans_sales_invoice_dt` | 1 : N | Baris invoice merujuk termin. |
 | `trans_sales_invoice_dt` | `trans_sales_term` | N : 1 | Satu termin boleh masuk hanya **satu invoice aktif**. |
 | `trans_sales_invoice_hd` | `trans_sales_payment` | 1 : N | Pembayaran terhadap invoice. |
@@ -172,14 +168,14 @@ Rincian service ada di masing-masing file modul. Daftar singkat:
 | `ApproveQuotationService` | `Services/Quotation/` | Sent → Approved → trigger `CreateSalesOrderFromQuotationService` | [quotation.md §7](quotation.md) |
 | `RejectQuotationService` | `Services/Quotation/` | Sent → Rejected | [quotation.md §7](quotation.md) |
 | `ReviseQuotationService` | `Services/Quotation/` | Sent → Draft (histori tercatat) | [quotation.md §7](quotation.md) |
-| `CreateSalesOrderFromQuotationService` | `Services/SalesOrder/` | Copy HD/DT, bind termin, set status SO `draft`; dalam satu DB transaction | [sales-order-term.md §2.6](sales-order-term.md) |
+| `CreateSalesOrderFromQuotationService` | `Services/SalesOrder/` | Copy HD/DT, bind termin, set status SO `open`; dalam satu DB transaction | [sales-order-term.md §2.6](sales-order-term.md) |
 | `CheckTermReadyToBillService` | `Services/SalesOrder/` | Cek termin pending yang melewati threshold progress | [sales-order-term.md §3.5](sales-order-term.md) |
 | `CloseOrderService` | `Services/SalesOrder/` | Aksi penutupan SO yang tersedia; pemicu otomatis setelah Project selesai berada di tahap berikutnya | [sales-order-term.md §2.8](sales-order-term.md) |
 | `CreateProjectFromSalesOrderService` | `Services/Project/` | Dipanggil dari form Project saat SO `open`; salin data SO, buat tahap, project langsung `on_progress` | [sales-order-term.md §2.7](sales-order-term.md) |
 | `CreateInvoiceFromTermsService` | `Services/Invoice/` | Buat invoice dari termin Ready to Bill satu SO; kunci tahap Completed | [invoice.md §8](invoice.md) |
 | `VoidInvoiceService` | `Services/Invoice/` | Invoice → Void; kembalikan termin; buka kunci tahap kalau tidak ada invoice aktif | [invoice.md §9](invoice.md) |
 | `RecordPaymentService` | `Services/Payment/` | Simpan payment default `pending` | [payment.md §6](payment.md) |
-| `ConfirmPaymentService` | `Services/Payment/` | Payment → Confirmed → lunasi invoice/termin; DP Paid mengubah SO `draft` → `open` agar siap dibuatkan Project | [payment.md §7](payment.md) |
+| `ConfirmPaymentService` | `Services/Payment/` | Payment → Confirmed → lunasi invoice/termin | [payment.md §7](payment.md) |
 | `RejectPaymentService` | `Services/Payment/` | Payment → Rejected | [payment.md §8](payment.md) |
 
 Semua service memakai pola `DB::transaction` + notification di luar transaction, sesuai konvensi di [filament-lifecycle-hook.md](../filament-lifecycle-hook.md).
@@ -187,19 +183,13 @@ Semua service memakai pola `DB::transaction` + notification di luar transaction,
 ## 7. Dependensi antar Modul
 
 ```
-Quotation ──Approved──► Sales Order & Term ──DP Ready to Bill──► Invoice DP ──► Payment Confirmed
-                                                                                       │
-                                                                                       ▼
-                                                                            Project dapat dibuat manual
-                                                                                       │
-                                                                                       ▼
-                                                                             Termin progress ──► Invoice
+Quotation → Sales Order Berjalan → Project → Termin Ready to Bill → Invoice → Payment
 ```
 
 - [quotation.md](quotation.md): Quotation — tanggung jawab Marketing.
 - [sales-order-term.md](sales-order-term.md): Sales Order + Term — tanggung jawab Sistem (otomatis saat Quotation Approved).
 - [invoice.md](invoice.md): Invoice — tanggung jawab Finance.
-- [payment.md](payment.md): Payment — tanggung jawab Finance; konfirmasi DP membuka izin membuat Project, sementara penutupan SO dicek setelah progress dan seluruh termin lunas. Dashboard Finance ditunda ke fase berikutnya.
+- [payment.md](payment.md): Payment — tanggung jawab Finance; konfirmasi melunasi invoice dan termin terkait. Dashboard Finance ditunda ke fase berikutnya.
 - Modul **Project** (detail tahap, workflow, monitoring, override): dokumen tersendiri — belum ditulis.
 
 ## 8. Prasyarat Implementasi
@@ -207,7 +197,7 @@ Quotation ──Approved──► Sales Order & Term ──DP Ready to Bill─�
 Status terakhir (11 Oktober 2026) — mayoritas prasyarat sudah selesai. Checklist pelacakan implementasi ada di [docs/implementation/](../implementation/full-flow.md).
 
 - ✅ Master data lengkap (`ms_client`, `ms_item`, `ms_project_type`, `ms_project_workflow`, `ms_bank_account`, `ms_status`).
-- ✅ `ms_status` berisi **25 status aktif** (`active = true`); enum PHP di `app/Enums/Status/*` memakai 7 enum (QuotationStatus, OrderStatus, ProjectStatus, ProjectStageStatus, TermStatus, InvoiceStatus, PaymentStatus) + `OrderCloseReason` untuk alasan penutupan SO.
+- ✅ `ms_status` berisi **24 status aktif** setelah seeding (`active = true`); enum PHP di `app/Enums/Status/*` memakai 7 enum (QuotationStatus, OrderStatus, ProjectStatus, ProjectStageStatus, TermStatus, InvoiceStatus, PaymentStatus) + `OrderCloseReason` untuk alasan penutupan SO.
 - ✅ Enum `AutoCodePrefix` memiliki `TransSalesOrderHd = 'SO'`; `QUO`, `INV`, `PAY` tetap.
 - ✅ 11 migration tabel transaksi (`trans_sales_*`, `trans_project_*`) sudah `Ran`; model, factory, dan relasi lengkap.
 - ⚠ Alias polymorphic `ms_document` untuk `order` dan `project` dapat ditambahkan jika dokumen diperlukan di dua entitas tersebut.
@@ -221,4 +211,3 @@ Hal yang **belum** tercakup SRS v1.3 dan harus diajukan sebagai CR:
 - Multiple project per Sales Order.
 - Partial fulfillment (SO terpenuhi sebagian).
 - `ReversePaymentService` untuk membatalkan payment Confirmed/Rejected yang salah.
-- Alur tanpa DP yang langsung membuat Project saat SO dibuat (tersedia di SRS v1.3, ditunda dari implementasi saat ini).

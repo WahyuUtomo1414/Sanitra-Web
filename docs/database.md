@@ -13,7 +13,7 @@ Perubahan penting dari ERD awal (SRS v1.0 → v1.3):
 - `trans_sales_term` memiliki FK `quotation_hd_id` (wajib, lokasi penyusunan) dan `order_hd_id` (nullable awalnya, diisi saat SO dibuat).
 - `trans_project_hd` sekarang punya FK `order_hd_id` (bukan langsung `quotation_hd_id`).
 - `trans_sales_invoice_hd.project_hd_id` **nullable** karena invoice DP dibuat sebelum project ada.
-- `ms_status` berisi 25 status untuk 7 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 3 status (`draft`, `open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
+- `ms_status` berisi 24 status untuk 7 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
 
 Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada ERD). Nama kolom dinormalkan dari typo ERD: `employee_id`, `address`, `progress_weight`, `progress_before`, `progress_after`. Perubahan ini harus dibawa kembali ke ERD agar seragam. Semua model dan migration master sudah dibuat dan dijalankan; migration tabel transaksi belum dibuat.
 
@@ -313,7 +313,7 @@ Status proses per tipe entitas. Model: `MsStatus`.
 | `name` | varchar(128) | tidak | Label status. |
 | `description` | text | ya | Keterangan. |
 
-Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **25 status** untuk **7 tipe** entitas. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
+Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **24 status** untuk **7 tipe** entitas. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
 
 Daftar lengkap:
 
@@ -323,8 +323,7 @@ Daftar lengkap:
 | quotation | sent | Sent | — |
 | quotation | approved | Approved | — |
 | quotation | rejected | Rejected | — |
-| order | draft | Menunggu DP | SO baru dibuat, DP belum dibayar |
-| order | open | Berjalan | DP lunas, project dapat dibuat |
+| order | open | Berjalan | SO dibuat saat quotation Approved |
 | order | closed | Selesai/Ditutup | Badge bergantung `close_reason` di model |
 | project | on_progress | Berjalan | Status awal project |
 | project | completed | Selesai | Progress 100% |
@@ -405,7 +404,7 @@ Header Sales Order. Dibuat otomatis saat quotation Approved (BR-17). Model: `Tra
 | `notes` | text | ya | Catatan tambahan. |
 | `close_reason` | varchar(32) | ya | Alasan penutupan: `completed` atau `manual`; null saat belum closed. Enum `OrderCloseReason`. |
 | `close_notes` | text | ya | Catatan penutupan dari Owner; null bila tidak ada. |
-| `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `order`. Awalnya `draft`; otomatis `open` setelah DP Paid; `closed` saat selesai/ditutup. |
+| `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `order`. Awalnya `open`; `closed` saat selesai/ditutup. |
 
 **Catatan migration:** `TransactionTableColumns::addAuditColumns($table)` menambahkan `status_id` otomatis. Kolom `close_reason` dan `close_notes` ditambah via migration terpisah; kolom `payment_status_id` sudah dihapus.
 
@@ -465,7 +464,7 @@ Header project yang berasal dari Sales Order (BR-15). Model: `TransProjectHd`.
 | `notes` | text | ya | Catatan project. |
 | `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `project`. |
 
-Dalam alur implementasi saat ini, tepat satu termin DP threshold 0% wajib ada. Setelah invoice DP Paid, SO otomatis menjadi `open`; user berwenang membuat Project manual lewat form yang mengisi PIC, nama, dan tanggal; nilai client/company/tipe project disalin dari SO. Status awal Project langsung **`on_progress`** (tanpa status `open`); status SO tidak berubah saat Project dibuat. Opsi SRS v1.3 untuk SO tanpa DP ditunda.
+Dalam alur target SRS v2.0, tim Teknis membuat Project dari SO Berjalan yang belum memiliki Project. Pelepasan guard DP di service Project dijadwalkan pada task Konsultan 02.
 
 ### 4.19 `trans_project_dt`
 

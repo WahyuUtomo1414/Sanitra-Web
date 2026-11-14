@@ -95,6 +95,7 @@ class TransactionSchemaTest extends TestCase
 
         $this->assertSame(3, TransSalesQuotationHd::query()->count());
         $this->assertSame(1, TransSalesOrderHd::query()->count());
+        $this->assertSame('open', TransSalesOrderHd::query()->firstOrFail()->status->code);
         $this->assertSame(1, TransSalesInvoiceHd::query()->whereNull('project_hd_id')->count());
         $this->assertSame(1, TransSalesPayment::query()->count());
         $this->assertSame('pending', TransSalesPayment::query()->firstOrFail()->status->code);

@@ -2,7 +2,7 @@
 
 **Tujuan:** menghapus DP wajib dari alur sales (aturan S-01 sampai S-03 di [bisnis-type/konsultan.md §3](../../bisnis-type/konsultan.md)). Berlaku untuk semua tipe project.
 
-**Keputusan yang dipakai:** nomor 1, 2, 3 di [bisnis-type/konsultan.md §5](../../bisnis-type/konsultan.md). Ringkasnya: threshold 0 tetap boleh tetapi tidak wajib dan tidak dibatasi satu; threshold antartermin tidak boleh sama; Sales Order `draft` dipindahkan ke `open`.
+**Keputusan yang dipakai:** nomor 1, 2, 3 di [bisnis-type/konsultan.md §5](../../bisnis-type/konsultan.md). Ringkasnya: threshold 0 tetap boleh tetapi tidak wajib; threshold antartermin tidak boleh sama; Sales Order `draft` dipindahkan ke `open`.
 
 ## 1. Status Sales Order
 
@@ -12,13 +12,11 @@
 
 ## 2. Aturan termin di Quotation
 
-- [ ] `app/Services/Quotation/QuotationReadinessService.php` → `missingRequirement()`: hapus blok "tepat satu termin DP dengan threshold 0%".
-- [ ] Di method yang sama, tambah pemeriksaan: bila ada dua termin dengan `progress_threshold` sama, kembalikan pesan `'Threshold progress antartermin tidak boleh sama.'`.
-- [ ] `app/Services/Quotation/ManageQuotationTermsService.php`: ganti validasi "Hanya satu termin DP yang diizinkan" dengan penolakan bila `progress_threshold` sama dengan termin lain di quotation yang sama (kecualikan termin yang sedang diubah). Pesan: `'Threshold progress sudah dipakai termin lain.'`. Rentang `between:0,100` tidak diubah.
-- [ ] `app/Filament/Resources/TransSalesQuotationHds/RelationManagers/TermsRelationManager.php`: ganti teks bantuan "Isi 0 untuk termin DP…" menjadi `'Progress minimal agar termin dapat ditagih. Isi 0 bila ditagih saat project dimulai. Tidak boleh sama dengan termin lain.'`.
+- [x] `app/Services/Quotation/QuotationReadinessService.php` → `missingRequirement()`: hapus blok "tepat satu termin DP dengan threshold 0%".
+- [x] Di method yang sama, tambah pemeriksaan: bila ada dua termin dengan `progress_threshold` sama, kembalikan pesan `'Threshold progress antartermin tidak boleh sama.'`.
+- [x] `app/Services/Quotation/ManageQuotationTermsService.php`: ganti validasi "Hanya satu termin DP yang diizinkan" dengan penolakan bila `progress_threshold` sama dengan termin lain di quotation yang sama (kecualikan termin yang sedang diubah). Pesan: `'Threshold progress sudah dipakai termin lain.'`. Rentang `between:0,100` tidak diubah.
+- [x] `app/Filament/Resources/TransSalesQuotationHds/RelationManagers/TermsRelationManager.php`: ganti teks bantuan "Isi 0 untuk termin DP…" menjadi `'Progress minimal agar termin dapat ditagih. Isi 0 bila ditagih saat project dimulai. Tidak boleh sama dengan termin lain.'`.
 - [x] `resources/views/pdf/quotation.blade.php`: tidak diubah (label "Down Payment" untuk threshold 0 tetap dipakai).
-
-> Validasi dan teks bantuan menunggu keputusan pemilik project. Ringkasan task membolehkan lebih dari satu termin dengan threshold 0%, sedangkan aturan keunikan untuk semua threshold juga mencakup 0%.
 
 ## 3. Pembuatan Sales Order
 
@@ -47,16 +45,14 @@ File: `app/Services/SalesOrder/CreateSalesOrderFromQuotationService.php`.
 
 `tests/Feature/TransactionSchemaTest.php` dan `tests/Feature/QuotationFlowTest.php` ditulis untuk alur DP.
 
-- [ ] Sesuaikan isinya dengan alur baru sebatas yang jelas (status awal Sales Order, tidak ada syarat DP). **Jangan dijalankan.**
-- [ ] Bila sebuah test hanya menguji perilaku DP yang sudah dihapus, hapus test itu dan sebutkan di laporan.
+- [x] Sesuaikan isinya dengan alur baru sebatas yang jelas (status awal Sales Order, tidak ada syarat DP). **Jangan dijalankan.**
+- [x] Bila sebuah test hanya menguji perilaku DP yang sudah dihapus, hapus test itu dan sebutkan di laporan.
 
 ## 8. Dokumentasi
 
-- [ ] `docs/bisnis-flow/full-flow.md`, `quotation.md`, `sales-order-term.md`, `payment.md`: hapus atau ubah bagian yang menyebut DP wajib (BR-15, status SO `draft`, flowchart). Tambahkan di kepala tiap file bahwa acuannya sekarang SRS v2.0.
-- [ ] `docs/database.md` §4.12: perbarui daftar status tipe `order`.
-- [ ] `docs/srs.md` §4: ubah keterangan baris `bisnis-flow/` yang menyebut "Masih mengikuti SRS v1.3".
-
-> Penyesuaian test lama dan dokumentasi alur ditunda sampai aturan threshold 0% diputuskan.
+- [x] `docs/bisnis-flow/full-flow.md`, `quotation.md`, `sales-order-term.md`, `payment.md`: hapus atau ubah bagian yang menyebut DP wajib (BR-15, status SO `draft`, flowchart). Tambahkan di kepala tiap file bahwa acuannya sekarang SRS v2.0.
+- [x] `docs/database.md` §4.12: perbarui daftar status tipe `order`.
+- [x] `docs/srs.md` §4: ubah keterangan baris `bisnis-flow/` yang menyebut "Masih mengikuti SRS v1.3".
 
 ## Verifikasi
 
