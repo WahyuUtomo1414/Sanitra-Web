@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ProjectMonitoringLogType;
 use App\Models\MsStatus;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
@@ -24,7 +25,7 @@ class TransProjectMonitoringFactory extends Factory
             'project_dt_id' => TransProjectDt::factory(),
             'status_before_id' => MsStatus::query()->where('type', 'project_dt')->where('code', 'draft')->firstOrFail()->id,
             'status_after_id' => MsStatus::query()->where('type', 'project_dt')->where('code', 'on_progress')->firstOrFail()->id,
-            'log_type' => 'status_change',
+            'log_type' => ProjectMonitoringLogType::Status,
             'progress_before' => 0,
             'progress_after' => 0,
             'created_by' => User::query()->firstOrFail()->id,

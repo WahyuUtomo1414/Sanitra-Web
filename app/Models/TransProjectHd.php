@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Status\ProjectIssueStatus;
+use App\Enums\Status\TermStatus;
 use App\Traits\AuditedBySoftDelete;
 use Database\Factories\TransProjectHdFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +27,7 @@ class TransProjectHd extends Model
             'transaction_date' => 'date',
             'start_date' => 'date',
             'end_date' => 'date',
+            'progress_percentage' => 'integer',
         ];
     }
 
@@ -66,6 +69,29 @@ class TransProjectHd extends Model
     public function monitoring(): HasMany
     {
         return $this->hasMany(TransProjectMonitoring::class, 'project_hd_id');
+    }
+
+    public function issues(): HasMany
+    {
+        return $this->hasMany(TransProjectIssue::class, 'project_hd_id');
+    }
+
+    public function hasBilledTerm(): bool
+    {
+        return $this->order->terms()
+            ->whereHas('status', fn ($query) => $query
+                ->where('type', TermStatus::type()->value)
+                ->whereIn('code', [TermStatus::Invoiced->value, TermStatus::Paid->value]))
+            ->exists();
+    }
+
+    public function hasOpenIssue(): bool
+    {
+        return $this->issues()
+            ->whereHas('status', fn ($query) => $query
+                ->where('type', ProjectIssueStatus::type()->value)
+                ->where('code', ProjectIssueStatus::Open->value))
+            ->exists();
     }
 
     public function invoices(): HasMany

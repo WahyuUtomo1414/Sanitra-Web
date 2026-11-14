@@ -6,6 +6,7 @@ use App\Models\MsClient;
 use App\Models\MsCompany;
 use App\Models\MsEmployee;
 use App\Models\TransProjectDt;
+use App\Models\TransProjectIssue;
 use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'client' => MsClient::class,
             'employee' => MsEmployee::class,
+            'project_issue' => TransProjectIssue::class,
         ]);
     }
 }

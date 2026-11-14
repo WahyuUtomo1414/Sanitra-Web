@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\PaymentStatus;
+use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Enums\Status\QuotationStatus;
@@ -20,6 +21,7 @@ class StatusSeeder extends SanitraSeeder
             OrderStatus::class,
             ProjectStatus::class,
             ProjectStageStatus::class,
+            ProjectIssueStatus::class,
             TermStatus::class,
             InvoiceStatus::class,
             PaymentStatus::class,

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectMonitoringLogType;
 use Database\Factories\TransProjectMonitoringFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,11 @@ class TransProjectMonitoring extends Model
     protected $guarded = ['id'];
 
     public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return ['log_type' => ProjectMonitoringLogType::class];
+    }
 
     protected static function booted(): void
     {

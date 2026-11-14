@@ -13,7 +13,7 @@ Perubahan penting dari ERD awal (SRS v1.0 → v1.3):
 - `trans_sales_term` memiliki FK `quotation_hd_id` (wajib, lokasi penyusunan) dan `order_hd_id` (nullable awalnya, diisi saat SO dibuat).
 - `trans_project_hd` sekarang punya FK `order_hd_id` (bukan langsung `quotation_hd_id`).
 - `trans_sales_invoice_hd.project_hd_id` **nullable** karena invoice DP dibuat sebelum project ada.
-- `ms_status` berisi 24 status untuk 7 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
+- `ms_status` mendefinisikan 27 status untuk 8 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
 
 Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada ERD). Nama kolom dinormalkan dari typo ERD: `employee_id`, `address`, `progress_weight`, `progress_before`, `progress_after`. Perubahan ini harus dibawa kembali ke ERD agar seragam. Semua model dan migration master sudah dibuat dan dijalankan; migration tabel transaksi belum dibuat.
 
@@ -239,6 +239,7 @@ Template urutan dan bobot tahap untuk satu tipe project. Model: `MsProjectWorkfl
 | `name` | varchar(255) | tidak | Nama tahap. |
 | `sequence` | integer | tidak | Urutan tahap dalam tipe project. |
 | `description` | text | ya | Keterangan. |
+| `work_detail` | text | ya | Detail pekerjaan yang disalin ke tahap. |
 | `progress_weight` | integer | tidak | Bobot tahap. |
 
 Jumlah `progress_weight` per `type_id` harus 100 sebelum workflow dipakai (BR-03).
@@ -313,7 +314,7 @@ Status proses per tipe entitas. Model: `MsStatus`.
 | `name` | varchar(128) | tidak | Label status. |
 | `description` | text | ya | Keterangan. |
 
-Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **24 status** untuk **7 tipe** entitas. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
+Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **27 status** untuk **8 tipe** entitas. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
 
 Daftar lengkap:
 
@@ -326,8 +327,11 @@ Daftar lengkap:
 | order | open | Berjalan | SO dibuat saat quotation Approved |
 | order | closed | Selesai/Ditutup | Badge bergantung `close_reason` di model |
 | project | on_progress | Berjalan | Status awal project |
+| project | blocked | Terkendala | Ada kendala terbuka |
 | project | completed | Selesai | Progress 100% |
 | project | cancelled | Dibatalkan | SO ditutup manual |
+| project_issue | open | Terbuka | Kendala belum selesai |
+| project_issue | resolved | Terselesaikan | Kendala sudah selesai |
 | project_dt | draft | Belum Dimulai | — |
 | project_dt | on_progress | Sedang Dikerjakan | — |
 | project_dt | completed | Selesai | — |
@@ -473,9 +477,10 @@ Snapshot tahap project yang dibuat dari master workflow. Model: `TransProjectDt`
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `project_hd_id` | bigint unsigned | tidak | FK ke `trans_project_hd.id`. |
-| `project_workflow_id` | bigint unsigned | tidak | FK ke `ms_project_workflow.id`. |
+| `project_workflow_id` | bigint unsigned | ya | FK ke `ms_project_workflow.id`. Kosong untuk tahap manual. |
 | `sequence` | integer | tidak | Urutan tahap. |
 | `work_name` | varchar(128) | tidak | Nama tahap pada project. |
+| `work_detail` | text | ya | Detail pekerjaan pada tahap. |
 | `progress_weight` | integer | tidak | Bobot tahap. |
 | `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `project_dt`. |
 | `start_date` | date | ya | Tanggal mulai tahap. |
@@ -487,20 +492,37 @@ Saat status tahap `blocked` (label **Terkendala**), `notes` wajib berisi penjela
 
 ### 4.20 `trans_project_monitoring`
 
-Log perubahan status/progress tahap project. Model: `TransProjectMonitoring`.
+Log perubahan status dan progress di level project atau tahap. Model: `TransProjectMonitoring`.
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `project_hd_id` | bigint unsigned | tidak | FK ke `trans_project_hd.id`. |
-| `project_dt_id` | bigint unsigned | tidak | FK ke `trans_project_dt.id`. |
+| `project_dt_id` | bigint unsigned | ya | FK ke `trans_project_dt.id`. Kosong untuk log di level project. |
 | `status_before_id` | bigint unsigned | tidak | FK ke `ms_status.id` sebelum perubahan. |
 | `status_after_id` | bigint unsigned | tidak | FK ke `ms_status.id` setelah perubahan. |
-| `log_type` | varchar(50) | tidak | Jenis log, termasuk perubahan/override/rework. |
+| `log_type` | varchar(50) | tidak | Nilai enum: `status`, `override`, `rework`. |
 | `progress_before` | integer | tidak | Progress sebelumnya. |
 | `progress_after` | integer | tidak | Progress sesudahnya. |
 | `notes` | text | ya | Alasan atau keterangan. |
 
 Log tidak diedit atau dihapus; koreksi dibuat sebagai log baru (BR-10). Kolom audit khusus: `created_by` dan `created_at`.
+
+### 4.20a `trans_project_issue`
+
+Kendala project. Model: `TransProjectIssue`. Memakai kolom audit transaksi dan indeks `(project_hd_id, status_id)`.
+
+| Kolom | Tipe | Null | Keterangan |
+| --- | --- | --- | --- |
+| `project_hd_id` | bigint unsigned | tidak | FK project pemilik kendala. |
+| `project_dt_id` | bigint unsigned | ya | FK tahap yang terkait. |
+| `issue_date` | date | tidak | Tanggal kendala. |
+| `description` | text | tidak | Uraian kendala. |
+| `resolved_at` | datetime | ya | Waktu penyelesaian. |
+| `resolved_by` | bigint unsigned | ya | FK pengguna yang menyelesaikan. |
+| `resolution_notes` | text | ya | Catatan penyelesaian. |
+| `status_id` | bigint unsigned | tidak | FK status tipe `project_issue`. |
+
+Lampiran memakai `ms_document` dengan alias `project_issue`.
 
 ### 4.21 `trans_sales_invoice_hd`
 

@@ -23,6 +23,7 @@ class TransProjectDtFactory extends Factory
             'project_workflow_id' => MsProjectWorkflow::query()->firstOrFail()->id,
             'sequence' => 1,
             'work_name' => 'Tahap Contoh',
+            'work_detail' => fake()->sentence(),
             'progress_weight' => 100,
             'status_id' => MsStatus::query()->where('type', 'project_dt')->where('code', 'draft')->firstOrFail()->id,
             'editable' => true,

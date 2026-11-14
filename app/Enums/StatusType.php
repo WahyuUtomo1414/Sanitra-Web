@@ -8,6 +8,7 @@ enum StatusType: string
     case Order = 'order';
     case Project = 'project';
     case ProjectDt = 'project_dt';
+    case ProjectIssue = 'project_issue';
     case Term = 'term';
     case Invoice = 'invoice';
     case Payment = 'payment';

@@ -18,15 +18,15 @@
 
 Buat dengan `php artisan make:migration <nama> --no-interaction`. Contoh pola migration yang memakai trait kolom audit: `database/migrations/2026_10_11_163139_create_trans_project_dt_table.php`.
 
-- [ ] `add_work_detail_to_ms_project_workflow_table`: tambah `work_detail` (`text`, nullable) setelah `description`.
-- [ ] `update_trans_project_dt_for_manual_stages`: tambah `work_detail` (`text`, nullable) setelah `work_name`; ubah `project_workflow_id` menjadi nullable.
-- [ ] `make_project_dt_nullable_on_trans_project_monitoring`: ubah `project_dt_id` menjadi nullable.
+- [x] `add_work_detail_to_ms_project_workflow_table`: tambah `work_detail` (`text`, nullable) setelah `description`.
+- [x] `update_trans_project_dt_for_manual_stages`: tambah `work_detail` (`text`, nullable) setelah `work_name`; ubah `project_workflow_id` menjadi nullable.
+- [x] `make_project_dt_nullable_on_trans_project_monitoring`: ubah `project_dt_id` menjadi nullable.
 
 Saat mengubah kolom foreign key menjadi nullable, pertahankan constraint foreign key-nya.
 
 ## 3. Migration tabel kendala
 
-- [ ] `create_trans_project_issue_table` dengan trait `App\Traits\TransactionTableColumns`:
+- [x] `create_trans_project_issue_table` dengan trait `App\Traits\TransactionTableColumns`:
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -47,40 +47,40 @@ Lampiran **tidak** disimpan di tabel ini; lihat bagian 6.
 
 ## 4. Enum
 
-- [ ] `app/Enums/StatusType.php`: tambah `case ProjectIssue = 'project_issue';`.
-- [ ] `app/Enums/Status/ProjectStatus.php`: tambah `case Blocked = 'blocked';` dengan label `'Terkendala'` dan warna `'warning'`. Letakkan setelah `OnProgress`.
-- [ ] Buat `app/Enums/Status/ProjectIssueStatus.php` mengikuti pola `ProjectStatus`: `Open = 'open'` (label `'Terbuka'`, warna `'warning'`), `Resolved = 'resolved'` (label `'Terselesaikan'`, warna `'success'`), `type()` mengembalikan `StatusType::ProjectIssue`.
-- [ ] Buat `app/Enums/ProjectMonitoringLogType.php`: `Status = 'status'`, `Override = 'override'`, `Rework = 'rework'`, dengan `label()` (`'Perubahan Status'`, `'Override'`, `'Pekerjaan Ulang'`).
-- [ ] `database/seeders/StatusSeeder.php`: tambah `ProjectIssueStatus::class` ke daftar kelas enum.
+- [x] `app/Enums/StatusType.php`: tambah `case ProjectIssue = 'project_issue';`.
+- [x] `app/Enums/Status/ProjectStatus.php`: tambah `case Blocked = 'blocked';` dengan label `'Terkendala'` dan warna `'warning'`. Letakkan setelah `OnProgress`.
+- [x] Buat `app/Enums/Status/ProjectIssueStatus.php` mengikuti pola `ProjectStatus`: `Open = 'open'` (label `'Terbuka'`, warna `'warning'`), `Resolved = 'resolved'` (label `'Terselesaikan'`, warna `'success'`), `type()` mengembalikan `StatusType::ProjectIssue`.
+- [x] Buat `app/Enums/ProjectMonitoringLogType.php`: `Status = 'status'`, `Override = 'override'`, `Rework = 'rework'`, dengan `label()` (`'Perubahan Status'`, `'Override'`, `'Pekerjaan Ulang'`).
+- [x] `database/seeders/StatusSeeder.php`: tambah `ProjectIssueStatus::class` ke daftar kelas enum.
 
 ## 5. Model
 
-- [ ] `TransProjectDt`: tambah cast `'progress_weight' => 'integer'`, `'sequence' => 'integer'`.
-- [ ] `TransProjectDt`: method `isLocked(): bool` (mengembalikan `! $this->editable`) dan `isManual(): bool` (`project_workflow_id === null`).
-- [ ] `TransProjectHd`: tambah cast `'progress_percentage' => 'integer'`.
-- [ ] `TransProjectHd`: relasi `issues(): HasMany` ke `TransProjectIssue`.
-- [ ] `TransProjectHd`: method `hasBilledTerm(): bool` — benar bila ada termin milik Sales Order project ini berstatus `invoiced` atau `paid`.
-- [ ] `TransProjectHd`: method `hasOpenIssue(): bool`.
-- [ ] `TransProjectMonitoring`: tambah cast `'log_type' => ProjectMonitoringLogType::class`.
-- [ ] Buat model `TransProjectIssue` (`php artisan make:model TransProjectIssue --factory --no-interaction`) mengikuti pola `TransProjectHd`: trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table = 'trans_project_issue'`; `$guarded = ['id']`; cast `issue_date` ke `date` dan `resolved_at` ke `datetime`; relasi `project()`, `stage()` (ke `TransProjectDt` lewat `project_dt_id`), `status()`, `resolvedBy()` (ke `User`), `documents()`.
-- [ ] `MsProjectWorkflow` memakai `$guarded = ['id']`, jadi kolom `work_detail` tidak perlu didaftarkan.
+- [x] `TransProjectDt`: tambah cast `'progress_weight' => 'integer'`, `'sequence' => 'integer'`.
+- [x] `TransProjectDt`: method `isLocked(): bool` (mengembalikan `! $this->editable`) dan `isManual(): bool` (`project_workflow_id === null`).
+- [x] `TransProjectHd`: tambah cast `'progress_percentage' => 'integer'`.
+- [x] `TransProjectHd`: relasi `issues(): HasMany` ke `TransProjectIssue`.
+- [x] `TransProjectHd`: method `hasBilledTerm(): bool` — benar bila ada termin milik Sales Order project ini berstatus `invoiced` atau `paid`.
+- [x] `TransProjectHd`: method `hasOpenIssue(): bool`.
+- [x] `TransProjectMonitoring`: tambah cast `'log_type' => ProjectMonitoringLogType::class`.
+- [x] Buat model `TransProjectIssue` (`php artisan make:model TransProjectIssue --factory --no-interaction`) mengikuti pola `TransProjectHd`: trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table = 'trans_project_issue'`; `$guarded = ['id']`; cast `issue_date` ke `date` dan `resolved_at` ke `datetime`; relasi `project()`, `stage()` (ke `TransProjectDt` lewat `project_dt_id`), `status()`, `resolvedBy()` (ke `User`), `documents()`.
+- [x] `MsProjectWorkflow` memakai `$guarded = ['id']`, jadi kolom `work_detail` tidak perlu didaftarkan.
 
 ## 6. Lampiran kendala lewat `ms_document`
 
 Pola yang ditiru: relasi `documents()` di `app/Models/MsClient.php`.
 
-- [ ] `TransProjectIssue::documents()`: `morphMany(MsDocument::class, 'reference', 'ref_type', 'ref_id')`.
-- [ ] `app/Providers/AppServiceProvider.php` → `Relation::morphMap()`: tambah `'project_issue' => TransProjectIssue::class`.
+- [x] `TransProjectIssue::documents()`: `morphMany(MsDocument::class, 'reference', 'ref_type', 'ref_id')`.
+- [x] `app/Providers/AppServiceProvider.php` → `Relation::morphMap()`: tambah `'project_issue' => TransProjectIssue::class`.
 
 ## 7. Factory dan seeder
 
-- [ ] `TransProjectDtFactory`: tambah `work_detail`.
-- [ ] `TransProjectIssueFactory`: definisi dasar kendala terbuka.
-- [ ] `database/seeders/ProjectSeeder.php`: tambah elemen ketiga (detail pekerjaan) pada tiap tahap workflow Konsultan dan simpan ke `work_detail`. Isi sementara boleh string kosong; isi final dari Sanitra.
+- [x] `TransProjectDtFactory`: tambah `work_detail`.
+- [x] `TransProjectIssueFactory`: definisi dasar kendala terbuka.
+- [x] `database/seeders/ProjectSeeder.php`: tambah elemen ketiga (detail pekerjaan) pada tiap tahap workflow Konsultan dan simpan ke `work_detail`. Isi sementara boleh string kosong; isi final dari Sanitra.
 
 ## 8. Dokumentasi
 
-- [ ] `docs/database.md`: perbarui §4.6 (`ms_project_workflow`), §4.12 (status), §4.19 (`trans_project_dt`), §4.20 (`trans_project_monitoring`), dan tambah bagian baru untuk `trans_project_issue`.
+- [x] `docs/database.md`: perbarui §4.6 (`ms_project_workflow`), §4.12 (status), §4.19 (`trans_project_dt`), §4.20 (`trans_project_monitoring`), dan tambah bagian baru untuk `trans_project_issue`.
 
 ## Verifikasi
 
@@ -92,3 +92,5 @@ Pola yang ditiru: relasi `documents()` di `app/Models/MsClient.php`.
 ## Selesai bila
 
 Semua file migration baru tersedia dan belum dijalankan, dan model, enum, serta factory mengenali kolom dan tabel baru.
+
+Verifikasi statis selesai. `migrate:status` tidak dijalankan karena instruksi sesi melarang perintah migration. Nilai log lama `status_change` dinormalisasi dalam file migration agar dapat dibaca oleh enum.

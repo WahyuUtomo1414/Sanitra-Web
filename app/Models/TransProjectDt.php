@@ -25,7 +25,19 @@ class TransProjectDt extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'editable' => 'boolean',
+            'progress_weight' => 'integer',
+            'sequence' => 'integer',
         ];
+    }
+
+    public function isLocked(): bool
+    {
+        return ! $this->editable;
+    }
+
+    public function isManual(): bool
+    {
+        return $this->project_workflow_id === null;
     }
 
     public function project(): BelongsTo
