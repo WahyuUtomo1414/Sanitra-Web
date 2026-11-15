@@ -18,7 +18,7 @@ class MsProjectWorkflow extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'work_detail' => 'array'];
     }
 
     public function type(): BelongsTo

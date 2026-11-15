@@ -8,6 +8,8 @@ enum EmployeePosition: string
     case Marketing = 'Marketing';
     case Teknis = 'Teknis';
     case Finance = 'Finance';
+    case Admin = 'Admin';
+    case Ppic = 'PPIC';
 
     /** @return array<string, string> */
     public static function options(): array

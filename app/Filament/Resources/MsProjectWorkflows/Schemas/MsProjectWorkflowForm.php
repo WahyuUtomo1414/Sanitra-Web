@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsProjectWorkflows\Schemas;
 
+use App\Filament\Forms\Components\PointListTextarea;
 use App\Models\MsProjectType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -52,7 +53,7 @@ class MsProjectWorkflowForm
                         ->nullable()
                         ->rows(3),
 
-                    Textarea::make('work_detail')->label('Detail Pekerjaan')->rows(3)->columnSpanFull(),
+                    PointListTextarea::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
                 ]),
 
             Section::make('Status')

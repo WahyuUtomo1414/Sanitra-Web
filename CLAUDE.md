@@ -149,20 +149,24 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Project safety rules — WAJIB DIBACA (Sanitra)
 
-## Tests + MySQL safety
+## Test: hanya E2E Playwright
 
-Pernah terjadi: `php artisan test` memicu `migrate:fresh` di MySQL `sanitra` live
-dan menghapus semua row domain. Penyebab: `bootstrap/cache/config.php` ada
-(hasil `php artisan config:cache`) → `env()` override dari `phpunit.xml` diabaikan
-→ `LazilyRefreshDatabase` jalan di MySQL, bukan SQLite in-memory.
+Semua test PHPUnit sudah dihapus dari project ini pada 15 November 2026 (`tests/Feature`,
+`tests/Unit`, `tests/TestCase.php`). `phpunit.xml` ikut dihapus. Paket `phpunit/phpunit` sengaja
+tetap terpasang, tetapi tidak dipakai. Bagian PHPUnit di panduan Laravel Boost di atas
+**tidak berlaku**.
 
-**Aturan mutlak sebelum menjalankan test apa pun:**
+Alasannya: `php artisan test` pernah memicu `migrate:fresh` di MySQL `sanitra` live
+dan menghapus semua row domain, karena `bootstrap/cache/config.php` membuat override
+database dari `phpunit.xml` diabaikan.
 
-1. **Jangan menjalankan `php artisan test` kecuali pengguna meminta secara eksplisit.**
-2. Kalau pengguna meminta test, jalankan preflight:
+**Aturan mutlak:**
+
+1. **Jangan membuat test PHPUnit dan jangan menjalankan `php artisan test` atau
+   `vendor/bin/phpunit`.** Test otomatis hanya lewat Playwright di `tests/e2e`.
+2. Jalankan E2E hanya bila pengguna meminta, dengan preflight:
    - Cek `ls bootstrap/cache/config.php`. Kalau ada → `php artisan config:clear` dulu.
-   - Verifikasi `config('database.default')` return `sqlite` saat `APP_ENV=testing`.
-   - Baru jalankan test. Kalau database default masih `mysql`, **berhenti**, lapor pengguna.
+   - Server E2E harus memakai SQLite sementara (`tests/e2e/start-server.sh`, port 8011).
 3. **Jangan jalankan** `migrate:fresh`, `migrate:refresh`, `db:wipe`, atau
    `migrate:rollback` di koneksi default lokal tanpa izin pengguna.
 4. Prosedur lengkap + recovery ada di [`docs/testing-safety.md`](docs/testing-safety.md).

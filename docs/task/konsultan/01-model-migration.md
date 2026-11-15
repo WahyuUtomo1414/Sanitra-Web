@@ -6,6 +6,8 @@
 
 **Acuan:** [bisnis-type/konsultan.md §2 dan §4](../../bisnis-type/konsultan.md).
 
+> **Pembaruan 15 November 2026:** kolom `work_detail` di `ms_project_workflow` dan `trans_project_dt` diubah dari `text` menjadi `json` berisi daftar poin (array string) langsung di dua migration asli (`021931` dan `021932`). Migration konversi sekali pakai untuk database lokal yang sudah terlanjur `text` sudah dijalankan lalu dihapus. Alasannya: tipe Konstruksi nanti memakai detail berbentuk checklist. Model memakai cast `array`; form memakai `App\Filament\Forms\Components\PointListTextarea` (satu baris = satu poin). Uraian `text` di bawah disimpan sebagai riwayat.
+
 ## 1. Sudah sesuai (jangan diubah)
 
 - `trans_project_hd`: semua kolom, `order_hd_id` unique.

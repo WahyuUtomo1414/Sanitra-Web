@@ -8,7 +8,7 @@
 
 - Setiap service punya satu method publik `execute()`, berjalan di dalam `DB::transaction`.
 - Guard ditulis di dalam transaction setelah baris dikunci dengan `lockForUpdate()`.
-- Pelanggaran aturan dilempar sebagai `DomainException` berpesan Indonesia. Kesalahan input form memakai `ValidationException::withMessages()`.
+- Pelanggaran aturan dilempar sebagai `DomainException` berpesan Indonesia. Kesalahan input form memakai `ValidationException::withMessages()`. Kunci pesannya tidak cocok dengan field di modal Filament, jadi halaman pemanggil wajib menangkapnya dan menampilkannya sebagai notifikasi (lihat task 03).
 - Id status dicari lewat `MsStatus` dengan `type`, `code`, `active = true` (lihat method `statusId()` di `ConfirmPaymentService`).
 - Notifikasi dikirim lewat `DB::afterCommit()`.
 - **Urutan kunci** untuk mencegah deadlock: Sales Order → Project → Tahap → Termin.
@@ -101,7 +101,7 @@ Bentuk tiap elemen: `id` (nullable, kosong untuk tahap baru), `work_name`, `work
 `execute(TransProjectHd $project): void`
 
 - [x] Progress 100 dan project `on_progress` → project `completed`.
-- [x] Progress di bawah 100 dan project `completed` → project kembali `on_progress`.
+- [x] Progress di bawah 100 dan project `completed` → project kembali `on_progress`. Cabang ini hanya pengaman: project `completed` bersifat final, karena aksi tahap (3.1, 3.3) menolak project yang tidak `on_progress`. Sales Order tetap Berjalan sampai semua termin lunas.
 - [x] Project `completed` dan seluruh termin Sales Order berstatus `paid` → Sales Order `closed` dengan `close_reason = OrderCloseReason::Completed`, `close_notes` kosong (K-13).
 - [x] Tidak melakukan apa pun bila project `blocked` atau `cancelled`.
 
@@ -118,7 +118,7 @@ Bentuk tiap elemen: `id` (nullable, kosong untuk tahap baru), `work_name`, `work
 
 `execute(TransProjectIssue $issue, string $resolutionNotes): TransProjectIssue`
 
-- [x] Guard hak: pengguna punya izin `ResolveIssue:TransProjectHd` **dan** (pengguna adalah PIC project **atau** ber-role `super_admin`). Pengguna adalah PIC bila `auth()->user()->employee_id === $project->pic_employee_id`. Bila tidak: `'Kendala hanya dapat diselesaikan PIC project atau Owner.'` (K-19).
+- [x] Guard hak: pengguna punya izin `ResolveIssue:TransProjectHd` (role PPIC atau `super_admin`). Bila tidak: `'Kendala hanya dapat diselesaikan PPIC atau Owner.'` (K-19).
 - [x] Guard: kendala berstatus `open` (K-21).
 - [x] `resolution_notes` wajib dan tidak boleh kosong.
 - [x] Isi `resolved_at = now()`, `resolved_by = auth()->id()`, status `resolved`.

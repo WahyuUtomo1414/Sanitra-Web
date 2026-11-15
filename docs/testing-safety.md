@@ -1,5 +1,7 @@
 # Testing Safety — Lokal
 
+> **Pembaruan 15 November 2026:** Semua file test PHPUnit sudah dihapus dari project. `phpunit.xml` ikut dihapus; paket `phpunit/phpunit` tetap terpasang tetapi tidak dipakai. Bagian tentang `php artisan test` di bawah disimpan sebagai riwayat insiden. Test otomatis sekarang hanya E2E Playwright; aturan config cache di dokumen ini tetap berlaku untuk E2E.
+
 **Status:** Wajib dibaca sebelum menjalankan test apa pun di mesin lokal.
 
 ## 1. Insiden 11 Oktober 2026 — rekap singkat

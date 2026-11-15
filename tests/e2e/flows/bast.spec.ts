@@ -80,9 +80,10 @@ test.describe('BAST', () => {
 
   test('draft, lengkap, PDF, dan penandatanganan tanpa mengubah Project atau termin', async ({ page, browser }) => {
     const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
     try {
       const order = await approvedOrder(marketing);
-      const project = await createProject(page, order.url);
+      const project = await createProject(ppic, order.url);
       await beginBast(page, project);
       const client = page.getByRole('textbox', { name: 'Klien' });
       await expect(client).toBeDisabled();
@@ -140,18 +141,19 @@ test.describe('BAST', () => {
       await openTab(page, 'Skema Termin');
       for (const term of ['Termin Awal', 'Pelunasan']) await expect(rowWith(page, term)).toContainText('Menunggu');
     } finally {
-      await marketing.context().close();
+      await Promise.all([marketing, ppic].map((role) => role.context().close()));
     }
   });
 
   test('template terfilter, butir tersalin, dokumen jamak, dan hapus Draft', async ({ page, browser }) => {
     const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
     const owner = await rolePage(browser, 'superAdmin');
     const originalQuestion = requiredQuestions[0];
     const changedQuestion = originalQuestion + ' (diperbarui)';
     try {
       const order = await approvedOrder(marketing);
-      const project = await createProject(page, order.url);
+      const project = await createProject(ppic, order.url);
       const otherType = 'Tipe E2E ' + randomUUID();
       await owner.goto('/dashboard/project-types/create');
       await owner.getByRole('textbox', { name: 'Nama Tipe Project' }).fill(otherType);
@@ -202,7 +204,7 @@ test.describe('BAST', () => {
       await openTab(page, 'BAST');
       await expect(page.getByRole('link', { name: 'Lihat', exact: true })).toHaveCount(1);
     } finally {
-      await Promise.all([marketing, owner].map((role) => role.context().close()));
+      await Promise.all([marketing, owner, ppic].map((role) => role.context().close()));
     }
   });
 });

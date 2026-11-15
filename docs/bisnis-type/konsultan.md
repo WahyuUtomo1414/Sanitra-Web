@@ -10,7 +10,7 @@ Dokumen ini menjelaskan alur project Konsultan menurut SRS v2.0 dan memetakan ko
 
 1. Marketing membuat quotation dengan tipe project Konsultan, item, dan skema termin (total 100%).
 2. Quotation disetujui. Sistem membuat Sales Order berstatus **Berjalan**, menyalin item, dan mengunci nilai termin.
-3. Tim Teknis membuat project dari Sales Order Berjalan yang belum punya project, dengan mengisi PIC, nama, serta tanggal mulai dan selesai.
+3. PPIC membuat project dari Sales Order Berjalan yang belum punya project, dengan mengisi PIC, nama, serta tanggal mulai dan selesai.
 4. Sistem menyalin tahap dari master workflow Konsultan: nama, urutan, bobot, dan detail pekerjaan.
 5. PIC menyesuaikan tahap (tambah, hapus, ubah nama, detail, urutan, bobot) selama belum ada termin yang ditagih. Total bobot wajib 100.
 6. Tim Teknis memperbarui status tahap. Progress project = jumlah bobot tahap berstatus Completed.
@@ -104,7 +104,7 @@ Dua jenis "terkendala" yang berbeda:
 | K-16 | Setelah project dibuat, sistem mengirim email kepada tim Teknis dan PIC project. | 3.5, 3.12 |
 | K-17 | Kendala hanya dapat dibuat pada project `on_progress` atau `blocked`. Saat kendala dibuat, project menjadi `blocked`. | Penyimpangan teknis |
 | K-18 | Selama project `blocked`, progress dibekukan total: status tahap tidak dapat diubah, struktur tahap tidak dapat disunting, dan override ditolak. Invoice dan pembayaran tetap berjalan. | Penyimpangan teknis |
-| K-19 | Kendala diselesaikan oleh PIC project atau Owner / Super Admin, dengan catatan penyelesaian wajib. | Penyimpangan teknis |
+| K-19 | Kendala diselesaikan oleh PPIC atau Owner / Super Admin, dengan catatan penyelesaian wajib. | Penyimpangan teknis |
 | K-20 | Saat kendala terbuka terakhir diselesaikan, project kembali `on_progress`. Bila masih ada kendala terbuka lain, project tetap `blocked`. | Penyimpangan teknis |
 | K-21 | Kendala yang sudah diselesaikan tidak dapat diubah atau dibuka kembali; kendala baru dibuat sebagai baris baru. | Penyimpangan teknis |
 | K-22 | Penutupan manual Sales Order membatalkan project yang `on_progress` maupun `blocked`. | 3.4.1 |
@@ -211,5 +211,5 @@ Keputusan berikut dipakai oleh semua task. Semua threshold dalam satu quotation 
 | 5 | Log `rework` | Enum disediakan, tanpa aksi khusus di UI. |
 | 6 | Kendala project | Tabel baru `trans_project_issue`, berlaku untuk semua tipe project, form tersendiri, lampiran lewat `ms_document`. |
 | 7 | Pembekuan saat terkendala | Total: tidak ada tahap yang dapat diubah selama ada kendala terbuka. |
-| 8 | Yang boleh menyelesaikan kendala | PIC project (`trans_project_hd.pic_employee_id`) atau Owner / Super Admin. Tidak ada kolom koordinator terpisah. |
+| 8 | Yang boleh menyelesaikan kendala | Role PPIC atau Owner / Super Admin, lewat izin `ResolveIssue:TransProjectHd`. Tidak bergantung pada PIC project dan tidak ada kolom koordinator terpisah. |
 | 9 | Status tahap Terkendala | Tetap ada sebagai penanda per tahap, terpisah dari kendala project. |

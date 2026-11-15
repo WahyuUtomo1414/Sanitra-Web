@@ -23,6 +23,16 @@ export const ROLES = {
     password: '12345678',
     storageStatePath: 'playwright/.auth/teknis.json',
   },
+  admin: {
+    email: 'admin@gmail.com',
+    password: '12345678',
+    storageStatePath: 'playwright/.auth/admin.json',
+  },
+  ppic: {
+    email: 'ppic@gmail.com',
+    password: '12345678',
+    storageStatePath: 'playwright/.auth/ppic.json',
+  },
 } as const;
 
 export type RoleKey = keyof typeof ROLES;

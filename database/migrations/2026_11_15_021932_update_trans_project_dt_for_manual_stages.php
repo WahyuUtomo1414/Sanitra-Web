@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('trans_project_dt', function (Blueprint $table) {
-            $table->text('work_detail')->nullable()->after('work_name');
+            $table->json('work_detail')->nullable()->after('work_name');
             $table->unsignedBigInteger('project_workflow_id')->nullable()->change();
         });
     }

@@ -101,7 +101,7 @@ class CreateProjectFromSalesOrderService
     private function notifyProjectCreated(TransProjectHd $project): void
     {
         $project->loadMissing(['order', 'picEmployee']);
-        $technicalEmployees = User::role(RoleName::Teknis->value)
+        $technicalEmployees = User::role([RoleName::Ppic->value, RoleName::Teknis->value])
             ->with('employee')
             ->get()
             ->pluck('employee')

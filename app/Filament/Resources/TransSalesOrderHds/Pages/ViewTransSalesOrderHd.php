@@ -99,7 +99,7 @@ class ViewTransSalesOrderHd extends ViewRecord
                     $fakeProject->setRelation('picEmployee', null);
                     $fakeProject->created_at = now();
 
-                    $teknisRecipients = User::role(RoleName::Teknis->value)
+                    $teknisRecipients = User::role([RoleName::Ppic->value, RoleName::Teknis->value])
                         ->with('employee')
                         ->get()
                         ->pluck('employee')

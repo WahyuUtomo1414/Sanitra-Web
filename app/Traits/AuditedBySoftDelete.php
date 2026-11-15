@@ -14,20 +14,26 @@ use RuntimeException;
  * Requires:
  * - Columns created_by (NOT NULL), updated_by (nullable), deleted_by (nullable).
  * - Model composes Illuminate\Database\Eloquent\SoftDeletes.
- * - An authenticated user when persisting; call Auth::setUser() in seeders and console commands.
+ * - An authenticated user when persisting. Seeders and console commands without a login fall back to user id 1.
  *
  * @mixin Model
  */
 trait AuditedBySoftDelete
 {
+    /** Pengguna pencatat untuk seeder dan perintah konsol yang berjalan tanpa login. */
+    private const DEFAULT_CONSOLE_USER_ID = 1;
+
     protected static function resolveAuditUserId(): int
     {
         $userId = Auth::id();
 
+        if ($userId === null && app()->runningInConsole()) {
+            return self::DEFAULT_CONSOLE_USER_ID;
+        }
+
         if ($userId === null) {
             throw new RuntimeException(
-                'AuditedBySoftDelete requires an authenticated user. '
-                .'Call Auth::setUser($user) before persisting from seeders or console commands.'
+                'AuditedBySoftDelete requires an authenticated user.'
             );
         }
 

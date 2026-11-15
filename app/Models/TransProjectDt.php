@@ -27,6 +27,7 @@ class TransProjectDt extends Model
             'editable' => 'boolean',
             'progress_weight' => 'integer',
             'sequence' => 'integer',
+            'work_detail' => 'array',
         ];
     }
 

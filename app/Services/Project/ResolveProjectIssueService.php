@@ -2,7 +2,6 @@
 
 namespace App\Services\Project;
 
-use App\Enums\RoleName;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectIssue;
@@ -19,9 +18,8 @@ class ResolveProjectIssueService
             [, $project] = ProjectMutation::lockProject($issue->project);
             $user = auth()->user();
 
-            if (! Gate::allows('ResolveIssue:TransProjectHd')
-                || ($user->employee_id !== $project->pic_employee_id && ! $user->hasRole(RoleName::SuperAdmin->value))) {
-                throw new DomainException('Kendala hanya dapat diselesaikan PIC project atau Owner.');
+            if (! Gate::allows('ResolveIssue:TransProjectHd')) {
+                throw new DomainException('Kendala hanya dapat diselesaikan PPIC atau Owner.');
             }
 
             $issue = $project->issues()->lockForUpdate()->findOrFail($issue->id);

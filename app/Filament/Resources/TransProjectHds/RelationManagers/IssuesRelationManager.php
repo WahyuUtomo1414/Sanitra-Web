@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
-use App\Enums\RoleName;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
@@ -23,10 +22,12 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class IssuesRelationManager extends RelationManager
 {
@@ -77,8 +78,8 @@ class IssuesRelationManager extends RelationManager
                                 ]);
                             }
                         });
-                    } catch (DomainException $exception) {
-                        Notification::make()->title($exception->getMessage())->danger()->send();
+                    } catch (DomainException|ValidationException $exception) {
+                        Notification::make()->title($this->errorMessage($exception))->danger()->send();
                         $action->halt();
 
                         return;
@@ -88,20 +89,15 @@ class IssuesRelationManager extends RelationManager
                 }),
         ])->recordActions([
             Action::make('resolve')->label('Selesaikan')->authorize('ResolveIssue:TransProjectHd')
-                ->visible(function (TransProjectIssue $record): bool {
-                    $user = auth()->user();
-
-                    return $user !== null && $record->status?->code === ProjectIssueStatus::Open->value
-                        && ($user->employee_id === $this->getOwnerRecord()->pic_employee_id || $user->hasRole(RoleName::SuperAdmin->value));
-                })
+                ->visible(fn (TransProjectIssue $record): bool => $record->status?->code === ProjectIssueStatus::Open->value)
                 ->schema([Textarea::make('resolution_notes')->label('Catatan Penyelesaian')->required()])
                 ->action(function (TransProjectIssue $record, array $data, Action $action): void {
                     Gate::authorize('ResolveIssue:TransProjectHd');
 
                     try {
                         app(ResolveProjectIssueService::class)->execute($record, $data['resolution_notes']);
-                    } catch (DomainException $exception) {
-                        Notification::make()->title($exception->getMessage())->danger()->send();
+                    } catch (DomainException|ValidationException $exception) {
+                        Notification::make()->title($this->errorMessage($exception))->danger()->send();
                         $action->halt();
 
                         return;
@@ -135,5 +131,13 @@ class IssuesRelationManager extends RelationManager
     private function reloadProject(): void
     {
         $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->getOwnerRecord()]));
+    }
+
+    /** Pesan pertama dari error service, agar tampil sebagai notifikasi di modal. */
+    private function errorMessage(DomainException|ValidationException $exception): string
+    {
+        return $exception instanceof ValidationException
+            ? (string) Arr::first(Arr::flatten($exception->errors()))
+            : $exception->getMessage();
     }
 }

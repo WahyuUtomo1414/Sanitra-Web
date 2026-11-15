@@ -19,7 +19,7 @@ class TeknisStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Teknis', 'super_admin']) ?? false;
+        return auth()->user()?->hasAnyRole(['Teknis', 'PPIC', 'super_admin']) ?? false;
     }
 
     protected function getStats(): array

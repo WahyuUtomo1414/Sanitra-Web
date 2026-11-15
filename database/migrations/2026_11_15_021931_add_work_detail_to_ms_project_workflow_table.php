@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ms_project_workflow', function (Blueprint $table) {
-            $table->text('work_detail')->nullable()->after('description');
+            $table->json('work_detail')->nullable()->after('description');
         });
     }
 

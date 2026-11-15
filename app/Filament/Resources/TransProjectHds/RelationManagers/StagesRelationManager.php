@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
+use App\Filament\Forms\Components\PointListTextarea;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectDt;
 use App\Services\Project\ManageProjectStagesService;
@@ -25,7 +26,9 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class StagesRelationManager extends RelationManager
 {
@@ -47,7 +50,7 @@ class StagesRelationManager extends RelationManager
         ))->columns([
             TextColumn::make('sequence')->label('Urutan'),
             TextColumn::make('work_name')->label('Nama Tahap'),
-            TextColumn::make('work_detail')->label('Detail Pekerjaan')->limit(70),
+            TextColumn::make('work_detail')->label('Detail Pekerjaan')->bulleted()->limitList(3)->expandableLimitedList()->wrap(),
             TextColumn::make('progress_weight')->label('Bobot')->suffix('%'),
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectStageStatus::from($state)->label())
@@ -71,7 +74,7 @@ class StagesRelationManager extends RelationManager
                     Hidden::make('id'),
                     TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
                     TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->maxValue(100)->suffix('%')->required(),
-                    Textarea::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
+                    PointListTextarea::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
                     DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
                     DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
                 ])])
@@ -80,7 +83,7 @@ class StagesRelationManager extends RelationManager
         ])->recordActions([
             ViewAction::make()->label('Detail')->schema([
                 TextEntry::make('work_name')->label('Nama Tahap'),
-                TextEntry::make('work_detail')->label('Detail Pekerjaan')->placeholder('—'),
+                TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
                 TextEntry::make('notes')->label('Catatan')->placeholder('—'),
             ]),
             Action::make('updateStageStatus')->label('Ubah Status')
@@ -114,13 +117,21 @@ class StagesRelationManager extends RelationManager
         Gate::authorize($permission);
         try {
             $callback();
-        } catch (DomainException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+        } catch (DomainException|ValidationException $exception) {
+            Notification::make()->title($this->errorMessage($exception))->danger()->send();
             $action->halt();
 
             return;
         }
 
         $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->getOwnerRecord()]));
+    }
+
+    /** Pesan pertama dari error service, agar tampil sebagai notifikasi di modal. */
+    private function errorMessage(DomainException|ValidationException $exception): string
+    {
+        return $exception instanceof ValidationException
+            ? (string) Arr::first(Arr::flatten($exception->errors()))
+            : $exception->getMessage();
     }
 }

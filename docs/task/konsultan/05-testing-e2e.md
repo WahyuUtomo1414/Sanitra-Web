@@ -36,7 +36,7 @@
 
 - [x] Marketing membuat quotation Konsultan dengan dua termin (misalnya 40% threshold 20, 60% threshold 100), mengirim, dan menyetujui → Sales Order Berjalan.
 - [x] Teknis membuat project dari Sales Order.
-- [x] Teknis menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan.
+- [x] Teknis menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan. Pesan penolakan dari service muncul sebagai notifikasi di halaman, bukan di dalam modal.
 - [x] Ubah status satu tahap ke Selesai → progress bertambah sebesar bobotnya; log monitoring bertambah satu baris.
 - [x] Progress mencapai 20% → termin pertama Siap Ditagih.
 - [x] Finance membuat invoice → termin Sudah Ditagih; tahap yang Selesai terkunci; tombol Sunting Struktur Tahap hilang.
@@ -51,7 +51,7 @@
 - [x] Kendala pertama diselesaikan → project masih Terkendala (masih ada satu terbuka).
 - [x] Kendala kedua diselesaikan → project kembali Berjalan dan tombol Ubah Status tersedia lagi.
 - [x] Menyelesaikan kendala tanpa catatan penyelesaian ditolak.
-- [ ] Pengguna Teknis yang bukan PIC project tidak melihat tombol Selesaikan. Kasus ini butuh dua akun Teknis; bila seeder hanya punya satu, lewati dengan `test.skip` dan sebutkan di laporan.
+- [x] Teknis tidak melihat tombol Selesaikan, Buat Project, dan Sunting Struktur Tahap, tetapi dapat Ubah Status dan Catat Kendala. Alur project di spec dijalankan dengan akun PPIC.
 
 ### 3.3 Kasus penolakan
 

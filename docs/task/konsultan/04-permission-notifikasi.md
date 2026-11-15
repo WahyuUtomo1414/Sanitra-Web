@@ -4,6 +4,22 @@
 
 **Acuan:** [permision.md](../../permision.md), [implementation/notification.md](../../implementation/notification.md), `database/seeders/RoleSeeder.php`.
 
+## Pembaruan 15 November 2026 — role Admin dan PPIC
+
+Keputusan pemilik project setelah task ini selesai. Bagian ini menggantikan tabel dan daftar di bawah bila bertentangan.
+
+| Role | Cakupan |
+| --- | --- |
+| super_admin | Semua fitur, termasuk Override dan Tutup SO. |
+| Admin | Kelola semua master data dan impor master data. |
+| Marketing, Finance | Tidak berubah: melihat Project dan BAST. |
+| Teknis | Melihat Project, **Ubah Status tahap**, **Catat Kendala**, dan seluruh izin BAST. Tidak lagi membuat project, menyunting struktur tahap, atau menyelesaikan kendala. |
+| PPIC | Membuat dan mengubah Project, menyunting struktur tahap, Ubah Status tahap, Catat dan **Selesaikan Kendala**; melihat BAST dan Sales Order. |
+
+- Kendala diselesaikan oleh pemegang izin `ResolveIssue:TransProjectHd` (PPIC dan super_admin). Syarat "harus PIC project" dihapus dari `ResolveProjectIssueService`.
+- Email "Sales Order siap dibuat project" dan "project dibuat" dikirim ke PPIC dan Teknis.
+- Akun contoh: `admin@gmail.com` dan `ppic@gmail.com` (`UserSeeder`), karyawan berposisi Admin dan PPIC (`EmployeeSeeder`).
+
 ## 1. Sudah sesuai (jangan diubah)
 
 - `ProjectCreatedNotification` — email ke Teknis dan PIC saat project dibuat.

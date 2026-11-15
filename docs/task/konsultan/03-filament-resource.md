@@ -62,7 +62,7 @@ Buat dengan `php artisan make:filament-relation-manager`. Lihat opsinya dengan `
 - [x] Aksi baris **Ubah Status**: `Select` status dan `Textarea` catatan. Memanggil `UpdateProjectStageStatusService`. Tampil bila tahap tidak terkunci, project `on_progress`, dan pengguna punya izin `UpdateStageStatus:TransProjectHd`.
 - [x] Aksi baris **Override**: `Select` status dan `Textarea` alasan (wajib). Memanggil `OverrideLockedStageService`. Tampil bila tahap terkunci, project `on_progress`, dan pengguna punya izin `Override:TransProjectHd`.
 - [x] Aksi header **Sunting Struktur Tahap**: modal berisi `Repeater` yang terisi semua tahap (nama, detail, bobot, tanggal), dapat diurutkan, ditambah, dan dihapus. Memanggil `ManageProjectStagesService` dengan seluruh isi repeater. Tampil bila project `on_progress`, `hasBilledTerm()` salah, dan pengguna punya izin `ManageStages:TransProjectHd`.
-- [x] Setiap aksi menangkap `DomainException` dan menampilkannya sebagai notifikasi bahaya.
+- [x] Setiap aksi menangkap `DomainException` **dan** `ValidationException` dari service, lalu menampilkan pesan pertamanya sebagai notifikasi bahaya dan menahan modal tetap terbuka (`$action->halt()`). Tanpa ini, error validasi service tidak terlihat pengguna.
 
 ### 4.2 Kendala (`issues`)
 
@@ -97,7 +97,7 @@ Buat dengan `php artisan make:filament-relation-manager`. Lihat opsinya dengan `
 
 ## Verifikasi
 
-- `php artisan route:list --path=dashboard/projects` menampilkan rute index, create, view, edit.
+- Jalankan `php artisan route:clear` lebih dulu (cache rute lama menyembunyikan rute baru), lalu `php artisan route:list --path=dashboard/projects` menampilkan rute index, create, view, edit.
 - `php -l` pada semua file, lalu `vendor/bin/pint --dirty --format agent`.
 - Halaman **tidak** dibuka di browser, karena migration belum dijalankan dan halaman akan gagal membaca kolom baru. Sebutkan di laporan bahwa tampilan belum diperiksa.
 

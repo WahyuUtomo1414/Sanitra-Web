@@ -10,7 +10,7 @@ test('Akses daftar dan tombol Buat Project mengikuti role', async ({ page }, inf
   await page.goto(projectIndex);
   await expect(page).toHaveURL(new RegExp(projectIndex + '$'));
   const create = page.getByRole('link', { name: /^Buat Project$/i });
-  if (['chromium-super-admin', 'chromium-teknis'].includes(info.project.name)) {
+  if (info.project.name === 'chromium-super-admin') {
     await expect(create).toBeVisible();
   } else {
     await expect(create).toBeHidden();
@@ -21,7 +21,7 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
   test.skip(info.project.name !== 'chromium-super-admin');
   test.setTimeout(120_000);
   const marketing = await rolePage(browser, 'marketing');
-  const teknis = await rolePage(browser, 'teknis');
+  const ppic = await rolePage(browser, 'ppic');
   const finance = await rolePage(browser, 'finance');
   const workflowStage = 'Public Hearing';
   const detail = 'Detail pekerjaan E2E Public Hearing';
@@ -35,23 +35,23 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     await expect(page.getByText('Data berhasil disimpan')).toBeVisible();
 
     const order = await approvedOrder(marketing);
-    await teknis.goto(projectIndex + '/create');
-    await teknis.getByRole('combobox', { name: 'Sales Order' }).click();
-    await teknis.locator('.fi-select-input').filter({ visible: true }).last().fill(order.code);
-    await teknis.getByRole('option', { name: new RegExp(order.code) }).click();
-    await fillProject(teknis, '20', '10');
-    await submitCreate(teknis);
-    await expect(teknis).toHaveURL(/\/projects\/create$/);
-    await expect(teknis.locator('.fi-fo-field-wrp-error-message').first()).toBeVisible();
+    await ppic.goto(projectIndex + '/create');
+    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await ppic.locator('.fi-select-input').filter({ visible: true }).last().fill(order.code);
+    await ppic.getByRole('option', { name: new RegExp(order.code) }).click();
+    await fillProject(ppic, '20', '10');
+    await submitCreate(ppic);
+    await expect(ppic).toHaveURL(/\/projects\/create$/);
+    await expect(ppic.locator('.fi-fo-field-wrp-error-message').first()).toBeVisible();
 
-    const project = await createProject(teknis, order.url);
-    await openTab(teknis, 'Tahap');
-    await expect(rowWith(teknis, workflowStage)).toContainText(detail);
-    await expect(teknis.getByText('Total bobot 100% · Progress 0%')).toBeVisible();
+    const project = await createProject(ppic, order.url);
+    await openTab(ppic, 'Tahap');
+    await expect(rowWith(ppic, workflowStage)).toContainText(detail);
+    await expect(ppic.getByText('Total bobot 100% · Progress 0%')).toBeVisible();
 
-    await teknis.goto(projectIndex + '/create');
-    await teknis.getByRole('combobox', { name: 'Sales Order' }).click();
-    await expect(teknis.getByRole('option', { name: new RegExp(order.code) })).toBeHidden();
+    await ppic.goto(projectIndex + '/create');
+    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await expect(ppic.getByRole('option', { name: new RegExp(order.code) })).toBeHidden();
 
     for (const reader of [marketing, finance]) {
       await reader.goto(project);
@@ -69,10 +69,10 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     await selectOption(page, 'Alasan Penutupan', 'Ditutup');
     await visibleDialog(page).locator('button[type="submit"]').click();
     await expect(page.getByText('Ditutup', { exact: true }).first()).toBeVisible();
-    await teknis.goto(projectIndex + '/create');
-    await teknis.getByRole('combobox', { name: 'Sales Order' }).click();
-    await expect(teknis.getByRole('option', { name: new RegExp(closedOrder.code) })).toBeHidden();
+    await ppic.goto(projectIndex + '/create');
+    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await expect(ppic.getByRole('option', { name: new RegExp(closedOrder.code) })).toBeHidden();
   } finally {
-    await Promise.all([marketing, teknis, finance].map((role) => role.context().close()));
+    await Promise.all([marketing, ppic, finance].map((role) => role.context().close()));
   }
 });

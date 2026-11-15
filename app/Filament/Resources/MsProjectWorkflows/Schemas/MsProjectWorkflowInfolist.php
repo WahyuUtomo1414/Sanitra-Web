@@ -29,7 +29,7 @@ class MsProjectWorkflowInfolist
                         ->label('Deskripsi')
                         ->placeholder('-')
                         ->columnSpanFull(),
-                    TextEntry::make('work_detail')->label('Detail Pekerjaan')->placeholder('—')->columnSpanFull(),
+                    TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—')->columnSpanFull(),
                     IconEntry::make('active')
                         ->label('Aktif')
                         ->boolean(),
