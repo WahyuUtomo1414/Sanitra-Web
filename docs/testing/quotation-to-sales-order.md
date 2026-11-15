@@ -4,6 +4,8 @@
 **Cakupan:** Dua skenario Marketing mencakup `Draft`, `Sent`, `Rejected`, revisi kembali ke `Draft`, dan `Approved` hingga Sales Order terbentuk.  
 **Acuan:** [strategi alur bisnis](business-flow-strategy.md), [alur Quotation](../bisnis-flow/quotation.md), [alur Sales Order dan termin](../bisnis-flow/sales-order-term.md), [keamanan testing](../testing-safety.md).
 
+> Acuan status SRS v2.0. Quotation disetujui langsung membuat SO Berjalan. Termin awal Pending. Project dapat berstatus Berjalan, Terkendala, Selesai, atau Dibatalkan.
+
 ## 1. Batas skenario
 
 Satu spec Playwright yang direncanakan: `tests/e2e/flows/quotation-to-so.spec.ts`. Jalankan skenario sebagai **Marketing** (`chromium-marketing`); project `setup` tetap menyiapkan sesi login. Skenario berhenti setelah SO `draft` terbentuk. Invoice, pembayaran DP, perubahan SO ke `open`, dan Project menjadi cakupan berikutnya.
@@ -43,10 +45,10 @@ Buat Quotation dan Klien baru untuk skenario ini agar bisa dijalankan sendiri, t
 | Klik `Revisi`, lalu konfirmasi dengan `Ya, revisi` | Status kembali ke `Draft` dengan nomor Quotation yang sama. Form dan item/termin dapat diedit kembali. |
 | Ubah Catatan Quotation dan simpan, lalu kirim ulang | Catatan revisi tersimpan, status kembali menjadi `Dikirim`, dan pencarian berdasarkan nomor Quotation ini masih belum menemukan SO. |
 | Klik `Setujui Penawaran`, lalu konfirmasi dengan `Ya, setujui` | Status Quotation menjadi `Disetujui`; notifikasi sukses muncul; action revisi/ubah tidak tersedia. |
-| Buka `/dashboard/sales-orders` dan cari nomor Quotation sumber | **Tepat satu** SO muncul, status order `Menunggu DP` (`draft`), nomor SO terisi, dan `Quotation Sumber` sama dengan Quotation yang disetujui. |
+| Buka `/dashboard/sales-orders` dan cari nomor Quotation sumber | **Tepat satu** SO muncul, status order `Berjalan` (`draft`), nomor SO terisi, dan `Quotation Sumber` sama dengan Quotation yang disetujui. |
 | Buka detail SO | Klien, perusahaan, tipe proyek, jenis PPN, catatan hasil revisi, dan grand total cocok dengan Quotation; satu item SO menyalin item, unit, jumlah, harga, diskon, dan total; termin DP `Siap Ditagih`, termin lanjutan `Menunggu`, dengan nominal yang diharapkan. |
 
-Label status pada UI mengikuti enum saat ini: Quotation `Sent` ditampilkan sebagai **Dikirim**, `Approved` sebagai **Disetujui**; SO `Draft` sebagai **Menunggu DP**; termin `ReadyToBill` sebagai **Siap Ditagih**. Pilih locator berdasarkan label yang benar-benar terlihat saat implementasi, terutama untuk tab relation manager dan modal Filament.
+Label status pada UI mengikuti enum saat ini: Quotation `Sent` ditampilkan sebagai **Dikirim**, `Approved` sebagai **Disetujui**; SO `Draft` sebagai **Berjalan**; termin `ReadyToBill` sebagai **Siap Ditagih**. Pilih locator berdasarkan label yang benar-benar terlihat saat implementasi, terutama untuk tab relation manager dan modal Filament.
 
 ## 5. Assertion yang paling penting
 

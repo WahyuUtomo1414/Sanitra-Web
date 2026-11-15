@@ -17,49 +17,49 @@
 
 ## 1. Spec yang disesuaikan
 
-- [ ] `tests/e2e/flows/quotation-to-so.spec.ts`: hapus langkah dan assertion DP; Sales Order langsung berstatus Berjalan; tambah kasus threshold sama antartermin ditolak.
-- [ ] `tests/e2e/resources/ms-project-workflow.spec.ts`: isi field Detail Pekerjaan saat create.
-- [ ] `docs/testing/quotation-to-sales-order.md` dan `docs/testing/business-flow-strategy.md`: perbarui peta status (tanpa Sales Order `draft`, dengan project `blocked`).
+- [x] `tests/e2e/flows/quotation-to-so.spec.ts`: hapus langkah dan assertion DP; Sales Order langsung berstatus Berjalan; tambah kasus threshold sama antartermin ditolak.
+- [x] `tests/e2e/resources/ms-project-workflow.spec.ts`: isi field Detail Pekerjaan saat create.
+- [x] `docs/testing/quotation-to-sales-order.md` dan `docs/testing/business-flow-strategy.md`: perbarui peta status (tanpa Sales Order `draft`, dengan project `blocked`).
 
 ## 2. Spec resource — `tests/e2e/resources/trans-project-hd.spec.ts`
 
-- [ ] super_admin: melihat daftar, tombol Buat tersedia.
-- [ ] Teknis: melihat daftar, tombol Buat tersedia.
-- [ ] Marketing dan Finance: melihat daftar; tidak ada tombol Buat, Ubah Status, Sunting Struktur Tahap, Catat Kendala.
-- [ ] Create: pilihan Sales Order hanya berisi yang Berjalan dan belum punya project.
-- [ ] Create: tanggal selesai sebelum tanggal mulai ditolak.
-- [ ] Setelah create: tahap tersalin dari master workflow lengkap dengan detail pekerjaan, dan progress 0%.
+- [x] super_admin: melihat daftar, tombol Buat tersedia.
+- [x] Teknis: melihat daftar, tombol Buat tersedia.
+- [x] Marketing dan Finance: melihat daftar; tidak ada tombol Buat, Ubah Status, Sunting Struktur Tahap, Catat Kendala.
+- [x] Create: pilihan Sales Order hanya berisi yang Berjalan dan belum punya project.
+- [x] Create: tanggal selesai sebelum tanggal mulai ditolak.
+- [x] Setelah create: tahap tersalin dari master workflow lengkap dengan detail pekerjaan, dan progress 0%.
 
 ## 3. Spec alur — `tests/e2e/flows/konsultan-project.spec.ts`
 
 ### 3.1 Alur utama
 
-- [ ] Marketing membuat quotation Konsultan dengan dua termin (misalnya 40% threshold 20, 60% threshold 100), mengirim, dan menyetujui → Sales Order Berjalan.
-- [ ] Teknis membuat project dari Sales Order.
-- [ ] Teknis menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan.
-- [ ] Ubah status satu tahap ke Selesai → progress bertambah sebesar bobotnya; log monitoring bertambah satu baris.
-- [ ] Progress mencapai 20% → termin pertama Siap Ditagih.
-- [ ] Finance membuat invoice → termin Sudah Ditagih; tahap yang Selesai terkunci; tombol Sunting Struktur Tahap hilang.
-- [ ] Finance mencatat dan mengonfirmasi pembayaran → invoice dan termin Lunas.
-- [ ] Semua tahap Selesai dan semua termin Lunas → project Selesai dan Sales Order Selesai.
+- [x] Marketing membuat quotation Konsultan dengan dua termin (misalnya 40% threshold 20, 60% threshold 100), mengirim, dan menyetujui → Sales Order Berjalan.
+- [x] Teknis membuat project dari Sales Order.
+- [x] Teknis menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan.
+- [x] Ubah status satu tahap ke Selesai → progress bertambah sebesar bobotnya; log monitoring bertambah satu baris.
+- [x] Progress mencapai 20% → termin pertama Siap Ditagih.
+- [x] Finance membuat invoice → termin Sudah Ditagih; tahap yang Selesai terkunci; tombol Sunting Struktur Tahap hilang.
+- [x] Finance mencatat dan mengonfirmasi pembayaran → invoice dan termin Lunas.
+- [x] Semua tahap Selesai dan semua termin Lunas → project Selesai dan Sales Order Selesai.
 
 ### 3.2 Kendala project
 
-- [ ] Teknis mencatat kendala dengan satu lampiran → project Terkendala; kendala berstatus Terbuka; log monitoring mencatat perubahan status project.
-- [ ] Selama Terkendala: tombol Ubah Status dan Sunting Struktur Tahap tidak tersedia.
-- [ ] Kendala kedua dicatat saat project masih Terkendala → project tetap Terkendala.
-- [ ] Kendala pertama diselesaikan → project masih Terkendala (masih ada satu terbuka).
-- [ ] Kendala kedua diselesaikan → project kembali Berjalan dan tombol Ubah Status tersedia lagi.
-- [ ] Menyelesaikan kendala tanpa catatan penyelesaian ditolak.
+- [x] Teknis mencatat kendala dengan satu lampiran → project Terkendala; kendala berstatus Terbuka; log monitoring mencatat perubahan status project.
+- [x] Selama Terkendala: tombol Ubah Status dan Sunting Struktur Tahap tidak tersedia.
+- [x] Kendala kedua dicatat saat project masih Terkendala → project tetap Terkendala.
+- [x] Kendala pertama diselesaikan → project masih Terkendala (masih ada satu terbuka).
+- [x] Kendala kedua diselesaikan → project kembali Berjalan dan tombol Ubah Status tersedia lagi.
+- [x] Menyelesaikan kendala tanpa catatan penyelesaian ditolak.
 - [ ] Pengguna Teknis yang bukan PIC project tidak melihat tombol Selesaikan. Kasus ini butuh dua akun Teknis; bila seeder hanya punya satu, lewati dengan `test.skip` dan sebutkan di laporan.
 
 ### 3.3 Kasus penolakan
 
-- [ ] Status tahap Terkendala tanpa catatan ditolak.
-- [ ] Memundurkan status tahap tanpa catatan ditolak.
-- [ ] Tahap terkunci: Teknis tidak melihat tombol Ubah Status; super_admin dapat Override dengan alasan, dan log berjenis Override tercatat.
-- [ ] Batalkan invoice → termin kembali Siap Ditagih dan kunci tahap terbuka.
-- [ ] super_admin menutup Sales Order manual → project Dibatalkan.
+- [x] Status tahap Terkendala tanpa catatan ditolak.
+- [x] Memundurkan status tahap tanpa catatan ditolak.
+- [x] Tahap terkunci: Teknis tidak melihat tombol Ubah Status; super_admin dapat Override dengan alasan, dan log berjenis Override tercatat.
+- [x] Batalkan invoice → termin kembali Siap Ditagih dan kunci tahap terbuka.
+- [x] super_admin menutup Sales Order manual → project Dibatalkan.
 
 Di setiap langkah, assert status entitas terkait, nilai progress, dan efek samping otomatis, bukan hanya status akhir.
 

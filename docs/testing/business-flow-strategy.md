@@ -6,6 +6,8 @@ Berbeda dari `resource-testing-strategy.md` (testing satu resource secara teriso
 
 **Batas scope:** implementasi saat ini (lihat memory `project_business_flow`) berhenti begitu SO menjadi `open`. Jangan tulis test untuk Create Project / progress project — modul itu masih schema-only.
 
+> Acuan status SRS v2.0. Quotation disetujui langsung membuat SO Berjalan. Termin awal Pending. Project dapat berstatus Berjalan, Terkendala, Selesai, atau Dibatalkan.
+
 ## 1. Peta Status Lintas Entitas (acuan assertion)
 
 Diringkas dari `docs/bisnis-flow/full-flow.md` §4.1 — ini yang di-assert di tiap langkah flow test:
@@ -18,12 +20,11 @@ Diringkas dari `docs/bisnis-flow/full-flow.md` §4.1 — ini yang di-assert di t
 | Quotation | Sent | Revisi | Draft (balik) | Marketing |
 | Sales Order | (baru dibuat) | Quotation Approved — otomatis oleh `CreateSalesOrderFromQuotationService` | Draft | Sistem |
 | Termin DP | Draft | SO dibuat (threshold 0%) — otomatis | Pending → **Ready to Bill langsung** | Sistem |
-| Invoice DP | (baru dibuat) | Finance klik "Buat Invoice" dari termin Ready to Bill | Unpaid | Finance |
+| Invoice termin | (baru dibuat) | Finance klik "Buat Invoice" dari termin Ready to Bill | Unpaid | Finance |
 | Payment | (baru dicatat) | Finance klik "Catat Pembayaran" | Pending | Finance |
 | Payment | Pending | Finance klik "Konfirmasi Pembayaran" | Confirmed | Finance |
-| Invoice DP | Unpaid | Payment Confirmed penuh — otomatis oleh `ConfirmPaymentService` | Paid | Sistem |
+| Invoice termin | Unpaid | Payment Confirmed penuh — otomatis oleh `ConfirmPaymentService` | Paid | Sistem |
 | Termin DP | Ready to Bill | Invoice dibuat | Invoiced → **Paid** (saat payment confirmed) | Sistem |
-| Sales Order | Draft | Invoice DP Paid — otomatis oleh `ConfirmPaymentService` | **Open** | Sistem |
 
 Setiap transisi "otomatis oleh Sistem" WAJIB di-assert di test — ini bagian paling rawan regresi karena tidak ada tombol UI yang user klik, cuma efek samping dari action lain.
 
@@ -65,7 +66,7 @@ Role: Finance.
 1. Dari Invoice `Unpaid`, klik "Catat Pembayaran" → assert Payment baru status `Pending`, invoice masih `Unpaid` (BR: Payment Pending tidak mengurangi sisa tagihan).
 2. Klik "Konfirmasi Pembayaran" → assert Payment jadi `Confirmed`.
 3. **Assert efek samping berantai (otomatis oleh `ConfirmPaymentService`)**:
-   - Invoice DP → `Paid`.
+   - Invoice termin → `Paid`.
    - Termin DP → `Paid`.
    - **Sales Order → `Open`** (ini assertion paling penting di seluruh flow — kalau gagal, berarti ada regresi di service orkestrasi).
 4. **Alternate path — Tolak Pembayaran**: dari Payment `Pending`, klik "Tolak Pembayaran" → assert Payment `Rejected`, Invoice & Termin & SO status TIDAK berubah.
@@ -77,7 +78,7 @@ End-to-end satu skenario panjang, gabungan §2.1–2.4 dalam satu test (atau ser
 ```text
 Marketing: buat Quotation → Kirim → Setujui
   → [assert] SO auto Draft, termin DP auto Ready to Bill
-Finance: Buat Invoice DP → Catat Payment → Konfirmasi Payment
+Finance: Buat Invoice termin → Catat Payment → Konfirmasi Payment
   → [assert] Invoice Paid, Termin Paid, SO auto Open
 ```
 
