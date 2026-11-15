@@ -51,6 +51,8 @@ class MsProjectWorkflowForm
                         ->label('Deskripsi')
                         ->nullable()
                         ->rows(3),
+
+                    Textarea::make('work_detail')->label('Detail Pekerjaan')->rows(3)->columnSpanFull(),
                 ]),
 
             Section::make('Status')

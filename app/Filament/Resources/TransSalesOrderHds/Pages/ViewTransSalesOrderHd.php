@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Enums\Status\OrderCloseReason;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
+use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Mail\ProjectCreatedMail;
 use App\Mail\TermReadyToBillMail;
@@ -33,6 +34,11 @@ class ViewTransSalesOrderHd extends ViewRecord
     {
         return [
             EditAction::make()->label('Ubah Catatan')->color('gray')->outlined(),
+            Action::make('createProject')->label('Buat Project')->icon('heroicon-o-plus')
+                ->authorize('Create:TransProjectHd')
+                ->visible(fn (): bool => $this->record->status?->code === OrderStatus::Open->value
+                    && ! $this->record->project()->exists())
+                ->url(fn (): string => TransProjectHdResource::getUrl('create', ['order' => $this->record->getKey()])),
             Action::make('createInvoice')
                 ->label('Buat Invoice')
                 ->icon('heroicon-o-document-plus')

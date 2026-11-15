@@ -5,6 +5,8 @@ namespace App\Filament\Resources\TransSalesOrderHds\Schemas;
 use App\Enums\Status\OrderCloseReason;
 use App\Enums\Status\OrderStatus;
 use App\Enums\VatType;
+use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
+use App\Models\TransSalesOrderHd;
 use App\Support\Formatting\IndonesianMoneyFormatter;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -22,6 +24,9 @@ class TransSalesOrderHdInfolist
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.legal_name')->label('Perusahaan Penerbit'),
                 TextEntry::make('projectType.name')->label('Tipe Proyek'),
+                TextEntry::make('project.code')->label('Nomor Project')
+                    ->visible(fn (TransSalesOrderHd $record): bool => $record->project !== null && TransProjectHdResource::canView($record->project))
+                    ->url(fn (TransSalesOrderHd $record): string => TransProjectHdResource::getUrl('view', ['record' => $record->project])),
                 TextEntry::make('payment_type')->label('Skema Pembayaran'),
                 TextEntry::make('status.name')->label('Status Order')->badge()
                     ->color(fn ($record): string => $record->status?->code === OrderStatus::Closed->value

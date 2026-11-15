@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Filament\Resources\TransProjectHds\RelationManagers;
+
+use App\Enums\RoleName;
+use App\Enums\Status\ProjectIssueStatus;
+use App\Enums\Status\ProjectStatus;
+use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
+use App\Models\MsDocument;
+use App\Models\TransProjectIssue;
+use App\Services\Project\OpenProjectIssueService;
+use App\Services\Project\ResolveProjectIssueService;
+use DomainException;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class IssuesRelationManager extends RelationManager
+{
+    protected static string $relationship = 'issues';
+
+    protected static ?string $title = 'Kendala';
+
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table->defaultSort('issue_date', 'desc')->columns([
+            TextColumn::make('issue_date')->label('Tanggal Kendala')->date('d M Y')->sortable(),
+            TextColumn::make('description')->label('Uraian')->limit(80),
+            TextColumn::make('stage.work_name')->label('Tahap Terkait'),
+            TextColumn::make('status.code')->label('Status')->badge()
+                ->formatStateUsing(fn (string $state): string => ProjectIssueStatus::from($state)->label())
+                ->color(fn (string $state): string => ProjectIssueStatus::from($state)->color()),
+            TextColumn::make('resolvedBy.name')->label('Diselesaikan Oleh'),
+            TextColumn::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i'),
+        ])->headerActions([
+            Action::make('openIssue')->label('Catat Kendala')
+                ->authorize('CreateIssue:TransProjectHd')
+                ->visible(fn (): bool => in_array($this->getOwnerRecord()->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true))
+                ->schema([
+                    DatePicker::make('issue_date')->label('Tanggal Kendala')->default(today())->required(),
+                    Select::make('project_dt_id')->label('Tahap Terkait')->searchable()
+                        ->options(fn () => $this->getOwnerRecord()->stages()->orderBy('sequence')->pluck('work_name', 'id')),
+                    Textarea::make('description')->label('Uraian Kendala')->required(),
+                    FileUpload::make('attachments')->label('Lampiran')->multiple()
+                        ->disk('local')->visibility('private')->directory(fn (): string => $this->attachmentDirectory())
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
+                        ->storeFileNamesIn('attachment_names')->preventFilePathTampering(),
+                ])->action(function (array $data, Action $action): void {
+                    Gate::authorize('CreateIssue:TransProjectHd');
+
+                    try {
+                        DB::transaction(function () use ($data): void {
+                            $issue = app(OpenProjectIssueService::class)->execute($this->getOwnerRecord(), $data);
+                            foreach ($data['attachments'] ?? [] as $path) {
+                                abort_unless(dirname($path) === $this->attachmentDirectory(), 422);
+                                $issue->documents()->create([
+                                    'name' => Str::limit(basename($data['attachment_names'][$path] ?? $path), 128, ''),
+                                    'file_path' => $path,
+                                ]);
+                            }
+                        });
+                    } catch (DomainException $exception) {
+                        Notification::make()->title($exception->getMessage())->danger()->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    $this->reloadProject();
+                }),
+        ])->recordActions([
+            Action::make('resolve')->label('Selesaikan')->authorize('ResolveIssue:TransProjectHd')
+                ->visible(function (TransProjectIssue $record): bool {
+                    $user = auth()->user();
+
+                    return $user !== null && $record->status?->code === ProjectIssueStatus::Open->value
+                        && ($user->employee_id === $this->getOwnerRecord()->pic_employee_id || $user->hasRole(RoleName::SuperAdmin->value));
+                })
+                ->schema([Textarea::make('resolution_notes')->label('Catatan Penyelesaian')->required()])
+                ->action(function (TransProjectIssue $record, array $data, Action $action): void {
+                    Gate::authorize('ResolveIssue:TransProjectHd');
+
+                    try {
+                        app(ResolveProjectIssueService::class)->execute($record, $data['resolution_notes']);
+                    } catch (DomainException $exception) {
+                        Notification::make()->title($exception->getMessage())->danger()->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    $this->reloadProject();
+                }),
+            ViewAction::make()->label('Detail')->schema([
+                TextEntry::make('issue_date')->label('Tanggal Kendala')->date('d M Y'),
+                TextEntry::make('description')->label('Uraian Kendala'),
+                TextEntry::make('stage.work_name')->label('Tahap Terkait')->placeholder('—'),
+                TextEntry::make('status.name')->label('Status'),
+                TextEntry::make('resolvedBy.name')->label('Diselesaikan Oleh')->placeholder('—'),
+                TextEntry::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i')->placeholder('—'),
+                TextEntry::make('resolution_notes')->label('Catatan Penyelesaian')->placeholder('—'),
+                RepeatableEntry::make('documents')->label('Lampiran')->schema([
+                    TextEntry::make('name')->label('Lihat Lampiran')->openUrlInNewTab()
+                        ->url(fn (MsDocument $record): ?string => dirname($record->file_path) === $this->attachmentDirectory()
+                            ? Storage::disk('local')->temporaryUrl($record->file_path, now()->addMinutes(5))
+                            : null),
+                ]),
+            ]),
+        ]);
+    }
+
+    private function attachmentDirectory(): string
+    {
+        return 'documents/project-issue/'.$this->getOwnerRecord()->getKey();
+    }
+
+    private function reloadProject(): void
+    {
+        $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->getOwnerRecord()]));
+    }
+}

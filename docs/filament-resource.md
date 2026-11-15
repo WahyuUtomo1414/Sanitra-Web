@@ -108,7 +108,7 @@ php artisan make:filament-resource MsUnit --generate --soft-deletes
 php artisan make:filament-resource MsBankAccount --generate --soft-deletes
 php artisan make:filament-resource MsStatus --generate --soft-deletes
 php artisan make:filament-resource TransQuotationHd --generate --soft-deletes
-php artisan make:filament-resource TransProjectHd --generate --soft-deletes
+php artisan make:filament-resource TransProjectHd --generate --soft-deletes --view --panel=dashboard --no-interaction
 php artisan make:filament-resource TransInvoiceHd --generate --soft-deletes
 php artisan make:filament-resource TransPayment --generate --soft-deletes
 ```
@@ -350,7 +350,7 @@ Sidebar terdiri dari 6 navigation group. Group master data dipecah per domain �
 | `MsProjectWorkflow` | `Project` |
 | `MsStatus` | `Master Data` |
 | `TransQuotationHd` | `Penjualan` |
-| `TransProjectHd` | `Project` |
+| `TransProjectHd` | `Project` (daftar dan detail Project) |
 | `TransInvoiceHd` | `Keuangan` |
 | `TransPayment` | `Keuangan` |
 
@@ -730,34 +730,9 @@ Catatan:
 
 ### 14.13 TransProjectHd
 
-Field:
+Form create memilih Sales Order Berjalan yang belum memiliki Project. Client, company, dan tipe project tampil sebagai informasi dari Sales Order. Field yang diisi pengguna adalah PIC aktif dari company penerbit, nama Project, tanggal mulai dan selesai, dan catatan. Form edit menyediakan field yang sama tanpa opsi mengganti Sales Order. Nomor, progress, dan status tampil di detail.
 
-- `code`
-- `transaction_date`
-- `quotation_hd_id`
-- `client_id`
-- `company_id`
-- `project_type_id`
-- `pic_employee_id`
-- `project_name`
-- `start_date`
-- `end_date`
-- `progress_percentage`
-- `notes`
-- `status_id`
-
-Relation manager:
-
-- `StagesRelationManager` → mengelola `TransProjectDt`.
-- `MonitoringRelationManager` → menampilkan `TransProjectMonitoring` **read-only** (tidak ada create/edit/delete action).
-
-Catatan:
-
-- Form create Project memilih quotation berstatus Approved. `client_id`, `company_id`, dan `project_type_id` terisi dari quotation tersebut; service tetap memvalidasi status dan mencegah project ganda.
-- `quotation_hd_id` unique agar satu quotation hanya dapat memiliki satu project. Tahap project dibuat dari master workflow saat form create Project disimpan.
-- `progress_percentage` dihitung dari jumlah bobot tahap Completed; read-only di form.
-- `status_id` select dibatasi `MsStatus::where('type', 'project')`.
-- Setelah termin pertama ditagih, bobot tahap dan daftar tahap tidak bisa diubah (BR-06).
+Relation manager: Tahap (status, override, dan struktur sekaligus), Kendala (buat, lihat, dan selesaikan), serta Log Monitoring (baca saja).
 
 ### 14.14 TransInvoiceHd
 
@@ -872,7 +847,7 @@ Kolom: `code`, `transaction_date`, `client.name`, `projectType.name`, `grand_tot
 
 ### 15.13 TransProjectHd
 
-Kolom: `code`, `project_name`, `client.name`, `start_date`, `end_date`, `progress_percentage`, `status.name`, audit.
+Kolom: nomor, nama, klien, tipe project, PIC, progress, status, tanggal mulai, dan tanggal selesai. Filter mengikuti status, tipe, dan rentang tanggal mulai. Unduh Excel memakai filter aktif.
 
 ### 15.14 TransInvoiceHd
 

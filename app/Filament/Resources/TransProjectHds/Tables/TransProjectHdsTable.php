@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Filament\Resources\TransProjectHds\Tables;
+
+use App\Enums\Status\ProjectStatus;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class TransProjectHdsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table->columns([
+            TextColumn::make('code')->label('Nomor Project')->searchable()->sortable(),
+            TextColumn::make('project_name')->label('Nama Project')->searchable(),
+            TextColumn::make('client.name')->label('Klien')->searchable(),
+            TextColumn::make('projectType.name')->label('Tipe Project'),
+            TextColumn::make('picEmployee.name')->label('PIC'),
+            TextColumn::make('progress_percentage')->label('Progress')->suffix('%')->sortable(),
+            TextColumn::make('status.code')->label('Status')->badge()
+                ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())
+                ->color(fn (string $state): string => ProjectStatus::from($state)->color()),
+            TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y')->sortable(),
+            TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y')->sortable(),
+        ])->filters([
+            SelectFilter::make('status_id')->label('Status')->relationship('status', 'name',
+                modifyQueryUsing: fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)),
+            SelectFilter::make('project_type_id')->label('Tipe Project')->relationship('projectType', 'name'),
+            Filter::make('start_date')->label('Rentang Tanggal Mulai')->schema([
+                DatePicker::make('from')->label('Dari'),
+                DatePicker::make('until')->label('Sampai'),
+            ])->query(fn (Builder $query, array $data): Builder => $query
+                ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('start_date', '>=', $date))
+                ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('start_date', '<=', $date))),
+        ])->recordActions([ViewAction::make(), EditAction::make()]);
+    }
+}
