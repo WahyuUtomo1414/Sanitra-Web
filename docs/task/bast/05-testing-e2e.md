@@ -14,33 +14,33 @@ Data awal: `BastSeeder` (task 01) menyediakan empat butir dan template `BAST-PEK
 
 Pakai helper `tests/e2e/resources/master-resource.ts`.
 
-- [ ] `tests/e2e/resources/ms-bast-item.spec.ts`: super_admin CRUD penuh dengan kode terisi otomatis; Teknis hanya melihat (tanpa tombol Buat, Ubah, Hapus); Marketing dan Finance ditolak (403).
-- [ ] `tests/e2e/resources/ms-bast-template.spec.ts`: matriks akses yang sama; create template; tambah butir lewat relation manager; menambah butir yang sama dua kali ditolak.
-- [ ] `tests/e2e/resources/trans-bast-hd.spec.ts`: super_admin dan Teknis melihat daftar dan tombol Buat; Marketing dan Finance melihat daftar tanpa tombol Buat.
+- [x] `tests/e2e/resources/ms-bast-item.spec.ts`: super_admin CRUD penuh dengan kode terisi otomatis; Teknis hanya melihat (tanpa tombol Buat, Ubah, Hapus); Marketing dan Finance ditolak (403).
+- [x] `tests/e2e/resources/ms-bast-template.spec.ts`: matriks akses yang sama; create template; tambah butir lewat relation manager; menambah butir yang sama dua kali ditolak.
+- [x] `tests/e2e/resources/trans-bast-hd.spec.ts`: super_admin dan Teknis melihat daftar dan tombol Buat; Marketing dan Finance melihat daftar tanpa tombol Buat.
 
 ## 2. Spec alur — `tests/e2e/flows/bast.spec.ts`
 
 ### 2.1 Alur utama
 
-- [ ] Siapkan project (quotation → Sales Order → project).
-- [ ] Teknis membuat BAST dari project dengan template `BAST-PEKERJAAN` → status Draft; jumlah butir sama dengan butir template; client terisi dari project.
-- [ ] Tombol Download PDF belum tersedia saat Draft.
-- [ ] Isi jawaban dua dari tiga butir wajib → status tetap Draft.
-- [ ] Isi butir wajib ketiga → status Lengkap; tombol Download PDF dan Unggah Dokumen Bertanda Tangan tersedia.
-- [ ] Kosongkan lagi satu jawaban wajib → status kembali Draft. Isi kembali → Lengkap.
-- [ ] Unggah foto pada butir yang mengizinkan foto → tersimpan.
-- [ ] Klik Download PDF → unduhan terjadi (assert event `download` dan nama file berakhiran `.pdf`).
-- [ ] Unggah dokumen bertanda tangan → status Ditandatangani; aksi Isi dan tombol Ubah tidak tersedia lagi.
+- [x] Siapkan project (quotation → Sales Order → project).
+- [x] Teknis membuat BAST dari project dengan template `BAST-PEKERJAAN` → status Draft; jumlah butir sama dengan butir template; client terisi dari project.
+- [x] Tombol Download PDF belum tersedia saat Draft.
+- [x] Isi jawaban dua dari tiga butir wajib → status tetap Draft.
+- [x] Isi butir wajib ketiga → status Lengkap; tombol Download PDF dan Unggah Dokumen Bertanda Tangan tersedia.
+- [x] Kosongkan lagi satu jawaban wajib → status kembali Draft. Isi kembali → Lengkap.
+- [x] Unggah foto pada butir yang mengizinkan foto → tersimpan.
+- [x] Klik Download PDF → unduhan terjadi (assert event `download` dan nama file berakhiran `.pdf`).
+- [x] Unggah dokumen bertanda tangan → status Ditandatangani; aksi Isi dan tombol Ubah tidak tersedia lagi.
 
 ### 2.2 Kasus penolakan dan batas
 
-- [ ] Butir yang tidak mengizinkan foto tidak menampilkan field foto.
-- [ ] Template yang dibatasi untuk tipe project lain tidak muncul di pilihan template.
-- [ ] Template nonaktif tidak muncul di pilihan template.
-- [ ] BAST Draft dapat dihapus; BAST Lengkap tidak menampilkan tombol Hapus.
-- [ ] Setelah BAST Ditandatangani, status termin dan status project tidak berubah (B-10).
-- [ ] Mengubah teks butir di master setelah BAST dibuat tidak mengubah teks butir di BAST yang sudah ada (B-04).
-- [ ] Satu project dapat memiliki dua dokumen BAST (B-11).
+- [x] Butir yang tidak mengizinkan foto tidak menampilkan field foto.
+- [x] Template yang dibatasi untuk tipe project lain tidak muncul di pilihan template.
+- [x] Template nonaktif tidak muncul di pilihan template.
+- [x] BAST Draft dapat dihapus; BAST Lengkap tidak menampilkan tombol Hapus.
+- [x] Setelah BAST Ditandatangani, status termin dan status project tidak berubah (B-10).
+- [x] Mengubah teks butir di master setelah BAST dibuat tidak mengubah teks butir di BAST yang sudah ada (B-04).
+- [x] Satu project dapat memiliki dua dokumen BAST (B-11).
 
 ## 3. Menjalankan test — MENUNGGU PERINTAH
 
