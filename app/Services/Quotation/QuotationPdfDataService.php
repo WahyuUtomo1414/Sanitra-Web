@@ -3,37 +3,32 @@
 namespace App\Services\Quotation;
 
 use App\Models\TransSalesQuotationHd;
-use App\Support\Formatting\IndonesianMoneyFormatter;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Shared\PdfDocumentDataService;
 
 class QuotationPdfDataService
 {
-    public function __construct(public QuotationReadinessService $readiness) {}
+    public function __construct(
+        public QuotationReadinessService $readiness,
+        private PdfDocumentDataService $document,
+    ) {}
 
     /** @return array<string, mixed> */
     public function execute(TransSalesQuotationHd $quotation): array
     {
         $this->readiness->ensureReady($quotation);
 
-        $quotation->load(['company', 'client.picEmployee', 'projectType', 'items.item', 'items.unit', 'terms']);
-        $terms = $quotation->terms->sortBy('sequence')->values();
-        $termAmounts = $terms->mapWithKeys(fn ($term): array => [$term->id => (string) $term->amount])->all();
+        $quotation->load(['company.picEmployee', 'client.picEmployee', 'projectType', 'items.item', 'items.unit', 'terms']);
 
-        $logoData = null;
-        $logoPath = $quotation->company->logo;
-
-        if ($logoPath && Storage::disk('public')->exists($logoPath)) {
-            $mime = Storage::disk('public')->mimeType($logoPath) ?: 'image/png';
-            $logoData = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($logoPath));
-        }
+        $money = fn (string|int|float|null $amount): string => $this->document->money($amount);
 
         return [
+            ...$this->document->company($quotation->company),
             'quotation' => $quotation,
-            'terms' => $terms,
-            'termAmounts' => $termAmounts,
-            'logoData' => $logoData,
-            'angka' => static fn (string|int|float $amount): string => IndonesianMoneyFormatter::formatNumber($amount),
-            'rupiah' => static fn (string|int|float $amount): string => IndonesianMoneyFormatter::formatRupiah($amount),
+            'hasDiscount' => $quotation->items->contains(fn ($item): bool => (float) $item->discount > 0),
+            'terms' => $quotation->terms->sortBy('sequence')->values(),
+            'totals' => $this->document->totals($quotation->vat_type, $quotation->vat_amount, $quotation->grand_total),
+            'grandTotal' => $money($quotation->grand_total),
+            'money' => $money,
         ];
     }
 }

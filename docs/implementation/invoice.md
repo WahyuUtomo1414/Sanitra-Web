@@ -79,16 +79,7 @@ Group: **Keuangan**.
 ## 4. PDF Invoice
 
 - [x] `barryvdh/laravel-dompdf` sudah terpasang dan dipakai bersama Quotation
-- [x] Blade template `resources/views/pdf/invoice.blade.php` — desain corporate navy (`#1e3a8a`), konsisten dengan PDF Quotation
-  - [x] Header tiga kolom: logo kiri, legal name + alamat + kontak tengah, judul "INVOICE" kanan; garis navy pemisah di bawah
-  - [x] Meta band 4 kolom: Nomor Invoice, Tanggal Diterbitkan, Jatuh Tempo, No. Referensi (kode SO)
-  - [x] Blok client: nama + alamat
-  - [x] Tabel termin: No / Deskripsi Termin (+ notes termin bila ada) / Persentase / Nilai; header solid navy, row even light blue
-  - [x] Summary: Subtotal + PPN (hanya jika vat_type ≠ none) + Total Tagihan solid navy
-  - [x] Kotak Informasi Pembayaran: nama bank, nomor rekening, atas nama, keterangan transfer
-  - [x] Notes invoice (jika ada), rata kanan-kiri
-  - [x] Area tanda tangan dua kolom (klien kiri, Sanitra kanan) dengan kotak dan baris stempel
-  - [x] Format Rupiah dan tanggal bahasa Indonesia
+- [x] Template `resources/views/pdf/invoice.blade.php` memakai layout bersama sejak 15 November 2026. Susunan, aturan angka (Mohon Bayar, Sisa Tagihan, DPP per baris), dan partial-nya ada di [printout-pdf.md](printout-pdf.md). Desain "corporate navy" lama sudah tidak dipakai.
 - [x] Trigger via action `Download PDF` pada halaman View Invoice; data disiapkan `InvoicePdfDataService`, lalu `Pdf::loadView('pdf.invoice', ...)->setPaper('a4', 'portrait')` dikirim sebagai file unduhan
 
 ## 5. Notification

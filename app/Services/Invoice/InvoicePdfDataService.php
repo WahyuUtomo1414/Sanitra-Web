@@ -2,30 +2,53 @@
 
 namespace App\Services\Invoice;
 
+use App\Enums\Status\PaymentStatus;
 use App\Models\TransSalesInvoiceHd;
-use App\Support\Formatting\IndonesianMoneyFormatter;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Shared\PdfDocumentDataService;
+use Illuminate\Database\Eloquent\Builder;
 
 class InvoicePdfDataService
 {
+    public function __construct(private PdfDocumentDataService $document) {}
+
     /** @return array<string, mixed> */
     public function execute(TransSalesInvoiceHd $invoice): array
     {
-        $invoice->load(['company', 'client', 'order', 'bankAccount', 'items.salesTerm']);
+        $invoice->load(['company.picEmployee', 'client', 'order', 'project', 'bankAccount', 'items.salesTerm']);
 
-        $logoData = null;
-        $logoPath = $invoice->company?->logo;
+        $grandTotal = (string) $invoice->grand_total;
+        $base = bcsub($grandTotal, (string) $invoice->vat_amount, 6);
+        $items = $invoice->items->sortBy('sequence')->values();
 
-        if ($logoPath && Storage::disk('public')->exists($logoPath)) {
-            $mime = Storage::disk('public')->mimeType($logoPath) ?: 'image/png';
-            $logoData = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($logoPath));
-        }
+        // Nilai baris ditampilkan sebagai DPP, supaya jumlah baris sama dengan "DPP AWAL".
+        $remaining = $base;
+        $rows = $items->map(function ($item, int $index) use ($items, $grandTotal, $base, &$remaining): array {
+            $amount = $index === $items->count() - 1 || bccomp($grandTotal, '0', 6) === 0
+                ? $remaining
+                : bcdiv(bcmul((string) $item->amount, $base, 6), $grandTotal, 0);
+            $remaining = bcsub($remaining, $amount, 6);
+
+            return [
+                'name' => $item->salesTerm?->term_name ?: $item->description,
+                'note' => $item->salesTerm?->notes,
+                'qty' => $item->percentage.'%',
+                'amount' => $this->document->money($amount),
+            ];
+        });
+
+        $paid = (string) $invoice->payments()
+            ->whereHas('status', fn (Builder $query): Builder => $query
+                ->where('type', PaymentStatus::type()->value)
+                ->where('code', PaymentStatus::Confirmed->value))
+            ->sum('amount');
 
         return [
+            ...$this->document->company($invoice->company),
             'invoice' => $invoice,
-            'items' => $invoice->items->sortBy('sequence')->values(),
-            'logoData' => $logoData,
-            'rupiah' => static fn (string|int|float|null $amount): string => IndonesianMoneyFormatter::formatRupiah($amount),
+            'rows' => $rows,
+            'totals' => $this->document->totals($invoice->vat_type, $invoice->vat_amount, $grandTotal),
+            'grandTotal' => $this->document->money($grandTotal),
+            'outstanding' => $this->document->money(bcsub($grandTotal, $paid, 6)),
         ];
     }
 }

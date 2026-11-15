@@ -62,6 +62,7 @@ Group: **Keuangan**.
 ### 3.1 Custom Action
 
 - [x] `ConfirmAction` — visible saat `pending`; `requiresConfirmation`; panggil `ConfirmPaymentService`
+- [x] `Download Kwitansi` — visible saat `confirmed`; data dari `ReceiptPdfDataService`, template `pdf/receipt.blade.php`. Rincian di [printout-pdf.md](printout-pdf.md)
 - [x] `RejectAction` — visible saat `pending`; modal wajib isi alasan ke `notes`
 
 ### 3.2 Relation Manager di Invoice

@@ -190,9 +190,9 @@ Tombol **Download PDF** di halaman View dan Edit hanya tampil saat `status = dra
 Alur di `QuotationPdfDataService::execute`:
 
 1. Panggil `QuotationReadinessService::ensureReady($quotation)` sebelum membuat respons unduhan. Guard ini juga berlaku saat action dipanggil langsung setelah data berubah.
-2. Load relasi: `company`, `client.picEmployee`, `items.item`, `items.unit`, `terms`.
+2. Load relasi: `company.picEmployee`, `client.picEmployee`, `projectType`, `items.item`, `items.unit`, `terms`.
 3. Baca file logo dari `Storage::disk('public')`, encode base64 (karena dompdf default `isRemoteEnabled = false`).
-4. Return array berisi: `quotation`, `terms`, `termAmounts`, `logoData`, serta **closure** `angka` dan `rupiah` untuk format angka di Blade.
+4. Return array berisi: data kop dan penanda tangan dari `PdfDocumentDataService::company()`, `quotation`, `hasDiscount`, `terms`, `totals` (ringkasan pajak), `grandTotal`, serta **closure** `money` untuk format angka di Blade. Susunan dokumen ada di [implementation/printout-pdf.md](../implementation/printout-pdf.md).
 5. Action mengirim `Pdf::loadView('pdf.quotation', $payload)->output()` melalui `response()->streamDownload(...)` agar unduhan bekerja di Livewire.
 6. Nama file: `str_replace('/', '-', $code).'.pdf'` → `QUO-26-10-0007.pdf`.
 
