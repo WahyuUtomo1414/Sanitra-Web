@@ -10,62 +10,62 @@
 
 `execute(TransProjectHd $project, array $data): TransBastHd` — `$data`: `template_id`, `transaction_date`, `handover_by`, `receiver_name`, `receiver_position`, `notes`.
 
-- [ ] Guard: project tidak berstatus `cancelled`. Bila ya: `'BAST tidak dapat dibuat untuk project yang dibatalkan.'`.
-- [ ] Guard: template aktif (B-01) dan, bila punya `project_type_id`, sama dengan tipe project (B-03). Bila tidak: `'Template BAST tidak berlaku untuk tipe project ini.'`.
-- [ ] Guard: template punya minimal satu butir. Bila tidak: `'Template BAST belum memiliki butir.'`.
-- [ ] Guard: `handover_by` adalah employee aktif.
-- [ ] Validasi: `receiver_name` dan `receiver_position` wajib, maksimal 128 karakter.
-- [ ] Buat `trans_bast_hd`: kode dari `GenerateCodeService` dengan `AutoCodePrefix::TransBastHd`, `ref_type = 'project'`, `ref_id` = id project, `client_id` dari project (B-05), status `draft`.
-- [ ] Salin setiap butir template (urut `sequence`) ke `trans_bast_dt`: `bast_item_id`, `sequence`, `question`, `is_required`, `allow_photo` dari master butir (B-04). `answer`, `notes`, `photo_path` kosong.
-- [ ] Panggil `RecalculateBastStatusService` (template tanpa butir wajib langsung Lengkap).
+- [x] Guard: project tidak berstatus `cancelled`. Bila ya: `'BAST tidak dapat dibuat untuk project yang dibatalkan.'`.
+- [x] Guard: template aktif (B-01) dan, bila punya `project_type_id`, sama dengan tipe project (B-03). Bila tidak: `'Template BAST tidak berlaku untuk tipe project ini.'`.
+- [x] Guard: template punya minimal satu butir. Bila tidak: `'Template BAST belum memiliki butir.'`.
+- [x] Guard: `handover_by` adalah employee aktif.
+- [x] Validasi: `receiver_name` dan `receiver_position` wajib, maksimal 128 karakter.
+- [x] Buat `trans_bast_hd`: kode dari `GenerateCodeService` dengan `AutoCodePrefix::TransBastHd`, `ref_type = 'project'`, `ref_id` = id project, `client_id` dari project (B-05), status `draft`.
+- [x] Salin setiap butir template (urut `sequence`) ke `trans_bast_dt`: `bast_item_id`, `sequence`, `question`, `is_required`, `allow_photo` dari master butir (B-04). `answer`, `notes`, `photo_path` kosong.
+- [x] Panggil `RecalculateBastStatusService` (template tanpa butir wajib langsung Lengkap).
 
 ## 2. `UpdateBastHeaderService`
 
 `execute(TransBastHd $bast, array $data): TransBastHd` — mengubah `transaction_date`, `handover_by`, `receiver_name`, `receiver_position`, `notes`.
 
-- [ ] Guard: status bukan `signed`. Bila ya: `'BAST yang sudah ditandatangani tidak dapat diubah.'` (B-09).
-- [ ] Template dan project tidak dapat diganti.
+- [x] Guard: status bukan `signed`. Bila ya: `'BAST yang sudah ditandatangani tidak dapat diubah.'` (B-09).
+- [x] Template dan project tidak dapat diganti.
 
 ## 3. `FillBastItemService`
 
 `execute(TransBastDt $item, array $data): TransBastDt` — `$data`: `answer` (nullable), `notes` (nullable), `photo_path` (nullable).
 
-- [ ] Guard: dokumen induk bukan `signed` (B-09).
-- [ ] Validasi: `answer` kosong, `ya`, atau `tidak` (B-06).
-- [ ] Bila butir tidak mengizinkan foto, `photo_path` diabaikan dan disimpan kosong (B-06).
-- [ ] Simpan, lalu panggil `RecalculateBastStatusService` untuk dokumen induk.
+- [x] Guard: dokumen induk bukan `signed` (B-09).
+- [x] Validasi: `answer` kosong, `ya`, atau `tidak` (B-06).
+- [x] Bila butir tidak mengizinkan foto, `photo_path` diabaikan dan disimpan kosong (B-06).
+- [x] Simpan, lalu panggil `RecalculateBastStatusService` untuk dokumen induk.
 
 ## 4. `RecalculateBastStatusService`
 
 `execute(TransBastHd $bast): BastStatus`
 
-- [ ] Tidak melakukan apa pun bila status `signed`.
-- [ ] Semua butir `is_required` punya `answer` → `complete`; selain itu `draft` (B-07).
+- [x] Tidak melakukan apa pun bila status `signed`.
+- [x] Semua butir `is_required` punya `answer` → `complete`; selain itu `draft` (B-07).
 
 ## 5. `UploadSignedBastService`
 
 `execute(TransBastHd $bast, string $signedFilePath): TransBastHd`
 
-- [ ] Guard: status `complete`. Bila tidak: `'Dokumen bertanda tangan hanya dapat diunggah setelah BAST lengkap.'` (B-09).
-- [ ] `signedFilePath` wajib.
-- [ ] Simpan `signed_file_path` dan ubah status menjadi `signed`.
-- [ ] Tidak menyentuh termin, project, atau Sales Order (B-10).
+- [x] Guard: status `complete`. Bila tidak: `'Dokumen bertanda tangan hanya dapat diunggah setelah BAST lengkap.'` (B-09).
+- [x] `signedFilePath` wajib.
+- [x] Simpan `signed_file_path` dan ubah status menjadi `signed`.
+- [x] Tidak menyentuh termin, project, atau Sales Order (B-10).
 
 ## 6. `DeleteBastService`
 
 `execute(TransBastHd $bast): void`
 
-- [ ] Guard: status `draft`. Bila tidak: `'Hanya BAST Draft yang dapat dihapus.'` (B-12).
-- [ ] Soft delete dokumen dan butirnya.
+- [x] Guard: status `draft`. Bila tidak: `'Hanya BAST Draft yang dapat dihapus.'` (B-12).
+- [x] Soft delete dokumen dan butirnya.
 
 ## 7. PDF
 
-- [ ] `BastPdfDataService::execute(TransBastHd $bast): array` — guard status `complete` atau `signed` (B-08), dengan pesan `'PDF hanya dapat dicetak setelah BAST lengkap.'`. Mengembalikan data untuk view: company penerbit (dari project), client, project, template, butir, penyerah, penerima.
-- [ ] `resources/views/pdf/bast.blade.php` — tiru kop, tipografi, dan warna `resources/views/pdf/invoice.blade.php`. Isi: kop company, judul dari `document_title`, nomor dan tanggal BAST, data project dan client, tabel butir (no, pernyataan, jawaban, catatan), catatan umum, dua kolom tanda tangan (pihak yang menyerahkan dan pihak penerima dengan nama serta jabatan). Foto butir tidak dicetak.
+- [x] `BastPdfDataService::execute(TransBastHd $bast): array` — guard status `complete` atau `signed` (B-08), dengan pesan `'PDF hanya dapat dicetak setelah BAST lengkap.'`. Mengembalikan data untuk view: company penerbit (dari project), client, project, template, butir, penyerah, penerima.
+- [x] `resources/views/pdf/bast.blade.php` — tiru kop, tipografi, dan warna `resources/views/pdf/invoice.blade.php`. Isi: kop company, judul dari `document_title`, nomor dan tanggal BAST, data project dan client, tabel butir (no, pernyataan, jawaban, catatan), catatan umum, dua kolom tanda tangan (pihak yang menyerahkan dan pihak penerima dengan nama serta jabatan). Foto butir tidak dicetak.
 
 ## 8. Penjaga di model
 
-- [ ] `TransBastDt`: tolak `updating` dan `deleting` bila dokumen induk `signed`, kecuali soft delete dari `DeleteBastService` (yang hanya berlaku untuk Draft, jadi tidak pernah bertemu kondisi ini).
+- [x] `TransBastDt`: tolak `updating` dan `deleting` bila dokumen induk `signed`, kecuali soft delete dari `DeleteBastService` (yang hanya berlaku untuk Draft, jadi tidak pernah bertemu kondisi ini).
 
 ## 9. Master: butir dan template
 
