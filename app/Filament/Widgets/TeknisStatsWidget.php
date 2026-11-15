@@ -24,10 +24,13 @@ class TeknisStatsWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $activeProjects = TransProjectHd::whereRelation('status', 'code', ProjectStatus::OnProgress->value)->count();
+        $activeQuery = TransProjectHd::whereHas('status', fn ($query) => $query
+            ->whereIn('code', [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value]));
+        $activeProjects = (clone $activeQuery)->count();
+        $blockedProjects = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
         $blockedStages = TransProjectDt::whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
         $avgProgress = (int) round(
-            TransProjectHd::whereRelation('status', 'code', ProjectStatus::OnProgress->value)->avg('progress_percentage') ?? 0
+            $activeQuery->avg('progress_percentage') ?? 0
         );
         $completedThisMonth = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Completed->value)
             ->whereMonth('updated_at', now()->month)
@@ -38,7 +41,10 @@ class TeknisStatsWidget extends BaseWidget
             Stat::make('Project Aktif', $activeProjects)
                 ->color('info'),
 
-            Stat::make('Tahap Blocked', $blockedStages)
+            Stat::make('Project Terkendala', $blockedProjects)
+                ->color($blockedProjects > 0 ? 'warning' : 'success'),
+
+            Stat::make('Tahap Terkendala', $blockedStages)
                 ->color($blockedStages > 0 ? 'danger' : 'success'),
 
             Stat::make('Rata-rata Progress', $avgProgress.'%')

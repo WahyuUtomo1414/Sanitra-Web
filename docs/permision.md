@@ -64,6 +64,17 @@ Tombol CRUD bawaan Filament (`CreateAction`, `ViewAction`, `EditAction`, `Delete
 
 Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan dan saat request dijalankan. Konfigurasi/route cache yang lama harus diperbarui saat aplikasi dijalankan dengan kode ini (`php artisan config:clear && php artisan route:clear`).
 
+### Izin aksi Project
+
+| Aksi | Permission | Role |
+| --- | --- | --- |
+| Buat Project | `Create:TransProjectHd` | Super Admin, Teknis |
+| Ubah Status | `UpdateStageStatus:TransProjectHd` | Super Admin, Teknis |
+| Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Super Admin, Teknis |
+| Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, Teknis |
+| Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin atau Teknis yang menjadi PIC Project |
+| Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
+
 ## 6. Mapping role yang disepakati
 
 `ViewAny` membuka daftar/menu resource; `View` membuka detail. `Full` di bawah berarti semua **alur yang tersedia di UI** untuk modul tersebut, bukan otomatis semua 12 permission yang dihasilkan Shield. Aksi yang memang dinonaktifkan oleh resource tetap dinonaktifkan.
@@ -79,6 +90,7 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Tipe Project (`MsProjectType`) dan Workflow Project (`MsProjectWorkflow`) | `ViewAny`, `View` saja | Tidak diberi akses | `ViewAny`, `View` saja |
 | Rekening Bank (`MsBankAccount`) | Tidak diberi akses | `ViewAny`, `View` saja | Tidak diberi akses |
 | Profil Saya (`UserProfileResource`) | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri |
+| Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, buat, ubah, kelola tahap dan kendala sesuai izin |
 | Dashboard | Widget Marketing | Widget Finance | Widget Teknis |
 
 **Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Access:ImportMasterData` hanya untuk `super_admin`. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.

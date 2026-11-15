@@ -25,32 +25,32 @@ Pembatasan "hanya bila PIC project" dijaga di `ResolveProjectIssueService`, buka
 
 ## 3. Pekerjaan
 
-- [ ] `config/filament-shield.php` → `custom_permissions`: tambah lima izin kustom dengan label Indonesia:
+- [x] `config/filament-shield.php` → `custom_permissions`: tambah lima izin kustom dengan label Indonesia:
   - `UpdateStageStatus:TransProjectHd` → `'Ubah Status Tahap'`
   - `ManageStages:TransProjectHd` → `'Sunting Struktur Tahap'`
   - `CreateIssue:TransProjectHd` → `'Catat Kendala Project'`
   - `ResolveIssue:TransProjectHd` → `'Selesaikan Kendala Project'`
   - `Override:TransProjectHd` → `'Override Tahap Terkunci'`
-- [ ] Buat policy saja, tanpa menulis permission ke database: `php artisan shield:generate --resource=TransProjectHdResource --option=policies --panel=dashboard --no-interaction`. Hasilnya `app/Policies/TransProjectHdPolicy.php`. Bila perintah gagal atau ragu apakah ia menyentuh database, tulis policy manual dengan menyalin `app/Policies/TransSalesOrderHdPolicy.php`.
-- [ ] `RoleSeeder::ROLE_PERMISSIONS['Teknis']`: tambah `ViewAny`, `View`, `Create`, `Update`, `UpdateStageStatus`, `ManageStages`, `CreateIssue`, `ResolveIssue` untuk `TransProjectHd`.
-- [ ] `RoleSeeder::ROLE_PERMISSIONS['Marketing']` dan `['Finance']`: tambah `ViewAny:TransProjectHd` dan `View:TransProjectHd`.
-- [ ] `RoleSeeder::SUPER_ADMIN_ONLY_PERMISSIONS`: tambah `Override:TransProjectHd`.
-- [ ] Pastikan setiap aksi di task 03 memakai `Gate::authorize()` di `visible()` dan di closure `action()`.
+- [x] Buat policy saja, tanpa menulis permission ke database: `php artisan shield:generate --resource=TransProjectHdResource --option=policies --panel=dashboard --no-interaction`. Hasilnya `app/Policies/TransProjectHdPolicy.php`. Bila perintah gagal atau ragu apakah ia menyentuh database, tulis policy manual dengan menyalin `app/Policies/TransSalesOrderHdPolicy.php`.
+- [x] `RoleSeeder::ROLE_PERMISSIONS['Teknis']`: tambah `ViewAny`, `View`, `Create`, `Update`, `UpdateStageStatus`, `ManageStages`, `CreateIssue`, `ResolveIssue` untuk `TransProjectHd`.
+- [x] `RoleSeeder::ROLE_PERMISSIONS['Marketing']` dan `['Finance']`: tambah `ViewAny:TransProjectHd` dan `View:TransProjectHd`.
+- [x] `RoleSeeder::SUPER_ADMIN_ONLY_PERMISSIONS`: tambah `Override:TransProjectHd`.
+- [x] Pastikan setiap aksi di task 03 memakai `Gate::authorize()` di `visible()` dan di closure `action()`.
 
 ## 4. Notifikasi
 
-- [ ] `resources/views/emails/project-created.blade.php` dan `app/Mail/ProjectCreatedMail.php`: hapus kalimat yang menyebut DP atau pembayaran pertama, bila ada.
-- [ ] Tombol **Test Email** di `ViewTransSalesOrderHd` tidak diubah di paket ini.
+- [x] `resources/views/emails/project-created.blade.php` dan `app/Mail/ProjectCreatedMail.php`: hapus kalimat yang menyebut DP atau pembayaran pertama, bila ada.
+- [x] Tombol **Test Email** di `ViewTransSalesOrderHd` tidak diubah di paket ini.
 
 ## 5. Dashboard
 
-- [ ] `app/Filament/Widgets/TeknisStatsWidget.php`: tambah stat **Project Terkendala** (jumlah project berstatus `blocked`). Stat "Project aktif" menghitung project `on_progress` dan `blocked`.
-- [ ] `app/Filament/Widgets/ProjectStatusChart.php` dan `OwnerStats.php`: bila memetakan status project, tambahkan `blocked`.
-- [ ] Jalankan `grep -rn "OrderStatus::Draft\|'draft'" app/Filament/Widgets` dan pastikan tidak ada widget yang masih menghitung Sales Order `draft`.
+- [x] `app/Filament/Widgets/TeknisStatsWidget.php`: tambah stat **Project Terkendala** (jumlah project berstatus `blocked`). Stat "Project aktif" menghitung project `on_progress` dan `blocked`.
+- [x] `app/Filament/Widgets/ProjectStatusChart.php` dan `OwnerStats.php`: bila memetakan status project, tambahkan `blocked`.
+- [x] Jalankan `grep -rn "OrderStatus::Draft\|'draft'" app/Filament/Widgets` dan pastikan tidak ada widget yang masih menghitung Sales Order `draft`.
 
 ## 6. Dokumentasi
 
-- [ ] `docs/permision.md`: tambah izin di bagian inventaris tombol dan mapping role.
+- [x] `docs/permision.md`: tambah izin di bagian inventaris tombol dan mapping role.
 
 ## Verifikasi
 
@@ -62,3 +62,5 @@ Perintah database dijalankan pemilik project; daftarnya di [task/README.md](../R
 ## Selesai bila
 
 Empat role melihat menu dan tombol project sesuai matriks, dan aksi ditolak di server bila dipanggil tanpa izin.
+
+Aksi memakai otorisasi Filament `authorize()` untuk visibilitas dan `Gate::authorize()` di handler mutasi. Aksi Buat Project membuka halaman create yang diperiksa policy. Shield membuat satu policy dan nol permission.

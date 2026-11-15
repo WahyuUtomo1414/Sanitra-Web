@@ -253,6 +253,11 @@ return [
     */
 
     'custom_permissions' => [
+        'UpdateStageStatus:TransProjectHd' => 'Ubah Status Tahap',
+        'ManageStages:TransProjectHd' => 'Sunting Struktur Tahap',
+        'CreateIssue:TransProjectHd' => 'Catat Kendala Project',
+        'ResolveIssue:TransProjectHd' => 'Selesaikan Kendala Project',
+        'Override:TransProjectHd' => 'Override Tahap Terkunci',
         'Send:TransSalesQuotationHd' => 'Kirim Penawaran',
         'Approve:TransSalesQuotationHd' => 'Setujui Penawaran',
         'Revise:TransSalesQuotationHd' => 'Revisi Penawaran',
