@@ -19,7 +19,7 @@ class UploadSignedBastService
                 throw new DomainException('Dokumen bertanda tangan hanya dapat diunggah setelah BAST lengkap.');
             }
 
-            if (dirname($signedFilePath) !== 'documents/bast/'.$bast->id.'/signed'
+            if (dirname($signedFilePath) !== 'documents/bast/'.$bast->id
                 || ! Storage::disk('local')->exists($signedFilePath)) {
                 throw ValidationException::withMessages(['signed_file_path' => 'File dokumen bertanda tangan wajib diunggah.']);
             }

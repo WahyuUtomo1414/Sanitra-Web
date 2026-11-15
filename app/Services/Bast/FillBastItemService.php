@@ -29,7 +29,7 @@ class FillBastItemService
             BastDocument::ensureUnsigned($bast);
             $item = $bast->items()->lockForUpdate()->findOrFail($item->id);
             $photoPath = $item->allow_photo ? ($data['photo_path'] ?? null) : null;
-            if ($photoPath !== null && (dirname($photoPath) !== 'documents/bast/'.$bast->id.'/items/'.$item->id
+            if ($photoPath !== null && (dirname($photoPath) !== 'documents/bast/'.$bast->id.'/items'
                 || ! Storage::disk('local')->exists($photoPath))) {
                 throw ValidationException::withMessages(['photo_path' => 'Foto butir tidak valid.']);
             }

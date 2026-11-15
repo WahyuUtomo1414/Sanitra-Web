@@ -7,6 +7,7 @@ use App\Filament\Resources\TransProjectHds\Pages\CreateTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\EditTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\ListTransProjectHds;
 use App\Filament\Resources\TransProjectHds\Pages\ViewTransProjectHd;
+use App\Filament\Resources\TransProjectHds\RelationManagers\BastsRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\IssuesRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\MonitoringRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\StagesRelationManager;
@@ -61,6 +62,7 @@ class TransProjectHdResource extends Resource
             StagesRelationManager::class,
             IssuesRelationManager::class,
             MonitoringRelationManager::class,
+            BastsRelationManager::class,
         ];
     }
 
