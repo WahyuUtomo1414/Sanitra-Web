@@ -12,6 +12,7 @@ enum AutoCodePrefix: string
     case MsItemCategory = 'IC';
     case MsItem = 'ITM';
     case MsBankAccount = 'BNK';
+    case MsBastItem = 'BI';
 
     // Transaksi (format: PREFIX/YY/MM/4 digit, reset per bulan)
     case TransSalesQuotationHd = 'QUO';
@@ -19,6 +20,7 @@ enum AutoCodePrefix: string
     case TransProjectHd = 'PRO';
     case TransSalesInvoiceHd = 'INV';
     case TransSalesPayment = 'PAY';
+    case TransBastHd = 'BAST';
 
     public function format(): CodeFormat
     {

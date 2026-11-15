@@ -39,6 +39,7 @@ class SanitraMasterSeeder extends Seeder
                     UserSeeder::class,
                     ClientSeeder::class,
                     ProjectSeeder::class,
+                    BastSeeder::class,
                     ItemSeeder::class,
                     BankAccountSeeder::class,
                     StatusSeeder::class,

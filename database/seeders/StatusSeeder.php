@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Status\BastStatus;
 use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\PaymentStatus;
@@ -25,6 +26,7 @@ class StatusSeeder extends SanitraSeeder
             TermStatus::class,
             InvoiceStatus::class,
             PaymentStatus::class,
+            BastStatus::class,
         ] as $statusClass) {
             $codes = array_map(static fn ($status): string => $status->value, $statusClass::cases());
 

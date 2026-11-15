@@ -86,38 +86,38 @@ Panggil `$this->addAuditColumns($table, false)`.
 
 Unique: `(bast_hd_id, sequence)`.
 
-- [ ] Buat kelima migration. Jangan dijalankan.
+- [x] Buat kelima migration. Jangan dijalankan.
 
 ## 2. Enum
 
-- [ ] `app/Enums/StatusType.php`: tambah `case Bast = 'bast';`.
-- [ ] Buat `app/Enums/Status/BastStatus.php` mengikuti pola `ProjectStatus`: `Draft = 'draft'` (`'Draft'`, `'gray'`), `Complete = 'complete'` (`'Lengkap'`, `'info'`), `Signed = 'signed'` (`'Ditandatangani'`, `'success'`); `type()` mengembalikan `StatusType::Bast`.
-- [ ] Buat `app/Enums/BastAnswer.php`: `Ya = 'ya'`, `Tidak = 'tidak'`, dengan `label()` (`'Ya'`, `'Tidak'`).
-- [ ] `app/Enums/AutoCodePrefix.php`: tambah `case MsBastItem = 'BI';` di kelompok master dan `case TransBastHd = 'BAST';` di kelompok transaksi. Method `format()` menentukan format dari awalan nama case (`Trans…`), jadi tidak perlu diubah.
-- [ ] `database/seeders/StatusSeeder.php`: tambah `BastStatus::class` ke daftar.
+- [x] `app/Enums/StatusType.php`: tambah `case Bast = 'bast';`.
+- [x] Buat `app/Enums/Status/BastStatus.php` mengikuti pola `ProjectStatus`: `Draft = 'draft'` (`'Draft'`, `'gray'`), `Complete = 'complete'` (`'Lengkap'`, `'info'`), `Signed = 'signed'` (`'Ditandatangani'`, `'success'`); `type()` mengembalikan `StatusType::Bast`.
+- [x] Buat `app/Enums/BastAnswer.php`: `Ya = 'ya'`, `Tidak = 'tidak'`, dengan `label()` (`'Ya'`, `'Tidak'`).
+- [x] `app/Enums/AutoCodePrefix.php`: tambah `case MsBastItem = 'BI';` di kelompok master dan `case TransBastHd = 'BAST';` di kelompok transaksi. Method `format()` menentukan format dari awalan nama case (`Trans…`), jadi tidak perlu diubah.
+- [x] `database/seeders/StatusSeeder.php`: tambah `BastStatus::class` ke daftar.
 
 ## 3. Model
 
 Buat dengan `php artisan make:model <Nama> --factory --no-interaction`.
 
-- [ ] `MsBastItem`: trait `AuditedBySoftDelete`, `LogsMasterActivity`, `SoftDeletes`; `$table = 'ms_bast_item'`; `$guarded = ['id']`; cast `active` dan `allow_photo` ke boolean.
-- [ ] `MsBastTemplate`: trait yang sama; `$table = 'ms_bast_template'`; relasi `projectType()` dan `items(): HasMany` (ke `MsBastTemplateDt`, urut `sequence`).
-- [ ] `MsBastTemplateDt`: `$table = 'ms_bast_template_dt'`; relasi `template()` dan `bastItem()`; cast `is_required` ke boolean.
-- [ ] `TransBastHd`: trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table = 'trans_bast_hd'`; cast `transaction_date` ke date; relasi `reference(): MorphTo` (`morphTo('reference', 'ref_type', 'ref_id')`), `template()`, `client()`, `handoverBy()` (ke `MsEmployee`), `status()`, `items(): HasMany` (ke `TransBastDt`, urut `sequence`).
-- [ ] `TransBastDt`: `$table = 'trans_bast_dt'`; cast `is_required` dan `allow_photo` ke boolean, `answer` ke `BastAnswer`; relasi `bast()` dan `bastItem()`.
-- [ ] `TransProjectHd`: tambah relasi `basts(): MorphMany` (`morphMany(TransBastHd::class, 'reference', 'ref_type', 'ref_id')`).
-- [ ] `app/Providers/AppServiceProvider.php` → `Relation::morphMap()`: tambah `'project' => TransProjectHd::class`.
+- [x] `MsBastItem`: trait `AuditedBySoftDelete`, `LogsMasterActivity`, `SoftDeletes`; `$table = 'ms_bast_item'`; `$guarded = ['id']`; cast `active` dan `allow_photo` ke boolean.
+- [x] `MsBastTemplate`: trait yang sama; `$table = 'ms_bast_template'`; relasi `projectType()` dan `items(): HasMany` (ke `MsBastTemplateDt`, urut `sequence`).
+- [x] `MsBastTemplateDt`: `$table = 'ms_bast_template_dt'`; relasi `template()` dan `bastItem()`; cast `is_required` ke boolean.
+- [x] `TransBastHd`: trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table = 'trans_bast_hd'`; cast `transaction_date` ke date; relasi `reference(): MorphTo` (`morphTo('reference', 'ref_type', 'ref_id')`), `template()`, `client()`, `handoverBy()` (ke `MsEmployee`), `status()`, `items(): HasMany` (ke `TransBastDt`, urut `sequence`).
+- [x] `TransBastDt`: `$table = 'trans_bast_dt'`; cast `is_required` dan `allow_photo` ke boolean, `answer` ke `BastAnswer`; relasi `bast()` dan `bastItem()`.
+- [x] `TransProjectHd`: tambah relasi `basts(): MorphMany` (`morphMany(TransBastHd::class, 'reference', 'ref_type', 'ref_id')`).
+- [x] `app/Providers/AppServiceProvider.php` → `Relation::morphMap()`: tambah `'project' => TransProjectHd::class`.
 
 Cek dulu apakah trait `LogsMasterActivity` dipakai semua model master lain; bila ya, pakai juga di tiga model master BAST.
 
 ## 4. Seeder contoh
 
-- [ ] Buat `database/seeders/BastSeeder.php` berisi data awal minimal dengan `updateOrCreate`: empat butir contoh dan satu template `BAST-PEKERJAAN` (tanpa tipe project) yang memakai keempatnya, tiga wajib dan satu opsional yang mengizinkan foto.
-- [ ] Daftarkan `BastSeeder` di `SanitraMasterSeeder` setelah `ProjectSeeder`. Data ini dipakai test E2E.
+- [x] Buat `database/seeders/BastSeeder.php` berisi data awal minimal dengan `updateOrCreate`: empat butir contoh dan satu template `BAST-PEKERJAAN` (tanpa tipe project) yang memakai keempatnya, tiga wajib dan satu opsional yang mengizinkan foto.
+- [x] Daftarkan `BastSeeder` di `SanitraMasterSeeder` setelah `ProjectSeeder`. Data ini dipakai test E2E.
 
 ## 5. Dokumentasi
 
-- [ ] `docs/database.md`: tambah bagian untuk kelima tabel, dan perbarui daftar status serta daftar tabel.
+- [x] `docs/database.md`: tambah bagian untuk kelima tabel, dan perbarui daftar status serta daftar tabel.
 
 ## Verifikasi
 
@@ -129,3 +129,5 @@ Cek dulu apakah trait `LogsMasterActivity` dipakai semua model master lain; bila
 ## Selesai bila
 
 Kelima file migration tersedia dan belum dijalankan, dan model beserta relasinya sudah ditulis.
+
+Verifikasi statis selesai. `migrate:status` dilewati sesuai larangan perintah migration pada sesi ini.

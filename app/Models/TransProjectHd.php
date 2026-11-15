@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TransProjectHd extends Model
@@ -69,6 +70,11 @@ class TransProjectHd extends Model
     public function monitoring(): HasMany
     {
         return $this->hasMany(TransProjectMonitoring::class, 'project_hd_id');
+    }
+
+    public function basts(): MorphMany
+    {
+        return $this->morphMany(TransBastHd::class, 'reference', 'ref_type', 'ref_id');
     }
 
     public function issues(): HasMany
