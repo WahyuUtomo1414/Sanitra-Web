@@ -54,6 +54,7 @@ class ViewTransBastHd extends ViewRecord
                         ->disk('local')->visibility('private')->directory(fn (): string => 'documents/bast/'.$this->record->getKey())
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)->preventFilePathTampering(),
                 ])->action(function (array $data, Action $action): void {
+                    Gate::authorize('view', $this->record);
                     Gate::authorize('UploadSigned:TransBastHd');
 
                     try {

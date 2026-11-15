@@ -13,6 +13,8 @@ class RoleSeeder extends Seeder
     /** @var array<string, array<string>> */
     private const ROLE_PERMISSIONS = [
         'Marketing' => [
+            'ViewAny:TransBastHd',
+            'View:TransBastHd',
             'ViewAny:TransProjectHd',
             'View:TransProjectHd',
             'ViewAny:TransSalesQuotationHd',
@@ -44,6 +46,8 @@ class RoleSeeder extends Seeder
             'View:MarketingConversionChartWidget',
         ],
         'Finance' => [
+            'ViewAny:TransBastHd',
+            'View:TransBastHd',
             'ViewAny:TransProjectHd',
             'View:TransProjectHd',
             'ViewAny:TransSalesQuotationHd',
@@ -69,6 +73,16 @@ class RoleSeeder extends Seeder
             'View:FinanceInvoiceStatusChartWidget',
         ],
         'Teknis' => [
+            'ViewAny:TransBastHd',
+            'View:TransBastHd',
+            'ViewAny:MsBastItem',
+            'View:MsBastItem',
+            'ViewAny:MsBastTemplate',
+            'View:MsBastTemplate',
+            'Create:TransBastHd',
+            'Update:TransBastHd',
+            'Delete:TransBastHd',
+            'UploadSigned:TransBastHd',
             'ViewAny:TransProjectHd',
             'View:TransProjectHd',
             'Create:TransProjectHd',

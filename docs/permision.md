@@ -75,6 +75,16 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin atau Teknis yang menjadi PIC Project |
 | Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
 
+### Izin aksi BAST
+
+| Aksi | Permission | Role |
+| --- | --- | --- |
+| Buat BAST | `Create:TransBastHd` | Super Admin, Teknis |
+| Ubah header dan isi butir | `Update:TransBastHd` | Super Admin, Teknis |
+| Download PDF dan lihat dokumen | `View:TransBastHd` | Super Admin, Teknis, Marketing, Finance |
+| Unggah dokumen bertanda tangan | `UploadSigned:TransBastHd` | Super Admin, Teknis |
+| Hapus BAST Draft | `Delete:TransBastHd` | Super Admin, Teknis |
+
 ## 6. Mapping role yang disepakati
 
 `ViewAny` membuka daftar/menu resource; `View` membuka detail. `Full` di bawah berarti semua **alur yang tersedia di UI** untuk modul tersebut, bukan otomatis semua 12 permission yang dihasilkan Shield. Aksi yang memang dinonaktifkan oleh resource tetap dinonaktifkan.
@@ -91,6 +101,8 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Rekening Bank (`MsBankAccount`) | Tidak diberi akses | `ViewAny`, `View` saja | Tidak diberi akses |
 | Profil Saya (`UserProfileResource`) | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri |
 | Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, buat, ubah, kelola tahap dan kendala sesuai izin |
+| Master Butir dan Template BAST | — | — | Lihat daftar dan detail |
+| Dokumen BAST | Lihat dan unduh PDF | Lihat dan unduh PDF | Kelola sesuai status dan izin |
 | Dashboard | Widget Marketing | Widget Finance | Widget Teknis |
 
 **Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Access:ImportMasterData` hanya untuk `super_admin`. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.

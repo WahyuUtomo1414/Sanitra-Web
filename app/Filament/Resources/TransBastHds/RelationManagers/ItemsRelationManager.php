@@ -46,7 +46,7 @@ class ItemsRelationManager extends RelationManager
                 ->state(fn (TransBastDt $record): bool => filled($record->photo_path)),
         ])->recordActions([
             Action::make('fill')->label('Isi')
-                ->authorize('FillItem:TransBastHd')
+                ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                 ->visible(fn (): bool => $this->getOwnerRecord()->status?->code !== BastStatus::Signed->value)
                 ->modalHeading('Isi Butir BAST')
                 ->fillForm(fn (TransBastDt $record): array => [
@@ -66,7 +66,7 @@ class ItemsRelationManager extends RelationManager
                         ->acceptedFileTypes(['image/jpeg', 'image/png'])->maxSize(5120)
                         ->preventFilePathTampering()->visible($record->allow_photo),
                 ])->action(function (TransBastDt $record, array $data, Action $action): void {
-                    Gate::authorize('FillItem:TransBastHd');
+                    Gate::authorize('update', $this->getOwnerRecord());
 
                     if ($data['clear_answer'] ?? false) {
                         $data['answer'] = null;
