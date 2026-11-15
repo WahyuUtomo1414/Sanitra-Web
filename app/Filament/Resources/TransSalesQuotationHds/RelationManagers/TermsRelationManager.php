@@ -6,6 +6,8 @@ use App\Enums\Status\QuotationStatus;
 use App\Models\TransSalesTerm;
 use App\Services\Quotation\ManageQuotationTermsService;
 use App\Support\Formatting\IndonesianMoneyFormatter;
+use App\Traits\NotifiesServiceErrors;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -18,6 +20,8 @@ use Filament\Tables\Table;
 
 class TermsRelationManager extends RelationManager
 {
+    use NotifiesServiceErrors;
+
     protected static string $relationship = 'terms';
 
     protected static ?string $title = 'Skema Termin';
@@ -51,18 +55,18 @@ class TermsRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (array $data): TransSalesTerm => app(ManageQuotationTermsService::class)
-                        ->save($this->getOwnerRecord(), $data))
+                    ->using(fn (array $data, Action $action): TransSalesTerm => $this->runServiceAction($action, fn (): TransSalesTerm => app(ManageQuotationTermsService::class)
+                        ->save($this->getOwnerRecord(), $data)))
                     ->after(fn (TermsRelationManager $livewire) => $livewire->dispatch('refresh-page')),
             ])
             ->recordActions([
                 EditAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (TransSalesTerm $record, array $data): TransSalesTerm => app(ManageQuotationTermsService::class)
-                        ->save($this->getOwnerRecord(), $data, $record))
+                    ->using(fn (TransSalesTerm $record, array $data, Action $action): TransSalesTerm => $this->runServiceAction($action, fn (): TransSalesTerm => app(ManageQuotationTermsService::class)
+                        ->save($this->getOwnerRecord(), $data, $record)))
                     ->after(fn (TermsRelationManager $livewire) => $livewire->dispatch('refresh-page')),
                 DeleteAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (TransSalesTerm $record): bool => app(ManageQuotationTermsService::class)
-                        ->delete($this->getOwnerRecord(), $record))
+                    ->using(fn (TransSalesTerm $record, Action $action): bool => $this->runServiceAction($action, fn (): bool => app(ManageQuotationTermsService::class)
+                        ->delete($this->getOwnerRecord(), $record)))
                     ->after(fn (TermsRelationManager $livewire) => $livewire->dispatch('refresh-page')),
             ]);
     }

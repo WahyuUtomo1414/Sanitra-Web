@@ -23,7 +23,7 @@ test.describe('Alur Quotation sampai Sales Order', () => {
     await dialog.getByRole('spinbutton', { name: 'Persentase' }).fill('60');
     await dialog.getByRole('spinbutton', { name: 'Threshold Progres' }).fill('20');
     await submitCreate(dialog);
-    await expect(dialog.getByText('Threshold progress sudah dipakai termin lain.')).toBeVisible();
+    await expect(page.getByText('Threshold progress sudah dipakai termin lain.')).toBeVisible();
   });
 
   test('Quotation Ditolak tidak menghasilkan Sales Order', async ({ page }) => {

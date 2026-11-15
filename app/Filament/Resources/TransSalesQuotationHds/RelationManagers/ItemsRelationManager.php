@@ -9,6 +9,8 @@ use App\Models\MsItemUnit;
 use App\Models\TransSalesQuotationDt;
 use App\Services\Quotation\ManageQuotationItemsService;
 use App\Support\Formatting\IndonesianMoneyFormatter;
+use App\Traits\NotifiesServiceErrors;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -24,6 +26,8 @@ use Filament\Tables\Table;
 
 class ItemsRelationManager extends RelationManager
 {
+    use NotifiesServiceErrors;
+
     protected static string $relationship = 'items';
 
     protected static ?string $title = 'Item';
@@ -72,8 +76,8 @@ class ItemsRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (array $data): TransSalesQuotationDt => app(ManageQuotationItemsService::class)
-                        ->save($this->getOwnerRecord(), $data))
+                    ->using(fn (array $data, Action $action): TransSalesQuotationDt => $this->runServiceAction($action, fn (): TransSalesQuotationDt => app(ManageQuotationItemsService::class)
+                        ->save($this->getOwnerRecord(), $data)))
                     ->after(function (ItemsRelationManager $livewire): void {
                         $livewire->dispatch('quotation-totals-updated');
                         $livewire->dispatch('refresh-page');
@@ -81,15 +85,15 @@ class ItemsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (TransSalesQuotationDt $record, array $data): TransSalesQuotationDt => app(ManageQuotationItemsService::class)
-                        ->save($this->getOwnerRecord(), $data, $record))
+                    ->using(fn (TransSalesQuotationDt $record, array $data, Action $action): TransSalesQuotationDt => $this->runServiceAction($action, fn (): TransSalesQuotationDt => app(ManageQuotationItemsService::class)
+                        ->save($this->getOwnerRecord(), $data, $record)))
                     ->after(function (ItemsRelationManager $livewire): void {
                         $livewire->dispatch('quotation-totals-updated');
                         $livewire->dispatch('refresh-page');
                     }),
                 DeleteAction::make()->visible(fn (): bool => $this->isDraft())
-                    ->using(fn (TransSalesQuotationDt $record): bool => app(ManageQuotationItemsService::class)
-                        ->delete($this->getOwnerRecord(), $record))
+                    ->using(fn (TransSalesQuotationDt $record, Action $action): bool => $this->runServiceAction($action, fn (): bool => app(ManageQuotationItemsService::class)
+                        ->delete($this->getOwnerRecord(), $record)))
                     ->after(function (ItemsRelationManager $livewire): void {
                         $livewire->dispatch('quotation-totals-updated');
                         $livewire->dispatch('refresh-page');
