@@ -81,6 +81,45 @@ class ManageProjectStagesService
         });
     }
 
+    /** @param array<int, int|string> $order */
+    public function reorderStages(TransProjectHd $project, array $order): void
+    {
+        DB::transaction(function () use ($project, $order): void {
+            [, $project] = ProjectMutation::lockProject($project);
+            $this->ensureStagesEditable($project);
+
+            $current = $project->stages()->withTrashed()->orderBy('sequence')->lockForUpdate()->get();
+            $active = $current->reject(fn (TransProjectDt $stage): bool => $stage->trashed())->keyBy('id');
+            $sequences = $active->pluck('sequence')->all();
+            $invalidOrder = 'Daftar tahap berubah. Buka kembali pengaturan urutan dan coba lagi.';
+
+            if (count($order) !== $active->count()) {
+                throw new DomainException($invalidOrder);
+            }
+
+            $changes = [];
+            foreach (array_values($order) as $index => $id) {
+                $stage = (is_int($id) || is_string($id)) ? $active->pull($id) : null;
+                if (! $stage instanceof TransProjectDt) {
+                    throw new DomainException($invalidOrder);
+                }
+
+                if ($stage->sequence !== $sequences[$index]) {
+                    $changes[] = [$stage, $sequences[$index]];
+                }
+            }
+
+            // Free the occupied positions before swapping values in the unique sequence column.
+            $temporarySequence = (int) $current->max('sequence');
+            foreach ($changes as [$stage]) {
+                $project->stages()->whereKey($stage->getKey())->update(['sequence' => ++$temporarySequence]);
+            }
+            foreach ($changes as [$stage, $sequence]) {
+                $stage->update(['sequence' => $sequence]);
+            }
+        });
+    }
+
     /** @param array<string, mixed> $data */
     public function updateStage(TransProjectHd $project, TransProjectDt $stage, array $data): void
     {
