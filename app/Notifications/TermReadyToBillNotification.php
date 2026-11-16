@@ -19,6 +19,6 @@ class TermReadyToBillNotification extends Notification
 
     public function toMail(object $notifiable): Mailable
     {
-        return new TermReadyToBillMail($this->term);
+        return (new TermReadyToBillMail($this->term))->toNotifiable($notifiable, $this);
     }
 }

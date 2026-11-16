@@ -19,6 +19,6 @@ class ProjectCreatedNotification extends Notification
 
     public function toMail(object $notifiable): Mailable
     {
-        return new ProjectCreatedMail($this->project);
+        return (new ProjectCreatedMail($this->project))->toNotifiable($notifiable, $this);
     }
 }
