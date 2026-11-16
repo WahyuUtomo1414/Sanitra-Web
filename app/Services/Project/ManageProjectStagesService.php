@@ -3,11 +3,13 @@
 namespace App\Services\Project;
 
 use App\Enums\Status\ProjectStageStatus;
+use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Services\SalesOrder\CheckTermReadyToBillService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\ValidationException;
 
 class ManageProjectStagesService
@@ -20,23 +22,11 @@ class ManageProjectStagesService
     /** @param array<int|string, array<string, mixed>> $stages */
     public function execute(TransProjectHd $project, array $stages): void
     {
-        $stages = Validator::make(['stages' => array_values($stages)], [
-            'stages' => ['required', 'array', 'min:1'],
-            'stages.*.id' => ['nullable', 'integer', 'distinct'],
-            'stages.*.work_name' => ['required', 'string', 'max:128'],
-            'stages.*.work_detail' => ['nullable', 'array'],
-            'stages.*.work_detail.*' => ['string', 'max:255'],
-            'stages.*.progress_weight' => ['required', 'integer', 'between:1,100'],
-            'stages.*.start_date' => ['nullable', 'date'],
-            'stages.*.end_date' => ['nullable', 'date', 'after_or_equal:stages.*.start_date'],
-        ])->validate()['stages'];
+        $stages = $this->validateStages(array_values($stages), withStructure: true);
 
         DB::transaction(function () use ($project, $stages): void {
             [$order, $project] = ProjectMutation::lockProject($project);
-            ProjectMutation::ensureRunning($project);
-            if ($project->hasBilledTerm()) {
-                throw new DomainException('Struktur tahap tidak dapat diubah setelah ada termin yang ditagih.');
-            }
+            $this->ensureStagesEditable($project);
             if (array_sum(array_column($stages, 'progress_weight')) !== 100) {
                 throw ValidationException::withMessages(['stages' => 'Total bobot tahap harus 100%.']);
             }
@@ -69,11 +59,8 @@ class ManageProjectStagesService
                 }
                 $attributes = [
                     'sequence' => $index + 1,
-                    'work_name' => $data['work_name'],
-                    'work_detail' => $data['work_detail'] ?? null,
+                    ...$this->stageDetails($data),
                     'progress_weight' => $data['progress_weight'],
-                    'start_date' => $data['start_date'] ?? null,
-                    'end_date' => $data['end_date'] ?? null,
                 ];
                 if ($stage !== null) {
                     $stage->update($attributes);
@@ -92,5 +79,83 @@ class ManageProjectStagesService
                 $this->checkTerms->execute($order, $progress['after']);
             }
         });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function updateStage(TransProjectHd $project, TransProjectDt $stage, array $data): void
+    {
+        [$details] = $this->validateStages([$data]);
+
+        DB::transaction(function () use ($project, $stage, $details): void {
+            [, $project] = ProjectMutation::lockProject($project);
+            $this->ensureStagesEditable($project);
+            $stage = $project->stages()->lockForUpdate()->findOrFail($stage->getKey());
+
+            if ($stage->isLocked()) {
+                throw new DomainException('Tahap sudah ditagih dan terkunci.');
+            }
+
+            $stage->update($this->stageDetails($details));
+        });
+    }
+
+    private function ensureStagesEditable(TransProjectHd $project): void
+    {
+        ProjectMutation::ensureRunning($project);
+
+        if ($project->hasBilledTerm()) {
+            throw new DomainException('Struktur tahap tidak dapat diubah setelah ada termin yang ditagih.');
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $stages
+     * @return list<array<string, mixed>>
+     */
+    private function validateStages(array $stages, bool $withStructure = false): array
+    {
+        $rules = [
+            'stages' => ['required', 'array', 'min:1'],
+            'stages.*.work_name' => ['required', 'string', 'max:128'],
+            'stages.*.work_detail' => ['nullable', 'array'],
+            'stages.*.work_detail.*' => ['string', 'max:255'],
+            'stages.*.start_date' => ['nullable', 'date'],
+            'stages.*.end_date' => ['nullable', 'date'],
+        ];
+
+        if ($withStructure) {
+            $rules['stages.*.id'] = ['nullable', 'integer', 'distinct'];
+            $rules['stages.*.progress_weight'] = ['required', 'integer', 'between:1,100'];
+        }
+
+        $location = $withStructure ? ' pada tahap ke-:position' : '';
+        $validator = Validator::make(['stages' => $stages], $rules, [
+            'stages.*.start_date.date' => "Tanggal Mulai{$location} tidak valid.",
+            'stages.*.end_date.date' => "Tanggal Selesai{$location} tidak valid.",
+            'stages.*.end_date.after_or_equal' => "Tanggal Selesai{$location} harus sama dengan atau setelah Tanggal Mulai.",
+        ]);
+
+        $validator->sometimes(
+            'stages.*.end_date',
+            'after_or_equal:stages.*.start_date',
+            fn (Fluent $input, mixed $stage): bool => $stage instanceof Fluent
+                && filled($stage->start_date) && filled($stage->end_date),
+        );
+
+        return $validator->validate()['stages'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function stageDetails(array $data): array
+    {
+        return [
+            'work_name' => $data['work_name'],
+            'work_detail' => $data['work_detail'] ?? null,
+            'start_date' => $data['start_date'] ?? null,
+            'end_date' => $data['end_date'] ?? null,
+        ];
     }
 }
