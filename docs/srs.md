@@ -44,6 +44,7 @@ Perubahan mikro diperkirakan sedikit dan terutama ada di Konstruksi dan Support 
 | 2 | Tidak menyebut lampiran kendala | Lampiran kendala memakai tabel `ms_document` (banyak file per kendala) | Memakai mekanisme dokumen yang sudah ada |
 | 3 | Log monitoring selalu merujuk satu tahap | `trans_project_monitoring.project_dt_id` nullable, agar perubahan status di level project ikut tercatat | Status project sekarang berubah karena kendala |
 | 4 | `trans_sales_term.percentage` desimal dan kolom `trigger_type` | Ditunda sampai Support Service dikerjakan | Belum diperlukan Konsultan |
+| BAST | Master butir, template, dan jawaban per butir (lima tabel) | Satu tabel `trans_bast` berisi nama, periode, dan laporan pekerjaan, mengikuti contoh dokumen dari Sanitra | Sanitra memilih format dokumennya sendiri yang lebih sederhana |
 
 Tambahkan baris baru di tabel ini setiap kali ada keputusan teknis yang berbeda dari SRS.
 

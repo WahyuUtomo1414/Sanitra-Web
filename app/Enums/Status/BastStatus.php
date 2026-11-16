@@ -7,7 +7,6 @@ use App\Enums\StatusType;
 enum BastStatus: string
 {
     case Draft = 'draft';
-    case Complete = 'complete';
     case Signed = 'signed';
 
     public static function type(): StatusType
@@ -19,7 +18,6 @@ enum BastStatus: string
     {
         return match ($this) {
             self::Draft => 'Draft',
-            self::Complete => 'Lengkap',
             self::Signed => 'Ditandatangani',
         };
     }
@@ -28,7 +26,6 @@ enum BastStatus: string
     {
         return match ($this) {
             self::Draft => 'gray',
-            self::Complete => 'info',
             self::Signed => 'success',
         };
     }

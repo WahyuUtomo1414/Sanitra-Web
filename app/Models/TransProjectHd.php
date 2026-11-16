@@ -74,7 +74,7 @@ class TransProjectHd extends Model
 
     public function basts(): MorphMany
     {
-        return $this->morphMany(TransBastHd::class, 'reference', 'ref_type', 'ref_id');
+        return $this->morphMany(TransBast::class, 'reference', 'ref_type', 'ref_id');
     }
 
     public function issues(): HasMany

@@ -79,11 +79,11 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 
 | Aksi | Permission | Role |
 | --- | --- | --- |
-| Buat BAST | `Create:TransBastHd` | Super Admin, Teknis |
-| Ubah header dan isi butir | `Update:TransBastHd` | Super Admin, Teknis |
-| Download PDF dan lihat dokumen | `View:TransBastHd` | Super Admin, Teknis, Marketing, Finance |
-| Unggah dokumen bertanda tangan | `UploadSigned:TransBastHd` | Super Admin, Teknis |
-| Hapus BAST Draft | `Delete:TransBastHd` | Super Admin, Teknis |
+| Buat BAST | `Create:TransBast` | Super Admin, Teknis |
+| Ubah BAST Draft | `Update:TransBast` | Super Admin, Teknis |
+| Download PDF dan lihat dokumen | `View:TransBast` | Super Admin, Teknis, Marketing, Finance |
+| Unggah dokumen bertanda tangan | `UploadSigned:TransBast` | Super Admin, Teknis |
+| Hapus BAST Draft | `Delete:TransBast` | Super Admin, Teknis |
 
 ## 6. Mapping role yang disepakati
 
@@ -101,7 +101,6 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Rekening Bank (`MsBankAccount`) | Tidak diberi akses | `ViewAny`, `View` saja | Tidak diberi akses |
 | Profil Saya (`UserProfileResource`) | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri |
 | Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, buat, ubah, kelola tahap dan kendala sesuai izin |
-| Master Butir dan Template BAST | — | — | Lihat daftar dan detail |
 | Dokumen BAST | Lihat dan unduh PDF | Lihat dan unduh PDF | Kelola sesuai status dan izin |
 | Dashboard | Widget Marketing | Widget Finance | Widget Teknis |
 

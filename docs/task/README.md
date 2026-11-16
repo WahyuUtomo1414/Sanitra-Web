@@ -5,7 +5,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | Urutan | Folder | Isi | Bergantung pada |
 | --- | --- | --- | --- |
 | 1 | [konsultan/](konsultan/README.md) | Alur project Konsultan dan kendala project | – |
-| 2 | [bast/](bast/README.md) | Modul BAST (dipakai semua tipe project) | `konsultan/` selesai |
+| 2 | [bast/](bast/README.md) | Modul BAST satu tabel (dirombak 16 November 2026; file task `01`–`05` sudah dihapus) | `konsultan/` selesai |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Keduanya mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 
@@ -55,7 +55,6 @@ php artisan migrate
 php artisan db:seed --class=StatusSeeder
 php artisan shield:generate --all --option=permissions --panel=dashboard --no-interaction
 php artisan db:seed --class=RoleSeeder
-php artisan db:seed --class=BastSeeder
 ```
 
 Sampai perintah ini dijalankan, fitur baru belum bisa dicoba di browser. Karena itu verifikasi agent terbatas pada `php -l`, Pint, `route:list`, dan membaca ulang kode; agent wajib menyebut di laporan bahwa migration belum dijalankan dan tampilan belum diperiksa.

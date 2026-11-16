@@ -1,4 +1,4 @@
-# Printout PDF — Quotation, Invoice, Kwitansi
+# Printout PDF — Quotation, Invoice, Kwitansi, BAST
 
 **Berlaku sejak:** 15 November 2026. Dokumen ini menggantikan uraian "desain corporate navy" di [quotation.md](quotation.md) §4 dan [invoice.md](invoice.md) §4.
 
@@ -13,6 +13,7 @@ Ketiga dokumen dirender dengan `barryvdh/laravel-dompdf`, kertas A4 potret, dan 
 | Quotation | `TransSalesQuotationHd` | `pdf/quotation.blade.php` | `Quotation\QuotationPdfDataService` | Download PDF (View dan Edit quotation) | Draft dan siap menurut `QuotationReadinessService` | `QUO-26-11-0001.pdf` |
 | Invoice | `TransSalesInvoiceHd` | `pdf/invoice.blade.php` | `Invoice\InvoicePdfDataService` | Download PDF (View invoice) | Selalu | `invoice-INV-26-10-0001.pdf` |
 | Kwitansi | `TransSalesPayment` | `pdf/receipt.blade.php` | `Payment\ReceiptPdfDataService` | Download Kwitansi (View pembayaran) | Pembayaran berstatus `confirmed` | `kwitansi-PAY-26-10-0001.pdf` |
+| BAST | `TransBast` | `pdf/bast.blade.php` | `Bast\BastPdfDataService` | Download PDF (View BAST) | Semua status | `BAST-26-11-0001.pdf` |
 
 Invoice adalah tagihan dan terbit sebelum klien membayar. Kwitansi adalah bukti penerimaan uang dan hanya ada setelah pembayaran dikonfirmasi. `ReceiptPdfDataService` menolak pembayaran yang belum dikonfirmasi dengan `DomainException`.
 
@@ -72,6 +73,19 @@ Aturan angka:
 3. Telah Diterima Dari (klien), Banyaknya Uang (terbilang), Untuk Pembayaran (`Sales Invoice #kode`).
 4. Kotak **Jumlah** berlatar oranye di kiri; tanggal pembayaran, nama perusahaan, dan tanda tangan di kanan.
 
+### 3.4 BAST
+
+Isi mengikuti `Contoh BAST.docx` dari Sanitra; kop memakai kop bersama (logo, identitas perusahaan, nomor dokumen).
+
+1. Kop dengan judul "BAST" dan nomor.
+2. Judul tengah **BERITA ACARA SERAH TERIMA PEKERJAAN (BAST)** dan nomor.
+3. Kalimat pembuka: hari, tanggal, dan nama perusahaan.
+4. Nama Pekerjaan, Periode Pekerjaan (`mulai s.d. selesai`), Laporan Pekerjaan.
+5. Kalimat penutup, lalu tempat dan tanggal.
+6. Dua kolom tanda tangan: pihak yang menyerahkan (perusahaan, nama dan jabatan karyawan) dan pihak yang menerima (klien, nama dan jabatan penerima).
+
+Rincian modulnya ada di [task/bast/README.md](../task/bast/README.md).
+
 ## 4. Ringkasan pajak
 
 DPP dihitung sebagai total dikurangi PPN, sehingga rumusnya sama untuk PPN Include dan Exclude.
@@ -102,7 +116,6 @@ Dihapus dari versi lama: paragraf surat pembuka dan penutup quotation, kolom tan
 ## 7. Belum dikerjakan
 
 - **Pengiriman dokumen lewat email ke klien.** Sistem belum punya email ke klien; email yang ada hanya internal (termin siap ditagih, project dibuat). Menunggu keputusan: tombol kirim manual atau otomatis.
-- **PDF BAST** (`pdf/bast.blade.php`) masih memakai gaya lama dan belum memakai partial bersama.
 - **Tampilan belum diuji lewat E2E.** Ketiga dokumen sudah dirender dari data lokal dan diperiksa secara visual.
 
 ## 8. Cara memeriksa setelah mengubah template

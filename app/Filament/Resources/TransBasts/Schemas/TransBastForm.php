@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Filament\Resources\TransBasts\Schemas;
+
+use App\Enums\Status\ProjectStatus;
+use App\Models\MsEmployee;
+use App\Models\TransProjectDt;
+use App\Models\TransProjectHd;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+
+class TransBastForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Referensi')->visibleOn('create')->columnSpanFull()->columns(2)->schema([
+                Select::make('project_id')->label('Project')->searchable()->live()->required()
+                    ->default(fn (): ?int => request()->integer('project') ?: null)
+                    ->getSearchResultsUsing(fn (string $search): array => self::projects()
+                        ->where(fn (Builder $query) => $query->where('code', 'like', '%'.$search.'%')
+                            ->orWhere('project_name', 'like', '%'.$search.'%'))
+                        ->limit(50)->get()
+                        ->mapWithKeys(fn (TransProjectHd $project): array => [$project->id => self::projectLabel($project)])->all())
+                    ->getOptionLabelUsing(fn ($value): ?string => ($project = self::projects()->find($value)) ? self::projectLabel($project) : null)
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        $set('project_dt_id', null);
+                        self::fillFromProject($get, $set);
+                    })
+                    ->afterStateHydrated(fn (Get $get, Set $set) => self::fillFromProject($get, $set)),
+                TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false),
+                Select::make('project_dt_id')->label('Tahap Project')->searchable()->live()
+                    ->helperText('Opsional. Pilih bila serah terima hanya untuk satu tahap; nama dan periode pekerjaan mengikuti tahap itu.')
+                    ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
+                        ->orderBy('sequence')->pluck('work_name', 'id')->all())
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
+                    ->columnSpanFull(),
+            ]),
+            Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema([
+                DatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())->native(false),
+                TextInput::make('place')->label('Tempat')->required()->maxLength(128)->default('Tangerang Selatan'),
+                TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull(),
+                DatePicker::make('period_start')->label('Periode Mulai')->native(false),
+                DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start'),
+                Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
+            ]),
+            Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
+                Select::make('handover_by')->label('Pihak yang Menyerahkan')->searchable()->required()->columnSpanFull()
+                    ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id')),
+                TextInput::make('receiver_name')->label('Nama Penerima')->required()->maxLength(128),
+                TextInput::make('receiver_position')->label('Jabatan Penerima')->maxLength(128),
+                Textarea::make('notes')->label('Catatan')->helperText('Catatan internal, tidak dicetak di dokumen.')->columnSpanFull(),
+            ]),
+        ]);
+    }
+
+    private static function projects(): Builder
+    {
+        return TransProjectHd::query()->whereHas('status', fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)
+            ->where('code', '!=', ProjectStatus::Cancelled->value));
+    }
+
+    private static function projectLabel(TransProjectHd $project): string
+    {
+        return $project->code.' · '.$project->project_name;
+    }
+
+    /** Isi klien, nama pekerjaan, dan periode dari tahap yang dipilih, atau dari project bila tahap kosong. */
+    private static function fillFromProject(Get $get, Set $set): void
+    {
+        $project = self::projects()->with('client')->find($get('project_id'));
+        $set('project_client', $project?->client?->name);
+
+        if ($project === null) {
+            return;
+        }
+
+        $stage = $project->stages()->find($get('project_dt_id'));
+
+        $set('work_name', $stage?->work_name ?? $project->project_name);
+        $set('period_start', ($stage?->start_date ?? $project->start_date)?->toDateString());
+        $set('period_end', ($stage?->end_date ?? $project->end_date)?->toDateString());
+    }
+}

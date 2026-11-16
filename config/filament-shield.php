@@ -253,7 +253,7 @@ return [
     */
 
     'custom_permissions' => [
-        'UploadSigned:TransBastHd' => 'Unggah BAST Bertanda Tangan',
+        'UploadSigned:TransBast' => 'Unggah BAST Bertanda Tangan',
         'UpdateStageStatus:TransProjectHd' => 'Ubah Status Tahap',
         'ManageStages:TransProjectHd' => 'Sunting Struktur Tahap',
         'CreateIssue:TransProjectHd' => 'Catat Kendala Project',

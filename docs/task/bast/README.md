@@ -1,67 +1,110 @@
-# Task — BAST (Berita Acara Serah Terima)
+# BAST (Berita Acara Serah Terima Pekerjaan)
 
-**Acuan:** SRS v2.0 bagian 3.9 dan ERD bagian 4 · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md)
+**Berlaku sejak:** 16 November 2026. Dokumen ini menggantikan seluruh rancangan BAST sebelumnya (butir, template, dan lima file task `01`–`05`), yang sudah dihapus dari kode dan database.
 
-**Prasyarat:** paket [konsultan/](../konsultan/README.md) sudah selesai (resource dan model `TransProjectHd` sudah ada).
+**Acuan:** contoh `Contoh BAST.docx` dari Sanitra · **Kedudukan SRS:** [srs.md](../../srs.md) · **Printout:** [implementation/printout-pdf.md](../../implementation/printout-pdf.md)
 
-Modul BAST membuat dokumen serah terima dari sistem: isi disusun dari template, diisi di sistem, dicetak ke PDF, lalu dokumen bertanda tangan diunggah. Modul ini dipakai lintas tipe project, karena itu berdiri sebagai paket sendiri.
+## 1. Kenapa dirombak
 
-| No | File | Isi |
-| --- | --- | --- |
-| 1 | [01-model-migration.md](01-model-migration.md) | Lima tabel, model, enum, seeder |
-| 2 | [02-service-flow.md](02-service-flow.md) | Buat BAST, isi butir, cetak PDF, unggah bertanda tangan |
-| 3 | [03-filament-resource.md](03-filament-resource.md) | Tiga resource: butir, template, dokumen BAST |
-| 4 | [04-permission.md](04-permission.md) | Izin per role |
-| 5 | [05-testing-e2e.md](05-testing-e2e.md) | Spec E2E; menjalankannya menunggu perintah |
+Rancangan awal mengikuti SRS: master butir pertanyaan, template per tipe project, dan jawaban Ya/Tidak per butir. Contoh dokumen dari Sanitra ternyata hanya berisi satu kalimat pembuka, tiga isian (nama, periode, dan laporan pekerjaan), dan dua tanda tangan. Sanitra memilih mengikuti dokumen itu. Jadi BAST sekarang satu tabel dan satu form.
 
-## 1. Alur
+## 2. Alur
 
-1. Owner menyiapkan **master butir**: pernyataan pemeriksaan yang dapat dipakai ulang, misalnya "Seluruh pekerjaan telah selesai sesuai lingkup".
-2. Owner menyusun **template BAST** (misalnya BAST I, BAST II, BAST Pekerjaan Konsultan) berisi daftar butir, urutan, dan tanda wajib.
-3. Teknis membuat **dokumen BAST** dengan memilih project dan template. Sistem menyalin butir template ke dokumen.
-4. Teknis mengisi jawaban Ya/Tidak, catatan, dan foto per butir.
-5. Setelah semua butir wajib terjawab, status menjadi **Lengkap** dan PDF dapat dicetak.
-6. Setelah ditandatangani kedua pihak, file diunggah dan status menjadi **Ditandatangani**. Isian terkunci.
+1. Teknis membuka menu **BAST → Buat**, atau tombol **Buat BAST** di halaman project (membuka form yang sama dengan project terisi).
+2. Pilih project. Nama pekerjaan dan periode terisi dari project. Bila **Tahap Project** dipilih, keduanya mengikuti tahap itu.
+3. Isi laporan pekerjaan, pihak yang menyerahkan, dan penerima. Simpan → status **Draft**.
+4. **Download PDF**, cetak, tanda tangani kedua pihak.
+5. **Unggah Dokumen Bertanda Tangan** → status **Ditandatangani**. Setelah itu BAST tidak dapat diubah atau dihapus.
 
-## 2. Status dokumen BAST
+Tab **BAST** di halaman project hanya menampilkan daftar; tidak ada tombol buat di sana.
+
+## 3. Status
 
 | Kode | Label | Keterangan |
 | --- | --- | --- |
-| `draft` | Draft | Dokumen dibuat dan butir sedang diisi. |
-| `complete` | Lengkap | Semua butir wajib sudah terjawab. PDF dapat dicetak. |
-| `signed` | Ditandatangani | Dokumen bertanda tangan sudah diunggah. Tidak dapat diubah. |
+| `draft` | Draft | Dapat diubah, dicetak, dan dihapus. |
+| `signed` | Ditandatangani | Dokumen bertanda tangan sudah diunggah. Terkunci; PDF tetap dapat diunduh. |
 
-## 3. Aturan bisnis
+Status `complete` (Lengkap) dari rancangan lama tidak dipakai lagi dan dinonaktifkan oleh `StatusSeeder`.
+
+## 4. Tabel `trans_bast`
+
+Satu tabel, tanpa header-detail. Migration: `2026_11_15_081901_create_trans_bast_table`.
+
+| Kolom | Isi | Di dokumen |
+| --- | --- | --- |
+| `code` | Otomatis, `BAST/YY/MM/0001` | Nomor |
+| `transaction_date` | Tanggal BAST | "Pada hari …, tanggal …" dan tanggal tanda tangan |
+| `ref_type`, `ref_id` | Rujukan polymorphic; sekarang hanya `project` | – |
+| `project_dt_id` | Tahap project, opsional | – |
+| `client_id` | Disalin dari project | Pihak yang menerima |
+| `work_name` | Nama pekerjaan | Nama Pekerjaan |
+| `period_start`, `period_end` | Periode, opsional | Periode Pekerjaan |
+| `work_report` | Teks bebas | Laporan Pekerjaan |
+| `place` | Bawaan "Tangerang Selatan" | Tempat tanda tangan |
+| `handover_by` | Karyawan aktif | Nama dan jabatan pihak yang menyerahkan |
+| `receiver_name`, `receiver_position` | Penerima dari klien | Nama dan jabatan penerima |
+| `signed_file_path` | Berkas bertanda tangan di disk `local` | – |
+| `notes` | Catatan internal, tidak dicetak | – |
+| `status_id` + kolom audit | – | – |
+
+## 5. Aturan
 
 | Kode | Aturan |
 | --- | --- |
-| B-01 | Butir nonaktif tidak dapat dipilih pada template. Template nonaktif tidak dapat dipakai untuk dokumen baru. |
-| B-02 | Satu butir hanya boleh muncul sekali dalam satu template. |
-| B-03 | Template dapat dibatasi untuk satu tipe project. Template tanpa tipe project berlaku untuk semua tipe. |
-| B-04 | Saat dokumen dibuat, butir template **disalin** ke dokumen (teks, urutan, tanda wajib, izin foto). Perubahan template sesudahnya tidak mengubah dokumen yang sudah ada. |
-| B-05 | Client dokumen diambil dari project yang dirujuk. |
-| B-06 | Jawaban butir hanya Ya atau Tidak. Foto hanya dapat diunggah pada butir yang mengizinkan foto. |
-| B-07 | Status dihitung sistem: Lengkap bila semua butir wajib terjawab, selain itu Draft. Status dapat kembali dari Lengkap ke Draft bila jawaban wajib dikosongkan. |
-| B-08 | PDF hanya dapat dicetak saat status Lengkap atau Ditandatangani. |
-| B-09 | Dokumen bertanda tangan hanya dapat diunggah saat status Lengkap. Setelah itu status Ditandatangani dan seluruh isian terkunci. |
-| B-10 | BAST **tidak** mengubah status termin, project, atau Sales Order. |
-| B-11 | Satu project boleh memiliki banyak dokumen BAST. |
-| B-12 | Dokumen hanya dapat dihapus saat masih Draft. |
+| B-01 | BAST tidak dapat dibuat untuk project yang Dibatalkan. Project Berjalan, Terkendala, dan Selesai boleh. |
+| B-02 | Tahap yang dipilih harus milik project itu. |
+| B-03 | Klien selalu diambil dari project; tidak dapat diisi manual. |
+| B-04 | Pihak yang menyerahkan harus karyawan aktif. |
+| B-05 | Periode selesai tidak boleh sebelum periode mulai. |
+| B-06 | BAST hanya dapat diubah dan dihapus saat Draft. |
+| B-07 | Dokumen bertanda tangan hanya dapat diunggah saat Draft; setelah itu status Ditandatangani. |
+| B-08 | PDF dapat diunduh di semua status. |
+| B-09 | Satu project boleh memiliki banyak BAST (misalnya per tahap). |
+| B-10 | BAST **tidak** mengubah status project, termin, atau Sales Order. |
 
-## 4. Keputusan teknis
+## 6. Kode
 
-| No | Hal | Keputusan |
-| --- | --- | --- |
-| 1 | Rujukan dokumen | Kolom polymorphic `ref_type` / `ref_id`. Sekarang hanya `project` (`TransProjectHd`). Kontrak Support Service ditambahkan saat modul itu dibuat. |
-| 2 | Kode butir | Otomatis, awalan `BI`, format master. |
-| 3 | Kode template | Diisi manual, unik. |
-| 4 | Nomor BAST | Otomatis, awalan `BAST`, format transaksi (reset per bulan). |
-| 5 | Foto butir | Satu foto per butir, disimpan di kolom `photo_path`. |
-| 6 | Dokumen bertanda tangan | Satu file, disimpan di kolom `signed_file_path`. |
-| 7 | Izin foto | Disalin ke butir dokumen (`allow_photo`), agar dokumen tidak bergantung pada perubahan master. Ini tambahan terhadap ERD SRS. |
+| Bagian | Lokasi |
+| --- | --- |
+| Model | `App\Models\TransBast` (relasi `reference`, `stage`, `client`, `handoverBy`, `status`); `TransProjectHd::basts()` |
+| Enum | `Status\BastStatus` (Draft, Signed); `AutoCodePrefix::TransBast = 'BAST'` |
+| Service | `app/Services/Bast`: `CreateBastService`, `UpdateBastService`, `UploadSignedBastService`, `DeleteBastService`, `BastPdfDataService`, dan aturan bersama `BastDocument` |
+| Resource | `app/Filament/Resources/TransBasts`, slug `basts`, grup navigasi Project |
+| Tab di project | `TransProjectHds/RelationManagers/BastsRelationManager` (daftar saja) |
+| PDF | `resources/views/pdf/bast.blade.php` |
+| Policy | `App\Policies\TransBastPolicy` |
+| Spec E2E | `tests/e2e/flows/bast.spec.ts` (belum dijalankan) |
 
-## Di luar paket ini
+## 7. Izin
 
-- BAST untuk kontrak Support Service.
-- Isi butir dan template final (disiapkan Sanitra lewat master data atau diisi manual).
-- Perubahan status termin karena BAST.
+| Izin | super_admin | Teknis | PPIC | Marketing | Finance |
+| --- | --- | --- | --- | --- | --- |
+| `ViewAny`, `View` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `Create`, `Update`, `Delete` | ✓ | ✓ | – | – | – |
+| `UploadSigned:TransBast` | ✓ | ✓ | – | – | – |
+
+Semua izin memakai subjek `TransBast`. Izin lama (`TransBastHd`, `MsBastItem`, `MsBastTemplate`) sudah dihapus dari database.
+
+## 8. Yang dihapus
+
+- Tabel: `ms_bast_item`, `ms_bast_template`, `ms_bast_template_dt`, `trans_bast_hd`, `trans_bast_dt` (semuanya kosong saat dihapus) beserta lima file migration-nya.
+- Model, factory, dan policy untuk kelima tabel itu.
+- Resource Filament **Butir BAST** dan **Template BAST**, serta relation manager butir.
+- Service `FillBastItemService`, `RecalculateBastStatusService`, `UpdateBastHeaderService`.
+- Enum `BastAnswer`, `AutoCodePrefix::MsBastItem`, dan `BastSeeder`.
+- Spec E2E `ms-bast-item`, `ms-bast-template`, `trans-bast-hd`.
+
+## 9. Perintah setelah perubahan ini (dijalankan pemilik project)
+
+```sh
+php artisan migrate
+php artisan db:seed --class=StatusSeeder
+php artisan shield:generate --all --option=permissions --panel=dashboard --no-interaction
+php artisan db:seed --class=RoleSeeder
+```
+
+## 10. Belum dikerjakan
+
+- BAST untuk kontrak Support Service dan laporan harian Support Service.
+- Spec E2E belum pernah dijalankan.
