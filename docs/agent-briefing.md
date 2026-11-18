@@ -83,7 +83,7 @@ Bagian ini tidak ikut ditempel otomatis; salin hanya bila relevan untuk tugasnya
 | BAST | Satu tabel `trans_bast`. Migration `2026_11_15_081901_create_trans_bast_table` **belum dijalankan**; izin `TransBast` belum dibuat. Menu BAST error sampai itu dijalankan. |
 | Printout | Quotation, invoice, kwitansi, dan BAST sudah memakai layout baru. Nama penanda tangan kosong sampai PIC master Perusahaan diisi. |
 | Email | Notifikasi internal berfungsi (penerima dipasang lewat `SanitraMail::toNotifiable()`). Email ke klien belum ada. |
-| Terbuka | Pesan error di modal BAST belum memakai `NotifiesServiceErrors`; tampilan DPP untuk PPN Include di form quotation belum diputuskan; status centang per poin `work_detail` ditunda sampai tipe Konstruksi. |
+| Terbuka | Halaman Create dan Edit (BAST, Project, Pembayaran, Invoice) sudah menampilkan `ValidationException` dan `DomainException` lewat `notifyServiceError()` (18 Nov, belum diuji di browser; pemicunya hanya race). Invoice kini ditolak bila Sales Order sudah tidak Berjalan. Tampilan DPP untuk PPN Include di form quotation belum diputuskan; status centang per poin `work_detail` ditunda sampai tipe Konstruksi. |
 
 Periksa kondisi nyata dengan `php artisan migrate:status` dan `git log --oneline -10` sebelum mempercayai tabel ini.
 
@@ -97,10 +97,10 @@ Tempel salah satu setelah agent membalas "Siap", atau tulis tugas sendiri dengan
 TUGAS: Rancang fitur "Kirim ke Klien" untuk Quotation, Invoice, dan Kwitansi. Tombol manual di halaman View masing-masing dokumen, mengirim email ke alamat klien (ms_client.email) dengan PDF dokumen itu sebagai lampiran. Email dirender dari Blade bergaya email yang sudah ada (resources/views/emails) dan kelas Mailable turunan App\Mail\SanitraMail. Syarat: hanya pengguna yang berhak yang bisa mengirim, kegagalan SMTP tidak boleh membatalkan transaksi dan hanya dicatat ke log, dan harus ada jejak "terkirim pada tanggal dan oleh siapa". Sebelum menulis kode, daftar file yang perlu saya tunjukkan.
 ```
 
-**B. Penyeragaman pesan error di modal BAST**
+**B. Penyeragaman penanganan error service di halaman Filament**
 
 ```text
-TUGAS: Di modul BAST, aksi unggah dokumen bertanda tangan dan hapus draft perlu menampilkan error service lewat trait NotifiesServiceErrors, termasuk ValidationException. Periksa kondisi sekarang, lalu usulkan perubahan minimal.
+TUGAS: Aksi di halaman View dan modal relation manager sudah menampilkan error service lewat trait NotifiesServiceErrors. Yang belum: halaman Create dan Edit (TransBast, TransProjectHd, TransSalesPayment, CreateOrderInvoice) hanya menangkap DomainException. ValidationException dari service memakai kunci seperti "handover_by" atau "project_dt_id", sedangkan field form Filament memakai path "data.handover_by", jadi pesannya kemungkinan tidak tampil. Periksa tiap halaman yang saya tempel, tentukan mana yang benar-benar terdampak, lalu usulkan perubahan minimal yang konsisten dengan trait yang ada (perhatikan bahwa halaman Create memakai $this->halt()). Untuk setiap dugaan, tulis skenario yang membuktikannya supaya saya bisa mengujinya di browser.
 ```
 
 **C. Tinjauan tanpa kode**

@@ -43,7 +43,9 @@ class ViewTransSalesOrderHd extends ViewRecord
                 ->label('Buat Invoice')
                 ->icon('heroicon-o-document-plus')
                 ->color('info')
-                ->visible(fn (): bool => Gate::allows('Create:TransSalesInvoiceHd') && $this->record->terms()
+                ->visible(fn (): bool => Gate::allows('Create:TransSalesInvoiceHd')
+                    && $this->record->status?->code === OrderStatus::Open->value
+                    && $this->record->terms()
                     ->whereHas('status', fn ($query) => $query->where('code', TermStatus::ReadyToBill->value))
                     ->exists())
                 ->url(fn (): string => static::getResource()::getUrl('createInvoice', ['record' => $this->record])),

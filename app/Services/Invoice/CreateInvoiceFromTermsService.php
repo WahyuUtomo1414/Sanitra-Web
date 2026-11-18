@@ -4,6 +4,7 @@ namespace App\Services\Invoice;
 
 use App\Enums\AutoCodePrefix;
 use App\Enums\Status\InvoiceStatus;
+use App\Enums\Status\OrderStatus;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\TermStatus;
 use App\Enums\VatType;
@@ -49,7 +50,11 @@ class CreateInvoiceFromTermsService
         ])->validate();
 
         return DB::transaction(function () use ($order, $data): TransSalesInvoiceHd {
-            $order = TransSalesOrderHd::query()->lockForUpdate()->findOrFail($order->id);
+            $order = TransSalesOrderHd::query()->with('status')->lockForUpdate()->findOrFail($order->id);
+
+            if ($order->status?->code !== OrderStatus::Open->value) {
+                throw new DomainException('Invoice hanya dapat dibuat untuk Sales Order yang sedang berjalan.');
+            }
 
             if (! MsBankAccount::query()->whereKey($data['bank_account_id'])->where('active', true)->exists()) {
                 throw new DomainException('Rekening bank aktif wajib dipilih.');

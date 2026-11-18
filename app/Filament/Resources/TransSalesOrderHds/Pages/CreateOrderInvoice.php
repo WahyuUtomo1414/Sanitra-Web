@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransSalesOrderHds\Pages;
 
+use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
 use App\Filament\Resources\TransSalesInvoiceHds\TransSalesInvoiceHdResource;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
@@ -9,6 +10,7 @@ use App\Models\MsBankAccount;
 use App\Models\TransSalesOrderHd;
 use App\Services\Invoice\CreateInvoiceFromTermsService;
 use App\Support\Formatting\IndonesianMoneyFormatter;
+use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -21,9 +23,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class CreateOrderInvoice extends Page
 {
+    use NotifiesServiceErrors;
+
     protected static string $resource = TransSalesOrderHdResource::class;
 
     protected string $view = 'filament.resources.trans-sales-order-hds.pages.create-order-invoice';
@@ -38,6 +43,7 @@ class CreateOrderInvoice extends Page
         $this->order = TransSalesOrderHdResource::getRecordRouteBindingEloquentQuery()->findOrFail($record);
         abort_unless(TransSalesOrderHdResource::canView($this->order), 403);
         Gate::authorize('Create:TransSalesInvoiceHd');
+        abort_unless($this->order->status?->code === OrderStatus::Open->value, 404);
         abort_unless($this->order->terms()->whereHas('status', fn ($query) => $query
             ->where('code', TermStatus::ReadyToBill->value))->exists(), 404);
 
@@ -102,8 +108,8 @@ class CreateOrderInvoice extends Page
 
         try {
             $invoice = app(CreateInvoiceFromTermsService::class)->execute($this->order, $data);
-        } catch (DomainException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
 
             return;
         }

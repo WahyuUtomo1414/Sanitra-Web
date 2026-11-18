@@ -6,13 +6,16 @@ use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
 use App\Models\TransSalesOrderHd;
 use App\Services\Project\CreateProjectFromSalesOrderService;
+use App\Traits\NotifiesServiceErrors;
 use DomainException;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class CreateTransProjectHd extends CreateRecord
 {
+    use NotifiesServiceErrors;
+
     protected static string $resource = TransProjectHdResource::class;
 
     protected function handleRecordCreation(array $data): Model
@@ -21,8 +24,8 @@ class CreateTransProjectHd extends CreateRecord
 
         try {
             return app(CreateProjectFromSalesOrderService::class)->execute($order, $data);
-        } catch (DomainException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
             $this->halt();
 
             return new TransProjectHd;

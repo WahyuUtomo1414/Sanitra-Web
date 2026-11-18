@@ -6,13 +6,16 @@ use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Models\TransBast;
 use App\Models\TransProjectHd;
 use App\Services\Bast\CreateBastService;
+use App\Traits\NotifiesServiceErrors;
 use DomainException;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class CreateTransBast extends CreateRecord
 {
+    use NotifiesServiceErrors;
+
     protected static string $resource = TransBastResource::class;
 
     protected function handleRecordCreation(array $data): Model
@@ -21,8 +24,8 @@ class CreateTransBast extends CreateRecord
 
         try {
             return app(CreateBastService::class)->execute($project, $data);
-        } catch (DomainException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
             $this->halt();
 
             return new TransBast;

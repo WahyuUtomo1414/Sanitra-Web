@@ -4,14 +4,17 @@ namespace App\Filament\Resources\TransBasts\Pages;
 
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Services\Bast\UpdateBastService;
+use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class EditTransBast extends EditRecord
 {
+    use NotifiesServiceErrors;
+
     protected static string $resource = TransBastResource::class;
 
     protected function getHeaderActions(): array
@@ -23,8 +26,8 @@ class EditTransBast extends EditRecord
     {
         try {
             return app(UpdateBastService::class)->execute($record, $data);
-        } catch (DomainException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
             $this->halt();
 
             return $record;
