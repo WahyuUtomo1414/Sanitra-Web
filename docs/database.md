@@ -43,11 +43,7 @@ Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada
 | Transaksi | `trans_project_hd` | `TransProjectHd` |
 | Transaksi | `trans_project_dt` | `TransProjectDt` |
 | Transaksi | `trans_project_monitoring` | `TransProjectMonitoring` |
-| Master | `ms_bast_item` | `MsBastItem` |
-| Master | `ms_bast_template` | `MsBastTemplate` |
-| Master | `ms_bast_template_dt` | `MsBastTemplateDt` |
-| Transaksi | `trans_bast_hd` | `TransBastHd` |
-| Transaksi | `trans_bast_dt` | `TransBastDt` |
+| Transaksi | `trans_bast` | `TransBast` |
 | Transaksi | `trans_sales_invoice_hd` | `TransSalesInvoiceHd` |
 | Transaksi | `trans_sales_invoice_dt` | `TransSalesInvoiceDt` |
 | Transaksi | `trans_sales_payment` | `TransSalesPayment` |
@@ -352,8 +348,7 @@ Daftar lengkap:
 | payment | pending | Pending | — |
 | payment | confirmed | Confirmed | — |
 | payment | rejected | Rejected | — |
-| bast | draft | Draft | Dokumen sedang diisi |
-| bast | complete | Lengkap | Semua butir wajib terjawab |
+| bast | draft | Draft | Dokumen sedang diisi dan dapat diubah |
 | bast | signed | Ditandatangani | File bertanda tangan sudah tersimpan |
 
 **Catatan:** `Overdue` pada invoice adalah hasil perhitungan (`due_date < today()` dan status `unpaid`), bukan status tersimpan. Status pembayaran SO tidak disimpan di kolom terpisah — dihitung via `paymentSummary()` pada model.
@@ -643,25 +638,9 @@ Log exception aplikasi. Bersifat append-only — tidak ada `updated_at`, `delete
 | `context` | json | ya | Metadata tambahan: `exception`, `file`, `line`, `http_code`. |
 | `created_at` | timestamp | tidak | Waktu exception terjadi. |
 
-### 4.27 `ms_bast_item`
+### 4.27 `trans_bast`
 
-Master pertanyaan pemeriksaan dengan kode unik otomatis `BI`, deskripsi opsional, dan penanda `allow_photo`. Model `MsBastItem`.
-
-### 4.28 `ms_bast_template`
-
-Master template dengan kode unik manual, nama, judul cetak, dan deskripsi opsional. `project_type_id` kosong berarti berlaku untuk semua tipe. Model `MsBastTemplate`.
-
-### 4.29 `ms_bast_template_dt`
-
-Daftar butir template, diurutkan berdasarkan `sequence`. Setiap pasangan `(template_id, bast_item_id)` unik. `is_required` menandai jawaban wajib. Model `MsBastTemplateDt`.
-
-### 4.30 `trans_bast_hd`
-
-Header dokumen dengan kode `BAST` berurutan per bulan, tanggal, template, klien, pihak yang menyerahkan, nama dan jabatan penerima, catatan, serta file bertanda tangan opsional. Referensi memakai pasangan `(ref_type, ref_id)` dengan alias `project`. Klien berasal dari referensi. Status bertipe `bast`. Model `TransBastHd`.
-
-### 4.31 `trans_bast_dt`
-
-Salinan butir pada saat BAST dibuat. Setiap baris menyimpan asal butir, urutan, teks, tanda wajib, izin foto, jawaban `ya` atau `tidak`, catatan, dan jalur foto opsional. Pasangan `(bast_hd_id, sequence)` unik. Model `TransBastDt`.
+Satu tabel untuk dokumen Berita Acara Serah Terima, tanpa header-detail (dirombak 16 November 2026). Isinya: kode `BAST` berurutan per bulan, tanggal, rujukan polymorphic `(ref_type, ref_id)` dengan alias `project`, tahap project opsional (`project_dt_id`), klien (disalin dari project), nama pekerjaan, periode mulai dan selesai, laporan pekerjaan, tempat, pihak yang menyerahkan (`handover_by`, karyawan), nama dan jabatan penerima, jalur file bertanda tangan, catatan internal, dan status bertipe `bast` (`draft`, `signed`). Model `TransBast`. Rincian: [task/bast/README.md](task/bast/README.md).
 
 ## 5. Relasi antar tabel
 

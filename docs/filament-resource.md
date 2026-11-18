@@ -111,9 +111,7 @@ php artisan make:filament-resource TransQuotationHd --generate --soft-deletes
 php artisan make:filament-resource TransProjectHd --generate --soft-deletes --view --panel=dashboard --no-interaction
 php artisan make:filament-resource TransInvoiceHd --generate --soft-deletes
 php artisan make:filament-resource TransPayment --generate --soft-deletes
-php artisan make:filament-resource MsBastItem --soft-deletes --view --panel=dashboard --no-interaction
-php artisan make:filament-resource MsBastTemplate --soft-deletes --view --panel=dashboard --no-interaction
-php artisan make:filament-resource TransBastHd --soft-deletes --view --panel=dashboard --no-interaction
+php artisan make:filament-resource TransBast --soft-deletes --view --panel=dashboard --no-interaction
 ```
 
 Catatan:
@@ -354,9 +352,7 @@ Sidebar terdiri dari 6 navigation group. Group master data dipecah per domain â€
 | `MsStatus` | `Master Data` |
 | `TransQuotationHd` | `Penjualan` |
 | `TransProjectHd` | `Project` (daftar dan detail Project) |
-| `MsBastItem` | `Project` |
-| `MsBastTemplate` | `Project` |
-| `TransBastHd` | `Project` |
+| `TransBast` | `Project` |
 | `TransInvoiceHd` | `Keuangan` |
 | `TransPayment` | `Keuangan` |
 
@@ -379,9 +375,7 @@ Sidebar terdiri dari 6 navigation group. Group master data dipecah per domain â€
 | `MsStatus` | `Status` | `Status` | `Status` | `statuses` | `Master Data` | `heroicon-o-check-badge` |
 | `TransQuotationHd` | `Quotation` | `Quotation` | `Quotation` | `quotations` | `Penjualan` | `heroicon-o-document-text` |
 | `TransProjectHd` | `Project` | `Project` | `Project` | `projects` | `Project` | `heroicon-o-briefcase` |
-| `MsBastItem` | `Butir BAST` | `Butir BAST` | `Butir BAST` | `bast-items` | `Project` | `heroicon-o-clipboard-document-check` |
-| `MsBastTemplate` | `Template BAST` | `Template BAST` | `Template BAST` | `bast-templates` | `Project` | `heroicon-o-document-duplicate` |
-| `TransBastHd` | `BAST` | `BAST` | `BAST` | `basts` | `Project` | `heroicon-o-document-check` |
+| `TransBast` | `BAST` | `BAST` | `BAST` | `basts` | `Project` | `heroicon-o-document-check` |
 | `TransInvoiceHd` | `Invoice` | `Invoice` | `Invoice` | `invoices` | `Keuangan` | `heroicon-o-document-currency-dollar` |
 | `TransPayment` | `Pembayaran` | `Pembayaran` | `Pembayaran` | `payments` | `Keuangan` | `heroicon-o-banknotes` |
 
@@ -510,8 +504,7 @@ Mapping directory upload:
 | `MsItemResource` | `image` | `public` | `items` |
 | `MsClientResource` â†’ `DocumentsRelationManager` | `file_path` | `local` (private) | `documents/client/{client_id}` |
 | `TransPaymentResource` | `payment_proof` | `public` | `payments/proof` |
-| `TransBastHdResource` | `signed_file_path` | `local` (private) | `documents/bast/{bast_id}` |
-| `TransBastHdResource` â†’ Butir | `photo_path` | `local` (private) | `documents/bast/{bast_id}/items` |
+| `TransBastResource` | `signed_file_path` | `local` (private) | `documents/bast/{bast_id}` |
 
 ## 14. Form Per Resource
 
@@ -802,11 +795,14 @@ Catatan:
 - `status_id` select dibatasi `MsStatus::where('type', 'payment')`.
 - Hanya payment berstatus Confirmed yang dihitung ke pelunasan invoice.
 
-### 14.16 Butir, Template, dan Dokumen BAST
+### 14.16 BAST
 
-- Butir BAST memakai kode otomatis, pertanyaan, keterangan, izin foto dan status aktif.
-- Template BAST memakai kode manual unik, nama, tipe project opsional, judul dokumen, keterangan, status aktif, serta butir berurutan.
-- Dokumen BAST memilih project dan template saat dibuat. Klien berasal dari project. Tanggal, penyerah, nama dan jabatan penerima, serta catatan dapat diubah sampai dokumen ditandatangani.
+- Satu form tanpa daftar butir; rincian dan alurnya ada di [task/bast/README.md](task/bast/README.md).
+- Dokumen BAST memilih project saat dibuat. Klien berasal dari project dan tidak dapat diisi manual.
+- **Tahap Project** opsional; bila dipilih, nama pekerjaan dan periode mengikuti tahap, bila kosong mengikuti project. Nama pekerjaan tetap dapat diubah.
+- Isian: tanggal, tempat (bawaan Tangerang Selatan), nama pekerjaan, periode mulai dan selesai, laporan pekerjaan, pihak yang menyerahkan (karyawan aktif), nama dan jabatan penerima, serta catatan internal yang tidak dicetak.
+- Semua isian dapat diubah selama Draft. Setelah dokumen bertanda tangan diunggah, BAST berstatus Ditandatangani dan terkunci.
+- Tab BAST di halaman project hanya menampilkan daftar; pembuatan lewat menu BAST.
 
 ## 15. Table Per Resource
 
@@ -874,11 +870,9 @@ Kolom: `code`, `transaction_date`, `due_date`, `project.code`, `client.name`, `g
 
 Kolom: `code`, `transaction_date`, `invoice.code`, `amount`, `payment_method`, `status.name`, audit.
 
-### 15.16 Butir, Template, dan Dokumen BAST
+### 15.16 BAST
 
-- Butir menampilkan kode, pertanyaan, izin foto dan status aktif.
-- Template menampilkan kode, nama, tipe project, jumlah butir, dan status aktif.
-- Dokumen menampilkan nomor, tanggal, project, klien, template, dan status. Filter mencakup status, template, serta rentang tanggal dan diterapkan juga pada ekspor.
+Kolom: nomor, tanggal, project (kode dan nama), nama pekerjaan, klien, dan status. Filter mencakup status serta rentang tanggal, dan diterapkan juga pada ekspor.
 
 ## 16. Infolist Per Resource
 

@@ -2,6 +2,15 @@
 
 Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu paket kerja. Kedua paket dikerjakan satu agent secara berurutan: Konsultan dulu, lalu BAST.
 
+**Status per 18 November 2026**
+
+| Paket | Kondisi |
+| --- | --- |
+| Konsultan | Selesai ditulis dan di-commit (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Migration dan seeder sudah dijalankan. Spec E2E sudah ditulis, belum pernah dijalankan. |
+| BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Tidak lagi memakai file task; spesifikasinya ada di [bast/README.md](bast/README.md). Migration `create_trans_bast_table` belum dijalankan. |
+
+Bagian "Prompt untuk agent pelaksana" di bawah adalah riwayat prompt yang sudah dipakai untuk pengerjaan awal, bukan instruksi yang berlaku sekarang.
+
 | Urutan | Folder | Isi | Bergantung pada |
 | --- | --- | --- | --- |
 | 1 | [konsultan/](konsultan/README.md) | Alur project Konsultan dan kendala project | – |
@@ -57,6 +66,8 @@ php artisan shield:generate --all --option=permissions --panel=dashboard --no-in
 php artisan db:seed --class=RoleSeeder
 ```
 
+Seeder `BastSeeder` sudah dihapus bersama perombakan BAST; jangan dijalankan.
+
 Sampai perintah ini dijalankan, fitur baru belum bisa dicoba di browser. Karena itu verifikasi agent terbatas pada `php -l`, Pint, `route:list`, dan membaca ulang kode; agent wajib menyebut di laporan bahwa migration belum dijalankan dan tampilan belum diperiksa.
 
 ### Commit
@@ -78,11 +89,8 @@ Format pesan commit, huruf kecil dan berbahasa Indonesia mengikuti riwayat repos
 | `konsultan/03-filament-resource.md` | `konsultan 03: resource filament project` |
 | `konsultan/04-permission-notifikasi.md` | `konsultan 04: permission, notifikasi, dashboard project` |
 | `konsultan/05-testing-e2e.md` | `konsultan 05: spec e2e project (belum dijalankan)` |
-| `bast/01-model-migration.md` | `bast 01: migration dan model bast` |
-| `bast/02-service-flow.md` | `bast 02: service bast dan pdf` |
-| `bast/03-filament-resource.md` | `bast 03: resource filament bast` |
-| `bast/04-permission.md` | `bast 04: permission bast` |
-| `bast/05-testing-e2e.md` | `bast 05: spec e2e bast (belum dijalankan)` |
+
+Paket BAST tidak punya file task lagi (dirombak 16 November 2026), jadi baris `bast 01` sampai `bast 05` dihapus dari tabel ini. Pekerjaan BAST berikutnya dicommit per bagian yang masuk akal, dengan pesan berawalan `bast:`.
 
 Aturan commit:
 
@@ -99,7 +107,7 @@ Pekerjaan ditutup dengan laporan berisi: daftar commit (hash dan pesan), file ya
 
 Jalankan dari folder `sanitra web`.
 
-### Konsultan lalu BAST, satu commit per file task
+### Konsultan lalu BAST, satu commit per file task (riwayat, sudah dijalankan)
 
 ```text
 Kerjakan paket task Konsultan lalu paket task BAST di project ini, berurutan dalam satu sesi.
@@ -111,7 +119,7 @@ PERSIAPAN
 
 PENGERJAAN
 4. Baca docs/task/konsultan/README.md, lalu kerjakan file task 00 sampai 05 berurutan.
-5. Setelah paket Konsultan selesai, baca docs/task/bast/README.md, lalu kerjakan file task 01 sampai 05 berurutan.
+5. (Riwayat) Setelah paket Konsultan selesai, paket BAST dikerjakan dari file task 01 sampai 05. File itu sudah dihapus karena BAST dirombak; spesifikasi BAST yang berlaku sekarang ada di docs/task/bast/README.md.
 6. Satu file task = satu commit. Selesaikan file task, jalankan verifikasinya, commit dengan pesan dari tabel di bagian "Commit", baru pindah ke file berikutnya.
 7. Centang item yang selesai di file task dan catat hasil kerja di docs/work/ dengan tanggal hari ini. Keduanya ikut di commit file task tersebut.
 
