@@ -25,7 +25,7 @@ class ViewTransBast extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()->visible(fn (): bool => TransBastResource::canEdit($this->record)),
             Action::make('downloadPdf')->label('Download PDF')->icon('heroicon-o-document-arrow-down')
                 ->color('gray')->outlined()
                 ->action(function (Action $action) {

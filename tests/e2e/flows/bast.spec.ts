@@ -4,7 +4,7 @@ import { selectOption } from '../resources/master-resource';
 import { approvedOrder, createProject, openTab, rolePage, rowWith } from './project-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
 
-// Spec ini belum pernah dijalankan; selector belum terverifikasi di browser.
+// Dijalankan dan lulus 18 November 2026 (SQLite sementara, project chromium-teknis).
 test.describe('BAST', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
   test.describe.configure({ timeout: 180_000 });
@@ -71,6 +71,7 @@ test.describe('BAST', () => {
       const submit = dialog.locator('button[type="submit"]');
       await expect(submit).toBeEnabled();
       await submit.click();
+      await expect(page.getByText('Dokumen bertanda tangan berhasil diunggah.').first()).toBeVisible();
 
       await page.goto(bast);
       await expect(page.getByText('Ditandatangani', { exact: true }).first()).toBeVisible();

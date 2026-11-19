@@ -25,7 +25,10 @@ export async function approvedOrder(marketing: Page): Promise<{ code: string; ur
 }
 
 export async function chooseDate(container: Page | Locator, label: string, day: string): Promise<void> {
-  const input = container.getByLabel(label, { exact: true });
+  // Input tanggal Filament bersifat readonly dan labelnya memuat tanda bintang, sehingga getByLabel tidak cocok.
+  // Cari lewat atribut "for" pada label, yang menunjuk ke id input.
+  const target = await container.locator('label', { hasText: label }).first().getAttribute('for');
+  const input = container.locator(`[id="${target}"]`);
   const picker = input.locator('..').locator('..');
   await input.click();
   await picker.getByRole('grid').getByRole('option', { name: day, exact: true }).click();

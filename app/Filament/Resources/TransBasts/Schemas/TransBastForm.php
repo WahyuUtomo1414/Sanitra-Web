@@ -33,9 +33,9 @@ class TransBastForm
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         $set('project_dt_id', null);
                         self::fillFromProject($get, $set);
-                    })
-                    ->afterStateHydrated(fn (Get $get, Set $set) => self::fillFromProject($get, $set)),
-                TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false),
+                    }),
+                TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false)
+                    ->default(fn (): ?string => self::requestedProject()?->client?->name),
                 Select::make('project_dt_id')->label('Tahap Project')->searchable()->live()
                     ->helperText('Opsional. Pilih bila serah terima hanya untuk satu tahap; nama dan periode pekerjaan mengikuti tahap itu.')
                     ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
@@ -46,9 +46,12 @@ class TransBastForm
             Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema([
                 DatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())->native(false),
                 TextInput::make('place')->label('Tempat')->required()->maxLength(128)->default('Tangerang Selatan'),
-                TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull(),
-                DatePicker::make('period_start')->label('Periode Mulai')->native(false),
-                DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start'),
+                TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull()
+                    ->default(fn (): ?string => self::requestedProject()?->project_name),
+                DatePicker::make('period_start')->label('Periode Mulai')->native(false)
+                    ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
+                DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start')
+                    ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
                 Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
             ]),
             Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
@@ -59,6 +62,17 @@ class TransBastForm
                 Textarea::make('notes')->label('Catatan')->helperText('Catatan internal, tidak dicetak di dokumen.')->columnSpanFull(),
             ]),
         ]);
+    }
+
+    /**
+     * Project dari parameter URL ?project=; dipakai sebagai nilai awal form Create.
+     * Isian lewat afterStateHydrated tertimpa saat field berikutnya di-hydrate, jadi memakai default().
+     */
+    private static function requestedProject(): ?TransProjectHd
+    {
+        $id = request()->integer('project');
+
+        return $id > 0 ? self::projects()->with('client')->find($id) : null;
     }
 
     private static function projects(): Builder
