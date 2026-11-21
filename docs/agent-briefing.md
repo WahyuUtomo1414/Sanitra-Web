@@ -53,6 +53,7 @@ KONVENSI KODE
 - Aksi bisnis dijaga Gate::authorize() di visible() dan di dalam closure action(). Nama izin berbentuk "Aksi:NamaModel", misalnya "UpdateStageStatus:TransProjectHd".
 - Model transaksi memakai trait AuditedBySoftDelete dan SoftDeletes. Id status dicari dari tabel ms_status berdasarkan type dan code.
 - Slug resource berbahasa Inggris (projects, basts, invoices); label dan pesan berbahasa Indonesia. Format uang gaya Indonesia (12.654.000,00).
+- Perilaku project bercabang lewat alur kerja tipe project (ms_project_type.category, enum ProjectCategory; $project->isConstruction()), jangan mencocokkan nama tipe. Alur kerja terkunci setelah tipe dipakai.
 - Kolom work_detail pada workflow dan tahap bertipe JSON berisi daftar poin (array string).
 - Email notifikasi saat ini hanya internal (Finance, PPIC, Teknis) dan dikirim ke ms_employee.email, bukan users.email. Belum ada email ke klien.
 

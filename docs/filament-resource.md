@@ -603,12 +603,15 @@ Field:
 
 - `code`
 - `name`
+- `category` (label **Alur Kerja**)
 - `company_id`
 - `active`
 
 Catatan:
 
 - `company_id` memakai select relasi ke `MsCompany`, opsional.
+- `category` memakai select enum `ProjectCategory` (Konsultan, Konstruksi, Support Service), wajib. Field dinonaktifkan setelah tipe dipakai quotation atau project (`MsProjectType::isCategoryLocked()`); hook `updating` di model menolak perubahan dan halaman Edit menampilkannya sebagai notifikasi.
+- Layar lain menampilkan tipe lewat `display_name`: nama saja, atau `"{nama} ({alur kerja})"` bila berbeda.
 
 ### 14.6 MsProjectWorkflow
 
