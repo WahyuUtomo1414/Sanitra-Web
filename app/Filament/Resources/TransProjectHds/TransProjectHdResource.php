@@ -7,6 +7,7 @@ use App\Filament\Resources\TransProjectHds\Pages\CreateTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\EditTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\ListTransProjectHds;
 use App\Filament\Resources\TransProjectHds\Pages\ManageProjectPlanning;
+use App\Filament\Resources\TransProjectHds\Pages\ProjectSCurve;
 use App\Filament\Resources\TransProjectHds\Pages\ViewTransProjectHd;
 use App\Filament\Resources\TransProjectHds\RelationManagers\BastsRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\IssuesRelationManager;
@@ -75,6 +76,7 @@ class TransProjectHdResource extends Resource
             'view' => ViewTransProjectHd::route('/{record}'),
             'edit' => EditTransProjectHd::route('/{record}/edit'),
             'planning' => ManageProjectPlanning::route('/{record}/planning'),
+            'kurva-s' => ProjectSCurve::route('/{record}/kurva-s'),
         ];
     }
 

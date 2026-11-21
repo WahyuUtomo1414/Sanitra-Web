@@ -51,7 +51,7 @@ Tahap Pelaksanaan                      Progress 45% · 5 dari 11 tahap selesai
 File: `Pages/ViewTransProjectHd.php`.
 
 - [x] [B] (di balik flag) Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
-- [ ] [C] (di balik flag) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
+- [x] [C] (di balik flag) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
 - [x] [B] (di balik flag) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
 - [x] [B] (di balik flag) Relation manager Tahap untuk project tanpa tahap
   Empty state hanya untuk project berplanning; tombol **Buka Planning**. menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.

@@ -15,6 +15,8 @@
 | Grafik di PDF | SVG yang digambar PHP (`SCurveSvgRenderer`) | DomPDF tidak menjalankan JavaScript |
 | Vue / React | **Tidak dipakai** | Menambah tumpukan frontend dan proses build; tidak perlu untuk grafik + tabel |
 
+**Catatan pengerjaan (21 November 2026):** warna garis menyimpang dari §2.1 karena warna `primary` panel Sanitra juga hijau (#166534) sehingga tidak bisa dibedakan dari `success`. Rencana memakai abu (slate) putus-putus, realisasi hijau tegas, di web dan PDF. Garis vertikal minggu berjalan tidak dibuat (butuh plugin annotation); sebagai gantinya label sumbu X minggu berjalan diberi `▲` (web) atau `(kini)` (PDF). Periode kendala di grafik web memakai dataset batang transparan (Chart.js bawaan, tanpa plugin).
+
 Server staging dan production tanpa Node.js; semua pilihan di atas tetap jalan di sana. Lihat [deployment.md](../../deployment.md).
 
 ## 1. Perhitungan
@@ -23,25 +25,25 @@ Dua lapis, supaya rumus mudah dibaca dan diperiksa:
 
 ### 1.1 `app/Services/Project/SCurve/SCurveCalculator.php` — murni, tanpa database
 
-- [ ] Input: tanggal mulai dan selesai project, daftar tahap rencana `[weight, start, end]`, daftar realisasi `[weight, checked_at]`, tanggal hari ini.
-- [ ] Output: `SCurveResult` (readonly class) berisi `weeks: list<SCurveWeek>` dan ringkasan.
-- [ ] `SCurveWeek` (readonly): `number`, `start`, `end`, `plannedWeekly`, `plannedCumulative`, `actualWeekly` (`?float`), `actualCumulative` (`?float`), `deviation` (`?float`), `isCurrent`.
-- [ ] Rentang minggu mengikuti §4 dan keputusan bawaan pertanyaan terbuka no. 3: diperpanjang sampai maksimum(tanggal selesai project, `checked_at` terakhir, hari ini bila project masih berjalan).
-- [ ] Rencana: distribusi rata per hari, kumulatif per akhir minggu. Hitung dengan `bcmath` skala 6, tampilkan 2 desimal; kumulatif minggu terakhir rencana = 100 (koreksi sisa pembulatan).
-- [ ] Realisasi: hanya untuk minggu dengan `start <= today`; minggu berikutnya `null`.
-- [ ] `checked_at` sebelum tanggal mulai project dihitung di minggu 1.
+- [x] Input: tanggal mulai dan selesai project, daftar tahap rencana `[weight, start, end]`, daftar realisasi `[weight, checked_at]`, tanggal hari ini.
+- [x] Output: `SCurveResult` (readonly class) berisi `weeks: list<SCurveWeek>` dan ringkasan.
+- [x] `SCurveWeek` (readonly): `number`, `start`, `end`, `plannedWeekly`, `plannedCumulative`, `actualWeekly` (`?float`), `actualCumulative` (`?float`), `deviation` (`?float`), `isCurrent`.
+- [x] Rentang minggu mengikuti §4 dan keputusan bawaan pertanyaan terbuka no. 3: diperpanjang sampai maksimum(tanggal selesai project, `checked_at` terakhir, hari ini bila project masih berjalan).
+- [x] Rencana: distribusi rata per hari, kumulatif per akhir minggu. Hitung dengan `bcmath` skala 6, tampilkan 2 desimal; kumulatif minggu terakhir rencana = 100 (koreksi sisa pembulatan).
+- [x] Realisasi: hanya untuk minggu dengan `start <= today`; minggu berikutnya `null`.
+- [x] `checked_at` sebelum tanggal mulai project dihitung di minggu 1.
 
 ### 1.2 `app/Services/Project/BuildProjectSCurveService.php`
 
-- [ ] `execute(TransProjectHd $project): SCurveResult`. Guard: Konstruksi, punya planning final (`DomainException('Kurva S membutuhkan planning final.')`).
-- [ ] Ambil tahap rencana dari planning final, realisasi dari `trans_project_dt` berstatus `completed`, lalu panggil kalkulator.
-- [ ] Read-only, tanpa transaksi dan tanpa lock.
+- [x] `execute(TransProjectHd $project): SCurveResult`. Guard: Konstruksi, punya planning final (`DomainException('Kurva S membutuhkan planning final.')`).
+- [x] Ambil tahap rencana dari planning final, realisasi dari `trans_project_dt` berstatus `completed`, lalu panggil kalkulator.
+- [x] Read-only, tanpa transaksi dan tanpa lock.
 
 ## 2. Halaman kustom `Pages/ProjectSCurve.php`
 
-- [ ] Extends `Filament\Resources\Pages\Page` + `InteractsWithRecord`; rute `'kurva-s' => ProjectSCurve::route('/{record}/kurva-s')`.
-- [ ] Akses: izin `View:TransProjectHd`, Konstruksi, flag aktif, planning final; selain itu 403.
-- [ ] Judul `Kurva S — {code}`, subjudul `{project_name} · {client}`.
+- [x] Extends `Filament\Resources\Pages\Page` + `InteractsWithRecord`; rute `'kurva-s' => ProjectSCurve::route('/{record}/kurva-s')`.
+- [x] Akses: izin `View:TransProjectHd`, Konstruksi, flag aktif, planning final; selain itu 403.
+- [x] Judul `Kurva S — {code}`, subjudul `{project_name} · {client}`.
 
 ### 2.1 Susunan
 
@@ -68,8 +70,8 @@ Dua lapis, supaya rumus mudah dibaca dan diperiksa:
 
 ### 2.2 Aksi header
 
-- [ ] **Unduh PDF** (`heroicon-o-arrow-down-tray`): `response()->streamDownload()`, nama file `Kurva-S-{code dengan / diganti -}.pdf`.
-- [ ] **Kembali ke Project**.
+- [x] **Unduh PDF** (`heroicon-o-arrow-down-tray`): `response()->streamDownload()`, nama file `Kurva-S-{code dengan / diganti -}.pdf`.
+- [x] **Kembali ke Project**.
 
 ### 2.3 Sketsa
 
@@ -95,15 +97,17 @@ M8     │ 20–26 Des   │  7,20%  │  59,60%  │    —    │    —     �
 
 ## 3. Export PDF
 
-- [ ] Data dari `BuildProjectSCurveService`, disiapkan `ProjectSCurvePdfDataService` + `PdfDocumentDataService` (kop perusahaan, logo base64), mengikuti pola `QuotationPdfDataService`.
-- [ ] Template `resources/views/pdf/s-curve.blade.php` memakai partial bersama `resources/views/pdf/partials` (styles, header, footer). Kertas **A4 landscape**.
-- [ ] Isi: identitas project (nomor, nama, client, periode, PIC, planning versi dan tanggal final), ringkasan (minggu berjalan, rencana, realisasi, deviasi), grafik, tabel per minggu, tanggal cetak.
-- [ ] **Grafik di PDF.** DomPDF tidak menjalankan JavaScript, jadi Chart.js tidak bisa dipakai. Buat `SCurveSvgRenderer` yang menghasilkan SVG (sumbu, grid 0/25/50/75/100, polyline rencana putus-putus, polyline realisasi) dari `SCurveResult`, lalu sisipkan sebagai `<img src="data:image/svg+xml;base64,...">`. **Periksa render SVG di DomPDF 3.1 lebih dulu** dengan satu file contoh; bila hasilnya rusak, ganti dengan grafik batang sederhana dari elemen `<div>` atau `<table>` berukuran persen. Tidak boleh memanggil layanan chart eksternal.
-- [ ] Tabel per minggu bisa melebihi satu halaman; header tabel diulang (`thead { display: table-header-group; }`).
-- [ ] `docs/implementation/printout-pdf.md`: tambah dokumen Kurva S.
+- [x] Data dari `BuildProjectSCurveService`, disiapkan `ProjectSCurvePdfDataService` + `PdfDocumentDataService` (kop perusahaan, logo base64), mengikuti pola `QuotationPdfDataService`.
+- [x] Template `resources/views/pdf/s-curve.blade.php` memakai partial bersama `resources/views/pdf/partials` (styles, header, footer). Kertas **A4 landscape**.
+- [x] Isi: identitas project (nomor, nama, client, periode, PIC, planning versi dan tanggal final), ringkasan (minggu berjalan, rencana, realisasi, deviasi), grafik, tabel per minggu, tanggal cetak.
+- [x] **Grafik di PDF.** DomPDF tidak menjalankan JavaScript, jadi Chart.js tidak bisa dipakai. Buat `SCurveSvgRenderer` yang menghasilkan SVG (sumbu, grid 0/25/50/75/100, polyline rencana putus-putus, polyline realisasi) dari `SCurveResult`, lalu sisipkan sebagai `<img src="data:image/svg+xml;base64,...">`. **Periksa render SVG di DomPDF 3.1 lebih dulu** dengan satu file contoh; bila hasilnya rusak, ganti dengan grafik batang sederhana dari elemen `<div>` atau `<table>` berukuran persen. Tidak boleh memanggil layanan chart eksternal.
+  Diuji 21 November 2026 dengan file contoh di luar repo (DomPDF 3.1.6): polyline, `stroke-dasharray`, `fill-opacity`, dan `text-anchor` ter-render benar; fallback tidak diperlukan.
+- [x] Tabel per minggu bisa melebihi satu halaman; header tabel diulang (`thead { display: table-header-group; }`).
+- [x] `docs/implementation/printout-pdf.md`: tambah dokumen Kurva S.
 
 ## Verifikasi
 
+- Contoh §4 ditelusuri dari kode `SCurveCalculator` dan dijalankan sekali lewat tinker tanpa database (21 November 2026): rencana kumulatif M1–M4 20/60/80/100, realisasi 0/40/40/40 (tahap A dicentang 12 Juli), deviasi M2 −20.
 - Hitung manual contoh di bisnis-type §4 (project 4 minggu, tahap A 40 dan B 60) dan cocokkan dengan tabel halaman. Data contoh dibuat di database lokal oleh pemilik project atau lewat E2E (task 06), bukan dengan seeder baru.
 - `php -l`, Pint.
 

@@ -35,6 +35,9 @@ class ViewTransProjectHd extends ViewRecord
                 ->label(fn (): string => 'Planning ('.($this->planning()?->isFinal() ? PlanningStatus::Final->label() : PlanningStatus::Draft->label()).')')
                 ->visible(fn (): bool => $this->planning() !== null)
                 ->url(fn (): string => TransProjectHdResource::getUrl('planning', ['record' => $this->record])),
+            Action::make('sCurve')->label('Kurva S')->icon('heroicon-o-chart-bar')->color('gray')
+                ->visible(fn (): bool => (bool) $this->planning()?->isFinal())
+                ->url(fn (): string => TransProjectHdResource::getUrl('kurva-s', ['record' => $this->record])),
             Action::make('createBast')->label('Buat BAST')->icon('heroicon-o-document-plus')
                 ->authorize('Create:TransBast')
                 ->visible(fn (): bool => $this->record->status?->code !== ProjectStatus::Cancelled->value)
