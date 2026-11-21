@@ -37,7 +37,8 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     const order = await approvedOrder(marketing);
     await ppic.goto(projectIndex + '/create');
     await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
-    await ppic.locator('.fi-select-input').filter({ visible: true }).last().fill(order.code);
+    // Filament 5.9: .fi-select-input adalah wrapper div; kotak pencarian berada di .fi-select-input-search-ctn.
+    await ppic.locator('.fi-select-input-search-ctn input').filter({ visible: true }).last().fill(order.code);
     await ppic.getByRole('option', { name: new RegExp(order.code) }).click();
     await fillProject(ppic, '20', '10');
     await submitCreate(ppic);

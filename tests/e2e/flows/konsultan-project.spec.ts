@@ -32,7 +32,8 @@ async function createInvoice(page: Page, orderUrl: string, term: string): Promis
   await expect(button).toBeEnabled();
   await button.click();
   await expect(page).toHaveURL(/\/invoices\/\d+$/);
-  const code = await page.getByText(/^INV\/\d{2}\/\d{2}\/\d{4,}$/).first().innerText();
+  // Nomor invoice dirender dengan spasi di sekelilingnya; regex berjangkar ^…$ tidak pernah cocok.
+  const code = (await page.locator('.fi-in-text-item').filter({ hasText: /INV\/\d{2}\/\d{2}\/\d{4,}/ }).first().innerText()).trim();
   return { url: page.url(), code };
 }
 
@@ -65,7 +66,13 @@ test.describe('Project Konsultan', () => {
       await openTab(page, 'Tahap');
       await page.getByRole('button', { name: 'Sunting Struktur Tahap' }).click();
       const structure = visibleDialog(page);
-      await structure.getByRole('button', { name: /Tambah/i }).click();
+      // Tiap tahap punya tombol "Tambah Poin" (work_detail JSON), jadi pakai label tombol repeater tahap.
+      const stageNames = structure.getByRole('textbox', { name: 'Nama Tahap' });
+      await expect(stageNames.first()).toBeVisible();
+      const stageCount = await stageNames.count();
+      await structure.getByRole('button', { name: 'Tambahkan ke tahap', exact: true }).click();
+      // Tunggu baris baru dirender; tanpa ini .last() mengisi tahap terakhir yang lama.
+      await expect(stageNames).toHaveCount(stageCount + 1);
       await structure.getByRole('textbox', { name: 'Nama Tahap' }).last().fill('Tahap Tambahan E2E');
       await structure.getByRole('spinbutton', { name: 'Bobot' }).last().fill('5');
       await submitModal(page);
@@ -154,7 +161,8 @@ test.describe('Project Konsultan', () => {
         const dialog = visibleDialog(page);
         const notes = dialog.getByRole('textbox', { name: 'Catatan Penyelesaian' });
         await submitModal(page);
-        await expect(dialog).toBeVisible();
+        // Pembungkus .fi-modal dilaporkan hidden oleh Playwright walau modal terbuka; periksa isinya.
+        await expect(notes).toBeVisible();
         await expect(notes).toHaveValue('');
         await notes.fill('Kendala telah ditangani.');
         await submitModal(page);
@@ -210,7 +218,9 @@ test.describe('Project Konsultan', () => {
     const marketing = await rolePage(browser, 'marketing');
     const finance = await rolePage(browser, 'finance');
     const owner = await rolePage(browser, 'superAdmin');
-    const stage = 'Public Hearing';
+    // Bobot 20 = threshold Termin Awal, sehingga termin Siap Ditagih setelah tahap ini Selesai.
+    // Public Hearing hanya berbobot 10 sejak workflow Konsultan menjadi 10 tahap.
+    const stage = 'Penyusunan Draf';
 
     try {
       const order = await approvedOrder(marketing);
@@ -225,6 +235,10 @@ test.describe('Project Konsultan', () => {
       await expect(page.getByText(/Catatan wajib diisi/).first()).toBeVisible();
       await selectOption(page, 'Status', 'Selesai');
       await submitModal(page);
+      // Tunggu simpan selesai sebelum Finance membuka SO; halaman SO tidak memuat ulang status termin sendiri.
+      await expect(visibleDialog(page)).toBeHidden();
+      await openTab(page, 'Tahap');
+      await expect(rowWith(page, stage)).toContainText('Selesai');
 
       const invoice = await createInvoice(finance, order.url, 'Termin Awal');
       await page.goto(project);

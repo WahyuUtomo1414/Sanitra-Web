@@ -57,7 +57,27 @@ export async function createProject(page: Page, orderUrl: string): Promise<strin
 }
 
 export async function openTab(page: Page, name: string): Promise<void> {
-  await page.getByRole('tab', { name, exact: true }).click();
+  // Relation manager Filament dimuat lazy. Bila tab diklik saat request Livewire sebelumnya masih berjalan,
+  // panel bisa tertahan di "Loading..." (teramati di run 21 November). Tunggu jaringan tenang, lalu pastikan
+  // isi panel benar-benar dimuat; bila tetap tertahan, muat ulang halaman sekali.
+  // Yang ditunggu adalah heading panel (sama dengan nama tab), karena placeholder "Loading..." bisa muncul
+  // sesudah pengecekan sehingga tidak dapat dijadikan penanda.
+  const tab = page.getByRole('tab', { name, exact: true });
+  const loadedHeading = page.getByRole('tabpanel').getByRole('heading', { name, exact: true });
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.waitForLoadState('networkidle');
+    await tab.click();
+    try {
+      await expect(loadedHeading).toBeVisible({ timeout: 15_000 });
+      return;
+    } catch (error) {
+      if (attempt === 1) {
+        throw error;
+      }
+      await page.reload();
+    }
+  }
 }
 
 export function rowWith(page: Page, value: string): Locator {

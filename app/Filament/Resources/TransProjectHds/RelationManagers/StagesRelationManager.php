@@ -46,48 +46,49 @@ class StagesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table->defaultSort('sequence')
+            ->paginated(false)
             ->reorderable('sequence', fn (): bool => $this->canManageStructure)
             ->authorizeReorder(fn (): bool => Gate::allows('ManageStages:TransProjectHd'))
             ->reorderRecordsTriggerAction(fn (Action $action, bool $isReordering): Action => $action
                 ->button()
                 ->label($isReordering ? 'Selesai Mengatur Urutan' : 'Atur Urutan Tahap'))
             ->description(fn (): string => sprintf(
-            'Total bobot %d%% · Progress %d%%',
-            $this->getOwnerRecord()->stages()->sum('progress_weight'),
-            $this->getOwnerRecord()->progress_percentage,
-        ))->columns([
-            TextColumn::make('sequence')->label('Urutan'),
-            TextColumn::make('work_name')->label('Nama Tahap'),
-            TextColumn::make('work_detail')->label('Detail Pekerjaan')->bulleted()->limitList(3)->expandableLimitedList()->wrap(),
-            TextColumn::make('progress_weight')->label('Bobot')->suffix('%'),
-            TextColumn::make('status.code')->label('Status')->badge()
-                ->formatStateUsing(fn (string $state): string => ProjectStageStatus::from($state)->label())
-                ->color(fn (string $state): string => ProjectStageStatus::from($state)->color()),
-            TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
-            TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y'),
-            IconColumn::make('locked')->label('Terkunci')->state(fn (TransProjectDt $record): bool => $record->isLocked())
-                ->icon(fn (bool $state): ?string => $state ? 'heroicon-o-lock-closed' : null),
-        ])->headerActions([
-            Action::make('manageStages')->label('Sunting Struktur Tahap')->modalWidth('4xl')
-                ->authorize('ManageStages:TransProjectHd')
-                ->visible(fn (): bool => $this->canManageStructure)
-                ->fillForm(fn (): array => ['stages' => $this->getOwnerRecord()->stages()->orderBy('sequence')->get()->map(
-                    fn (TransProjectDt $stage): array => [
-                        ...$stage->only(['id', 'progress_weight']),
-                        ...$this->stageFormData($stage),
-                    ],
-                )->all()])
-                ->schema([Repeater::make('stages')->label('Tahap')->minItems(1)->columns(2)->schema([
-                    Hidden::make('id'),
-                    TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
-                    TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->maxValue(100)->suffix('%')->required(),
-                    $this->workDetailField()->columnSpanFull(),
-                    DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
-                    DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
-                ])])
-                ->action(fn (array $data, Action $action) => $this->runAction($action, 'ManageStages:TransProjectHd',
-                    fn () => app(ManageProjectStagesService::class)->execute($this->getOwnerRecord(), $data['stages']))),
-        ])->recordActions([
+                'Total bobot %d%% · Progress %d%%',
+                $this->getOwnerRecord()->stages()->sum('progress_weight'),
+                $this->getOwnerRecord()->progress_percentage,
+            ))->columns([
+                TextColumn::make('sequence')->label('Urutan'),
+                TextColumn::make('work_name')->label('Nama Tahap'),
+                TextColumn::make('work_detail')->label('Detail Pekerjaan')->bulleted()->limitList(3)->expandableLimitedList()->wrap(),
+                TextColumn::make('progress_weight')->label('Bobot')->suffix('%'),
+                TextColumn::make('status.code')->label('Status')->badge()
+                    ->formatStateUsing(fn (string $state): string => ProjectStageStatus::from($state)->label())
+                    ->color(fn (string $state): string => ProjectStageStatus::from($state)->color()),
+                TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
+                TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y'),
+                IconColumn::make('locked')->label('Terkunci')->state(fn (TransProjectDt $record): bool => $record->isLocked())
+                    ->icon(fn (bool $state): ?string => $state ? 'heroicon-o-lock-closed' : null),
+            ])->headerActions([
+                Action::make('manageStages')->label('Sunting Struktur Tahap')->modalWidth('4xl')
+                    ->authorize('ManageStages:TransProjectHd')
+                    ->visible(fn (): bool => $this->canManageStructure)
+                    ->fillForm(fn (): array => ['stages' => $this->getOwnerRecord()->stages()->orderBy('sequence')->get()->map(
+                        fn (TransProjectDt $stage): array => [
+                            ...$stage->only(['id', 'progress_weight']),
+                            ...$this->stageFormData($stage),
+                        ],
+                    )->all()])
+                    ->schema([Repeater::make('stages')->label('Tahap')->minItems(1)->columns(2)->schema([
+                        Hidden::make('id'),
+                        TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
+                        TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->maxValue(100)->suffix('%')->required(),
+                        $this->workDetailField()->columnSpanFull(),
+                        DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
+                        DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
+                    ])])
+                    ->action(fn (array $data, Action $action) => $this->runAction($action, 'ManageStages:TransProjectHd',
+                        fn () => app(ManageProjectStagesService::class)->execute($this->getOwnerRecord(), $data['stages']))),
+            ])->recordActions([
             ViewAction::make()->label('Detail')->schema([
                 TextEntry::make('work_name')->label('Nama Tahap'),
                 TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
@@ -100,12 +101,12 @@ class StagesRelationManager extends RelationManager
                 ->modalSubmitActionLabel('Simpan')
                 ->fillForm(fn (TransProjectDt $record): array => $this->stageFormData($record))
                 ->schema([
-                    TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
-                    $this->workDetailField(),
-                    Grid::make(2)->schema([
-                        DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
-                        DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
-                    ]),
+                        TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
+                        $this->workDetailField(),
+                        Grid::make(2)->schema([
+                            DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
+                            DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
+                        ]),
                 ])
                 ->successNotificationTitle('Tahap berhasil diperbarui.')
                 ->action(function (TransProjectDt $record, array $data, Action $action): void {
