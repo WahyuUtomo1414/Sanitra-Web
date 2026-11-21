@@ -19,6 +19,7 @@
 | `SaveProjectPlanningService` | Baru | B | Halaman Planning, tombol **Simpan Draft** |
 | `FinalizeProjectPlanningService` | Baru | B | Halaman Planning, tombol **Finalisasi** |
 | `ManageProjectStagesService` | Ubah | B | Menolak project yang punya planning final |
+| `CheckPlanningPeriodService` | Baru | B | Dipanggil `EditTransProjectHd::handleRecordUpdate` (guard §3.5) |
 | Halaman Edit Project (`EditTransProjectHd::handleRecordUpdate`) | Ubah | B | Menolak perubahan periode yang membuat planning keluar periode |
 | `RecalculateProjectProgressService`, `CheckTermReadyToBillService`, `CompleteProjectService`, `CreateInvoiceFromTermsService`, `VoidInvoiceService`, `OpenProjectIssueService`, `ResolveProjectIssueService` | Pakai ulang | – | – |
 
@@ -56,43 +57,45 @@ Semua bagian ini hanya aktif bila `Features::constructionPlanning()` benar.
 
 ### 3.1 `CreateProjectFromSalesOrderService` (ubah)
 
-- [ ] Setelah project dibuat: bila `$project->isConstruction() && Features::constructionPlanning()`, panggil `CreateProjectPlanningService::execute($project, $workflows)` **sebagai ganti** `CreateProjectStagesService`. Selain itu, perilaku lama.
-- [ ] `checkTerms->execute($order, 0)` tetap dipanggil (KS-15).
-- [ ] Email project dibuat tetap dikirim.
+- [x] Setelah project dibuat: bila `$project->isConstruction() && Features::constructionPlanning()`, panggil `CreateProjectPlanningService::execute($project, $workflows)` **sebagai ganti** `CreateProjectStagesService`. Selain itu, perilaku lama.
+- [x] `checkTerms->execute($order, 0)` tetap dipanggil (KS-15).
+- [x] Email project dibuat tetap dikirim.
 
 ### 3.2 `CreateProjectPlanningService::execute(TransProjectHd $project, Collection $workflows): TransProjectPlanningHd`
 
-- [ ] Buat planning HD: `version = 1`, status `draft`.
-- [ ] Salin tiap workflow ke planning DT: `project_workflow_id`, `sequence`, `work_name`, `work_detail`, `progress_weight`. Tanggal dibiarkan kosong.
-- [ ] Guard: project belum punya planning (unique `project_hd_id, version`).
+- [x] Buat planning HD: `version = 1`, status `draft`.
+- [x] Salin tiap workflow ke planning DT: `project_workflow_id`, `sequence`, `work_name`, `work_detail`, `progress_weight`. Tanggal dibiarkan kosong.
+- [x] Guard: project belum punya planning (unique `project_hd_id, version`).
 
 ### 3.3 `SaveProjectPlanningService::execute(TransProjectPlanningHd $planning, array $stages, ?string $notes): void`
 
 Pola mengikuti `ManageProjectStagesService::execute()` (simpan seluruh isi repeater sekaligus, urutan sementara untuk menghindari bentrok unique).
 
-- [ ] Validasi tiap baris: `id` nullable integer distinct; `work_name` wajib maks 128; `work_detail` array of string maks 255; `progress_weight` integer 1–100; `start_date`, `end_date` nullable date; `end_date` ≥ `start_date` bila keduanya terisi; `notes` nullable.
-- [ ] Guard: project running; planning `draft` (`'Planning final tidak dapat diubah.'`).
-- [ ] Draf **boleh** disimpan dengan total bobot ≠ 100 atau tanggal kosong (agar PPIC bisa bekerja bertahap). Kelengkapan baru dipaksa saat finalisasi.
-- [ ] Baris yang dihapus dari repeater dihapus (soft delete); baris baru `project_workflow_id = null`.
-- [ ] Simpan `notes` planning.
+- [x] Validasi tiap baris: `id` nullable integer distinct; `work_name` wajib maks 128; `work_detail` array of string maks 255; `progress_weight` integer 1–100; `start_date`, `end_date` nullable date; `end_date` ≥ `start_date` bila keduanya terisi; `notes` nullable.
+- [x] Guard: project running; planning `draft` (`'Planning final tidak dapat diubah.'`).
+- [x] Draf **boleh** disimpan dengan total bobot ≠ 100 atau tanggal kosong (agar PPIC bisa bekerja bertahap). Kelengkapan baru dipaksa saat finalisasi.
+  Tambahan: tanggal yang sudah diisi harus di dalam periode project sejak Draft (sejalan dengan guard Edit Project di §3.5), pesan `"Tanggal Mulai pada tahap ke-3 berada di luar periode project."`.
+- [x] Baris yang dihapus dari repeater dihapus (soft delete); baris baru `project_workflow_id = null`.
+- [x] Simpan `notes` planning.
 
 ### 3.4 `FinalizeProjectPlanningService::execute(TransProjectPlanningHd $planning): TransProjectPlanningHd`
 
-- [ ] Dalam satu transaksi (KS-12): `lockProject`; lock planning; guard project running dan planning `draft`; guard project belum punya tahap pelaksanaan.
-- [ ] Validasi kelengkapan (KS-11), kumpulkan semua pesan:
+- [x] Dalam satu transaksi (KS-12): `lockProject`; lock planning; guard project running dan planning `draft`; guard project belum punya tahap pelaksanaan.
+- [x] Validasi kelengkapan (KS-11), kumpulkan semua pesan:
   - minimal satu tahap; total bobot = 100;
   - setiap tahap punya `start_date` dan `end_date`, `end_date` ≥ `start_date`;
   - semua tanggal di dalam `project.start_date` – `project.end_date`.
   Pesan memakai nomor tahap, misalnya `"Tanggal Selesai pada tahap ke-3 berada di luar periode project."`.
-- [ ] Planning → `final`, `finalized_at = now()`, `finalized_by = auth()->id()`.
-- [ ] Buat `trans_project_dt` per tahap planning: `planning_dt_id`, `project_workflow_id`, `sequence`, `work_name`, `work_detail`, `progress_weight`, `start_date`, `end_date`, `editable = true`, status `draft`.
-- [ ] `ProjectMutation::record($project, null, ProjectMonitoringLogType::Planning, ..., 'Planning versi 1 difinalisasi.')`.
-- [ ] Recalc progress (tetap 0) dan `CheckTermReadyToBillService` dengan progress 0 (tidak mengubah apa pun, tetapi menjaga konsistensi).
+- [x] Planning → `final`, `finalized_at = now()`, `finalized_by = auth()->id()`.
+- [x] Buat `trans_project_dt` per tahap planning: `planning_dt_id`, `project_workflow_id`, `sequence`, `work_name`, `work_detail`, `progress_weight`, `start_date`, `end_date`, `editable = true`, status `draft`.
+- [x] `ProjectMutation::record($project, null, ProjectMonitoringLogType::Planning, ..., 'Planning versi 1 difinalisasi.')`.
+- [x] Recalc progress (tetap 0) dan `CheckTermReadyToBillService` dengan progress 0 (tidak mengubah apa pun, tetapi menjaga konsistensi).
 
 ### 3.5 Guard tambahan
 
-- [ ] `ManageProjectStagesService::execute()`, `reorderStages()`, `updateStage()`: bila `$project->hasFinalPlanning()` → `DomainException('Struktur tahap mengikuti planning final dan tidak dapat diubah.')` (KS-13). Catatan tahap tetap bisa diisi lewat centang/batal centang.
-- [ ] Edit project (halaman `EditTransProjectHd`, lewat service atau validasi di `handleRecordUpdate`): bila project punya planning (draft atau final) dan tanggal baru membuat tahap planning yang sudah bertanggal keluar periode → tolak dengan pesan yang menyebut tahap pertama yang bentrok.
+- [x] `ManageProjectStagesService::execute()`, `reorderStages()`, `updateStage()`: bila `$project->hasFinalPlanning()` → `DomainException('Struktur tahap mengikuti planning final dan tidak dapat diubah.')` (KS-13). Catatan tahap tetap bisa diisi lewat centang/batal centang.
+  Dijaga di `ensureStagesEditable()` dan hanya bila flag aktif dan project Konstruksi (tabel planning mungkin belum ada saat flag mati). Planning masih Draft juga ditolak: `'Tahap pelaksanaan dibuat dari planning. Susun tahap di halaman Planning.'` (KS-15).
+- [x] Edit project (halaman `EditTransProjectHd`, lewat service atau validasi di `handleRecordUpdate`): bila project punya planning (draft atau final) dan tanggal baru membuat tahap planning yang sudah bertanggal keluar periode → tolak dengan pesan yang menyebut tahap pertama yang bentrok.
 
 ## 4. Urutan pengujian manual yang diharapkan (untuk task 06)
 
