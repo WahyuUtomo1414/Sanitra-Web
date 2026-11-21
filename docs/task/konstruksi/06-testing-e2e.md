@@ -1,0 +1,58 @@
+# Task 06 — Testing E2E
+
+**Tujuan:** menutup alur Konstruksi dengan Playwright. E2E satu-satunya jalur test otomatis.
+
+**Acuan:** [testing/playwright-strategy.md](../../testing/playwright-strategy.md), [testing/business-flow-strategy.md](../../testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md), pola `tests/e2e/flows/konsultan-project.spec.ts` dan `project-helpers.ts`.
+
+> **Bagian 1–4 ditulis lebih dulu. Bagian 5 (menjalankan test) hanya setelah pemilik project memerintahkan.** Jangan pernah menjalankan `php artisan test` atau `phpunit`.
+
+## 1. Persiapan
+
+- [ ] `project-helpers.ts`: parameter tipe project pada helper pembuat quotation/SO (`approvedOrder(page, { projectType: 'Konstruksi' })`), tanpa mengubah perilaku bawaan Konsultan.
+- [ ] Helper baru: `checkStage(page, stageName, date?)`, `uncheckStage(page, stageName, reason)`.
+- [ ] [B][C] Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
+
+## 2. Spec alur dasar — `tests/e2e/flows/konstruksi-project.spec.ts` [A]
+
+Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage()`.
+
+- [ ] Quotation Konstruksi disetujui → SO Berjalan → PPIC buat project → 11 tahap Konstruksi tersalin, progress 0%.
+- [ ] Teknis: kolom Status dan tombol Ubah Status tidak ada; tombol Centang Selesai ada.
+- [ ] Centang tahap 1 dengan tanggal bawaan → ikon centang, Tanggal Selesai = hari ini, Dicentang Oleh = Teknis, progress bertambah sebesar bobot, log monitoring bertambah.
+- [ ] Centang tahap 2 dengan tanggal kemarin → Tanggal Selesai = kemarin. Tanggal besok tidak bisa dipilih.
+- [ ] Batal centang tanpa alasan ditolak; dengan alasan → progress turun, log mencatat alasan.
+- [ ] Progress mencapai threshold termin → Siap Ditagih → Finance buat invoice → tahap dicentang terkunci, tombol Batal Centang hilang; super_admin Override ke "Belum selesai" dengan alasan → log Override.
+- [ ] Teknis catat kendala → project Terkendala, tombol Centang hilang → PPIC selesaikan → tombol kembali.
+- [ ] Semua tahap dicentang + semua termin Lunas → project Selesai, SO Selesai.
+
+## 3. Spec planning — `tests/e2e/flows/konstruksi-planning.spec.ts` [B]
+
+- [ ] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
+- [ ] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
+- [ ] Ubah bobot sehingga total 95 → simpan berhasil, daftar masalah menyebut total bobot.
+- [ ] Tanggal di luar periode project tidak bisa dipilih (DatePicker dibatasi); bila dipaksa lewat isi manual, service menolak.
+- [ ] Lengkapi tanggal dan bobot 100 → Finalisasi → konfirmasi → kembali ke View Project dengan 11 tahap pelaksanaan bertanggal rencana; halaman Planning read-only, badge Final.
+- [ ] Sunting Struktur Tahap dan Atur Urutan tidak tersedia untuk project ini.
+- [ ] Marketing dan Finance dapat membuka halaman Planning tetapi tanpa tombol Simpan dan Finalisasi; Teknis idem.
+
+## 4. Spec Kurva S — `tests/e2e/flows/konstruksi-s-curve.spec.ts` [C]
+
+Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
+
+- [ ] Project dengan periode 4 minggu yang sudah lewat seluruhnya; planning dua tahap sesuai contoh [bisnis-type/konstruksi.md §4](../../bisnis-type/konstruksi.md) (tahap lain dihapus dari planning, bobot 40 dan 60).
+- [ ] Centang tahap A dengan tanggal di minggu ke-2.
+- [ ] Halaman Kurva S: karena project masih berjalan, rentang diperpanjang sampai minggu hari ini (keputusan bawaan pertanyaan terbuka no. 3); assert hanya M1–M4. Tabel M1–M4 rencana kumulatif `20,00 / 60,00 / 80,00 / 100,00`; realisasi `0,00 / 40,00 / 40,00 / 40,00`; deviasi M2 `−20,00`.
+- [ ] Grafik ter-render (canvas terlihat). Isi grafik tidak di-assert.
+- [ ] Unduh PDF → event download terjadi, nama file `Kurva-S-PRO-...pdf`, ukuran > 0.
+- [ ] Project tanpa planning final: tombol Kurva S tidak ada, URL langsung 403.
+
+## 5. Menjalankan test — MENUNGGU PERINTAH
+
+- [ ] Preflight [testing-safety.md](../../testing-safety.md) §3.1 (config cache, guard `start-server.sh`, port 8011).
+- [ ] `npm run test:e2e`; jalankan ulang sampai dua kali berturut-turut lulus.
+- [ ] Cek `storage/logs/laravel.log` tidak memuat `Connection: mysql` dari proses test.
+- [ ] Catat hasil di `docs/work/YYYY-MM-DD.md` dan perbarui tabel status di `docs/testing/playwright-strategy.md`.
+
+## Selesai bila
+
+Spec 2–4 tertulis dan `npx tsc --noEmit` lulus; bagian 5 selesai setelah diperintahkan dan lulus dua kali berturut-turut tanpa menyentuh MySQL lokal.

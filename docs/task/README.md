@@ -8,13 +8,14 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | --- | --- |
 | Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) sudah ditulis, **belum pernah dijalankan**. |
 | BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Spesifikasinya di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus 2 test di project Teknis. |
-| Konstruksi | Belum ada paket task. Bahan baru berupa catatan meeting 8 November ([work/2026-11-09.md](../work/2026-11-09.md)); enam pertanyaan terbuka di §6 belum terjawab. Kurva S jangan diimplementasikan sebelum deal. |
+| Konstruksi | Rancangan paket task ditulis 21 November ([konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md)). Belum dikerjakan. Yang dikerjakan hanya alur dasar (paket A: checklist tahap, kendala, BAST I/II). Planning dan Kurva S tidak jadi di kontrak ini (keputusan 21 November); rancangannya disimpan untuk quotation baru. |
 | Support Service | Ditunda. Belum ada paket task. |
 
 | Folder | Isi |
 | --- | --- |
 | [konsultan/](konsultan/README.md) | Alur project Konsultan dan kendala project |
 | [bast/](bast/README.md) | Modul BAST satu tabel |
+| [konstruksi/](konstruksi/README.md) | Alur project Konstruksi: checklist tahap, Planning, Kurva S |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Paket-paket ini mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 
