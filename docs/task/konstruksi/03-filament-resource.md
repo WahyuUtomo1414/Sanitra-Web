@@ -24,7 +24,7 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 | --- | --- | --- | --- |
 | **Centang Selesai** (ikon `heroicon-o-check-circle`, warna `success`) | Konstruksi, project `on_progress`, tahap belum dicentang, tidak terkunci, izin `UpdateStageStatus:TransProjectHd` | `DatePicker completed_date` (bawaan hari ini, `maxDate(today())`, `native(false)`), `Textarea notes` (opsional) | `CheckConstructionStageService` |
 | **Batal Centang** (warna `gray`) | Konstruksi, project `on_progress`, tahap dicentang, tidak terkunci, izin sama | `Textarea reason` (wajib) | `UncheckConstructionStageService` |
-| **Override** | Tahap terkunci, project `on_progress`, izin `Override:TransProjectHd` | Konstruksi: `Select` hanya *Belum selesai* / *Selesai*; `Textarea reason` wajib | `OverrideLockedStageService` |
+| **Override** | Tahap terkunci, project `on_progress`, izin `Override:TransProjectHd` | Konstruksi: `Select` hanya *Belum selesai* / *Selesai* (`live()`); `DatePicker completed_date` "Tanggal Selesai" (bawaan hari ini, `maxDate(today())`, `native(false)`) tampil hanya bila Status = Selesai; `Textarea reason` wajib. Konsultan: form lama tanpa tanggal | `OverrideLockedStageService` (tanggal diteruskan sebagai `$completedDate`) |
 | **Detail** | Selalu | Tambah entri Tanggal Selesai, Dicentang Oleh, Rencana Mulai/Selesai untuk Konstruksi | – |
 
 - [x] **Ubah Status** disembunyikan untuk Konstruksi (service juga menolak).

@@ -307,12 +307,13 @@
         color: var(--sanitra-primary-600) !important;
     }
 
-    /* Tahap project Konstruksi yang sudah dicentang (StagesRelationManager::recordClasses). */
+    /*
+     * Tahap project Konstruksi yang sudah dicentang (StagesRelationManager::recordClasses).
+     * Tabel standar memberi baris kelas fi-ta-row; fi-ta-record hanya untuk layout grid/konten.
+     * Sel (.fi-ta-cell) tidak punya latar sendiri di CSS Filament, jadi latar baris tidak tertimpa.
+     */
+    .fi-ta-row.sanitra-stage-checked,
     .fi-ta-record.sanitra-stage-checked {
         background-color: color-mix(in srgb, var(--success-50) 70%, transparent);
-    }
-
-    html.fi.dark .fi-ta-record.sanitra-stage-checked {
-        background-color: color-mix(in srgb, var(--success-500) 10%, transparent);
     }
 </style>

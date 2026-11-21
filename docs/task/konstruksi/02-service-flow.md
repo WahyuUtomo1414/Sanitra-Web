@@ -46,7 +46,7 @@ Kurva S ada di [04-kurva-s.md](04-kurva-s.md).
 ### 2.3 Penyesuaian service Konsultan
 
 - [x] `UpdateProjectStageStatusService`: di awal transaksi, bila `$project->isConstruction()` → `DomainException('Project Konstruksi memakai centang tahap, bukan ubah status.')` (KS-02).
-- [x] `OverrideLockedStageService`: bila Konstruksi, `newStatus` hanya `Draft` atau `Completed`; isi `checked_at` (hari ini) dan `checked_by` saat ke `Completed`, kosongkan saat ke `Draft`. Konsultan tidak berubah.
+- [x] `OverrideLockedStageService::execute(..., ?string $completedDate = null)`: bila Konstruksi, `newStatus` hanya `Draft` atau `Completed`. Saat ke `Completed`: validasi `completed_date` `nullable|date|before_or_equal:today` (pesan `'Tanggal selesai tidak boleh di masa depan.'`), simpan `checked_at = completed_date ?? hari ini` dan `checked_by` (KS-03, sama dengan Centang Selesai). Saat ke `Draft`: kosongkan `checked_at` dan `checked_by`. Konsultan tidak berubah; parameter tanggal diabaikan. (Diperbaiki setelah review 21 November 2026: sebelumnya selalu hari ini.)
 
 ## 3. Planning [B]
 

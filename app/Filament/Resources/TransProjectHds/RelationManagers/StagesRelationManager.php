@@ -26,6 +26,8 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -179,9 +181,28 @@ class StagesRelationManager extends RelationManager
                 Action::make('override')->label('Override')->color('warning')
                     ->authorize('Override:TransProjectHd')
                     ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && $record->isLocked())
-                    ->schema(fn (): array => [$this->statusField(checklistOnly: $this->isConstruction()), Textarea::make('reason')->label('Alasan')->required()])
+                    ->schema(fn (): array => $this->isConstruction()
+                        ? [
+                            $this->statusField(checklistOnly: true)->live()
+                                ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                                    if ($state === ProjectStageStatus::Completed->value && blank($get('completed_date'))) {
+                                        $set('completed_date', today()->toDateString());
+                                    }
+                                }),
+                            DatePicker::make('completed_date')->label('Tanggal Selesai')->native(false)->required()
+                                ->default(fn (): string => today()->toDateString())
+                                ->maxDate(fn (): string => today()->toDateString())
+                                ->visible(fn (Get $get): bool => $get('status') === ProjectStageStatus::Completed->value),
+                            Textarea::make('reason')->label('Alasan')->required(),
+                        ]
+                        : [$this->statusField(), Textarea::make('reason')->label('Alasan')->required()])
                     ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'Override:TransProjectHd',
-                        fn () => app(OverrideLockedStageService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['reason']))),
+                        fn () => app(OverrideLockedStageService::class)->execute(
+                            $record,
+                            ProjectStageStatus::from($data['status']),
+                            $data['reason'],
+                            $data['completed_date'] ?? null,
+                        ))),
             ]);
     }
 

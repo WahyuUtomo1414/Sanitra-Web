@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { selectOption } from '../resources/master-resource';
 import { approvedOrder, checkStage, createProject, openTab, rolePage, rowWith, uncheckStage } from './project-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
@@ -29,6 +29,16 @@ function shiftDays(days: number): Date {
 function sameMonthAsToday(date: Date): boolean {
   const today = new Date();
   return date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
+}
+
+/**
+ * Entri infolist Filament (.fi-in-entry) dengan label persis `label`.
+ */
+function infolistEntry(page: Page, label: string): Locator {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return page.locator('.fi-in-entry')
+    .filter({ has: page.locator('.fi-in-entry-label', { hasText: new RegExp(`^\\s*${escaped}\\s*$`) }) })
+    .first();
 }
 
 async function submitModal(page: Page): Promise<void> {
@@ -186,6 +196,21 @@ test.describe('Project Konstruksi', () => {
       await openTab(owner, 'Log Monitoring');
       await expect(rowWith(owner, 'Koreksi centang Persiapan.')).toContainText('Override');
       await expect(rowWith(owner, 'Koreksi centang Persiapan.')).toContainText('10% → 5%');
+
+      // Tahap tetap terkunci setelah override (override tidak mengubah `editable`), jadi override kembali ke
+      // Selesai: field Tanggal Selesai muncul dengan bawaan hari ini dan tersimpan ke kolom Tanggal Selesai.
+      await openTab(owner, 'Tahap');
+      await expect(rowWith(owner, 'Persiapan')).not.toContainText(displayDate(new Date()));
+      await rowWith(owner, 'Persiapan').getByRole('button', { name: 'Override' }).click();
+      await selectOption(owner, 'Status', 'Selesai');
+      const completedDate = visibleDialog(owner).locator('label', { hasText: 'Tanggal Selesai' });
+      await expect(completedDate).toBeVisible();
+      await visibleDialog(owner).getByRole('textbox', { name: 'Alasan' }).fill('Persiapan memang sudah selesai.');
+      await submitModal(owner);
+      await expect(visibleDialog(owner)).toBeHidden();
+      await openTab(owner, 'Tahap');
+      await expect(rowWith(owner, 'Persiapan')).toContainText(displayDate(new Date()));
+      await expectSummary(owner, 10, 2);
     } finally {
       await Promise.all([marketing, ppic, finance, owner].map((role) => role.context().close()));
     }
@@ -253,9 +278,10 @@ test.describe('Project Konstruksi', () => {
       await expectTerm(finance, order.url, 'Pelunasan', 'Siap Ditagih');
       await payInvoice(finance, await createInvoice(finance, order.url, 'Pelunasan'));
       await expectTerm(finance, order.url, 'Pelunasan', 'Lunas');
-      await expect(finance.getByText('Selesai', { exact: true }).first()).toBeVisible();
+      // Badge status di infolist View SO ("Status Order") dan View Project ("Status"), bukan teks "Selesai" sembarang.
+      await expect(infolistEntry(finance, 'Status Order').locator('.fi-in-entry-content')).toHaveText(/^\s*Selesai\s*$/);
       await page.goto(project);
-      await expect(page.getByText('Selesai', { exact: true }).first()).toBeVisible();
+      await expect(infolistEntry(page, 'Status').locator('.fi-in-entry-content')).toHaveText(/^\s*Selesai\s*$/);
     } finally {
       await Promise.all([marketing, ppic, finance].map((role) => role.context().close()));
     }

@@ -9,6 +9,7 @@ use App\Services\SalesOrder\CheckTermReadyToBillService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class OverrideLockedStageService
@@ -19,9 +20,12 @@ class OverrideLockedStageService
         private CompleteProjectService $complete,
     ) {}
 
-    public function execute(TransProjectDt $stage, ProjectStageStatus $newStatus, string $reason): TransProjectDt
+    /**
+     * `$completedDate` hanya dipakai project Konstruksi dengan status tujuan Completed (KS-03); Konsultan mengabaikannya.
+     */
+    public function execute(TransProjectDt $stage, ProjectStageStatus $newStatus, string $reason, ?string $completedDate = null): TransProjectDt
     {
-        return DB::transaction(function () use ($stage, $newStatus, $reason): TransProjectDt {
+        return DB::transaction(function () use ($stage, $newStatus, $reason, $completedDate): TransProjectDt {
             Gate::authorize('Override:TransProjectHd');
             [$order, $project] = ProjectMutation::lockProject($stage->project);
             ProjectMutation::ensureRunning($project);
@@ -50,10 +54,18 @@ class OverrideLockedStageService
             }
 
             $attributes = ['status_id' => $after, 'notes' => $reason];
-            if ($isConstruction) {
-                $isCompleted = $newStatus === ProjectStageStatus::Completed;
-                $attributes['checked_at'] = $isCompleted ? now()->toDateString() : null;
-                $attributes['checked_by'] = $isCompleted ? auth()->id() : null;
+            if ($isConstruction && $newStatus === ProjectStageStatus::Completed) {
+                $data = Validator::make(
+                    ['completed_date' => $completedDate],
+                    ['completed_date' => ['nullable', 'date', 'before_or_equal:today']],
+                    ['completed_date.before_or_equal' => 'Tanggal selesai tidak boleh di masa depan.'],
+                )->validate();
+
+                $attributes['checked_at'] = $data['completed_date'] ?? now()->toDateString();
+                $attributes['checked_by'] = auth()->id();
+            } elseif ($isConstruction) {
+                $attributes['checked_at'] = null;
+                $attributes['checked_by'] = null;
             }
 
             $stage->update($attributes);
