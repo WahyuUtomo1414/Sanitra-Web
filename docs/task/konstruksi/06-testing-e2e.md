@@ -10,7 +10,7 @@
 
 - [x] `project-helpers.ts`: parameter tipe project (dan skema termin) pada helper pembuat quotation/SO (`approvedOrder(page, { projectType: 'Konstruksi' })`), tanpa mengubah perilaku bawaan Konsultan.
 - [x] Helper baru: `checkStage(page, stageName, date?)`, `uncheckStage(page, stageName, reason)`.
-- [ ] [B][C] (lingkup lanjutan, tidak dikerjakan; `start-server.sh` tidak diubah) Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
+- [ ] [B][C] (di balik flag; `start-server.sh` tidak diubah) Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
 
 ## 2. Spec alur dasar — `tests/e2e/flows/konstruksi-project.spec.ts` [A]
 
@@ -28,7 +28,7 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 ## 3. Spec planning — `tests/e2e/flows/konstruksi-planning.spec.ts` [B]
 
-> Lingkup lanjutan, tidak dikerjakan.
+> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 - [ ] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
 - [ ] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
@@ -40,7 +40,7 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 ## 4. Spec Kurva S — `tests/e2e/flows/konstruksi-s-curve.spec.ts` [C]
 
-> Lingkup lanjutan, tidak dikerjakan.
+> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
 

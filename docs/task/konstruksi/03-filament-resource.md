@@ -29,7 +29,7 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 
 - [x] **Ubah Status** disembunyikan untuk Konstruksi (service juga menolak).
 - [ ] **Sunting Struktur Tahap**, **Ubah Tahap**, dan **Atur Urutan Tahap** untuk Konstruksi hanya tampil bila project **tidak** punya planning final (KS-08, KS-13).
-  Lingkup lanjutan, tidak dikerjakan: syarat planning final milik paket B. Pada paket A ketiga aksi berlaku sama dengan Konsultan (selama belum ada termin ditagih).
+  Syarat planning final milik paket B (dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui). Pada paket A ketiga aksi berlaku sama dengan Konsultan (selama belum ada termin ditagih).
 - [x] Semua aksi memakai `NotifiesServiceErrors` dan menahan modal bila service menolak.
 
 ### 1.3 Sketsa
@@ -49,15 +49,15 @@ Tahap Pelaksanaan                      Progress 45% · 5 dari 11 tahap selesai
 
 File: `Pages/ViewTransProjectHd.php`.
 
-- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
-- [ ] [C] (lingkup lanjutan, tidak dikerjakan) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
-- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
-- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Relation manager Tahap untuk project tanpa tahap menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
+- [ ] [B] (di balik flag) Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
+- [ ] [C] (di balik flag) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
+- [ ] [B] (di balik flag) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
+- [ ] [B] (di balik flag) Relation manager Tahap untuk project tanpa tahap menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
 - [x] [A] Infolist: Tipe Project tampil lewat `MsProjectType::display_name` (nama saja, atau `"{nama} ({alur kerja})"` bila berbeda), menggantikan entri Alur Kerja terpisah.
 
 ## 3. Halaman kustom Planning [B]
 
-> **Lingkup lanjutan, tidak dikerjakan** (keputusan 21 November 2026). Disimpan sebagai rancangan untuk quotation baru.
+> **Paket B:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 Halaman resource kustom, bukan relation manager, karena butuh repeater lebar dengan tanggal, ringkasan validasi, pratinjau jadwal, dan tombol Finalisasi dalam satu layar.
 
@@ -106,7 +106,7 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 
 ## 4. Form Create Project [B]
 
-> Lingkup lanjutan, tidak dikerjakan (paket B).
+> Paket B: dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 - [ ] Saat Sales Order Konstruksi dipilih dan flag aktif, tampilkan teks bantuan: `'Tahap pelaksanaan dibuat setelah planning difinalisasi.'`.
 - [ ] Setelah create untuk Konstruksi + flag, redirect ke halaman Planning (bukan View), karena itu langkah berikutnya.

@@ -35,7 +35,7 @@ Beberapa tipe boleh berbagi satu alur dengan workflow berbeda. Full/Half Service
 
 ## 3. Feature flag addendum [B][C]
 
-> **Tidak dikerjakan** (lingkup lanjutan, tidak dikerjakan; item di bawah sengaja tidak dicentang). Planning dan Kurva S keluar dari kontrak ini (keputusan 21 November 2026). Bagian ini dipakai hanya bila project lanjutan disetujui.
+> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 - [ ] `config/sanitra.php`: tambah
   ```php

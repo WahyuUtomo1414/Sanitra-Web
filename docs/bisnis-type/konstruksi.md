@@ -1,6 +1,6 @@
 # Bisnis Type — Project Konstruksi
 
-**Status:** Rancangan, belum dikerjakan. Ruang lingkup kontrak: alur dasar saja (paket A) · **Tanggal:** 21 November 2026
+**Status:** Paket A dikerjakan di branch `feat/kontruksi`; paket B dan C dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui · **Tanggal:** 21 November 2026
 **Acuan utama:** SRS Aplikasi Web Internal Sanitra v2.0 (10 November 2026) bagian 3.7 (3.7.1–3.7.4), 3.9, 3.14, 4.1, ERD bagian 2 dan 3; Penawaran Tambahan SQ/2026/11/0001
 **Bahan pendukung:** `Berkas/UML/Sanitra_UML_Konstruksi.pdf` (draft pra-SRS v2.0), sketsa klien `Berkas/Draft/Work flow konstruksi_261109_120300.pdf`, catatan meeting [work/2026-11-09.md](../work/2026-11-09.md)
 **Task pengerjaan:** [task/konstruksi/](../task/konstruksi/README.md)
@@ -12,10 +12,12 @@ Dokumen ini menjelaskan alur project Konstruksi menurut SRS v2.0 dan cara menera
 | Paket | Isi | Dasar | Kapan dikerjakan |
 | --- | --- | --- | --- |
 | **A. Alur dasar** | Tipe project Konstruksi, master workflow Konstruksi, tahap dengan checklist (centang), kendala project (`trans_project_issue`, status Berjalan / Terkendala), BAST I dan II lewat modul BAST | Nilai kontrak awal SQ/2026/09/0001, SRS 3.7 dan 3.7.1 | **Ruang lingkup paket ini.** Boleh dikerjakan sekarang |
-| **B. Planning** | Planning draft → final (baseline), tahap pelaksanaan dibuat dari planning | SRS 3.7.2–3.7.3 | **Lingkup lanjutan, tidak dikerjakan sekarang** |
-| **C. Kurva S** | Grafik dan tabel rencana vs realisasi per minggu, export PDF | SRS 3.7.4 | **Lingkup lanjutan, tidak dikerjakan sekarang** |
+| **B. Planning** | Planning draft → final (baseline), tahap pelaksanaan dibuat dari planning | SRS 3.7.2–3.7.3 | **Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui** |
+| **C. Kurva S** | Grafik dan tabel rencana vs realisasi per minggu, export PDF | SRS 3.7.4 | **Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui** |
 
 **Keputusan pemilik project (21 November 2026):** Planning dan Kurva S dari Penawaran Tambahan **tidak jadi** di kontrak ini. Bila Sanitra memerlukannya, keduanya ditawarkan lewat quotation / sales order baru sebagai project pengembangan tersendiri. Rancangan paket B dan C di dokumen ini (§2.2, §3.4–§3.6, §4, KS-09 s/d KS-18) **disimpan sebagai bahan** untuk penawaran berikutnya, bukan instruksi pengerjaan. Project Konstruksi di kontrak ini memakai alur dasar, sesuai SRS 3.7: "Tanpa addendum, project Konstruksi memakai alur dasar yang sudah termasuk nilai kontrak."
+
+**Pembaruan keputusan (21 November 2026):** Planning dan Kurva S tetap dikerjakan sekarang, tetapi seluruh perilakunya dibungkus feature flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` yang **mati secara bawaan**. Dengan flag mati, aplikasi berperilaku persis seperti paket A. Flag baru dinyalakan setelah Sanitra menyetujui quotation baru untuk fitur ini. Keputusan di paragraf sebelumnya tetap berlaku untuk kontrak; yang berubah hanya waktu pengerjaannya.
 
 ## 2. Ringkasan alur
 
@@ -31,9 +33,9 @@ Dokumen ini menjelaskan alur project Konstruksi menurut SRS v2.0 dan cara menera
 8. Dokumen BAST I dan BAST II dibuat dari modul BAST pada project (opsional per tahap).
 9. Progress 100% dan seluruh termin Lunas → project Selesai, Sales Order Selesai.
 
-### 2.2 Dengan Planning dan Kurva S (paket B dan C — lingkup lanjutan)
+### 2.2 Dengan Planning dan Kurva S (paket B dan C — di balik flag)
 
-> Tidak dikerjakan di kontrak ini (keputusan 21 November 2026). Bagian ini rancangan untuk penawaran berikutnya.
+> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 Langkah 3 dan 4 di atas diganti:
 
@@ -137,7 +139,7 @@ Tidak ada tabel. Kurva S dihitung saat halaman dibuka dari planning final dan ta
 
 ### 3.7 Log monitoring
 
-Dipakai ulang dari Konsultan. Setiap centang dan batal centang dicatat sebagai log `status` (status sebelum/sesudah, progress sebelum/sesudah, catatan). (Lingkup lanjutan: finalisasi planning dicatat sebagai log level project berjenis baru `planning`.)
+Dipakai ulang dari Konsultan. Setiap centang dan batal centang dicatat sebagai log `status` (status sebelum/sesudah, progress sebelum/sesudah, catatan). (Paket B, di balik flag: finalisasi planning dicatat sebagai log level project berjenis baru `planning`.)
 
 ### 3.8 Kendala project (`trans_project_issue`)
 
@@ -154,7 +156,7 @@ Pada Konstruksi, kondisi pekerjaan dipantau di level project (SRS 3.7.1), dan st
 
 Contoh kendala konstruksi: hujan menghentikan galian, material terlambat, izin lingkungan tertahan, perubahan desain dari klien.
 
-## 4. Rumus Kurva S (paket C — lingkup lanjutan)
+## 4. Rumus Kurva S (paket C — di balik flag)
 
 Mengikuti SRS 3.7.4. Semua angka dalam persen bobot (0–100).
 
@@ -218,7 +220,7 @@ Sebagian pertanyaan meeting 8 November sudah dijawab SRS v2.0: Planning masuk ad
 
 | No | Pertanyaan | Jawaban |
 | --- | --- | --- |
-| 1 | Apakah Planning + Kurva S dari Penawaran Tambahan jadi? | **Tidak jadi.** Bila diperlukan, dibuat lewat quotation / SO baru sebagai project tersendiri. Paket B dan C di sini hanya rancangan |
+| 1 | Apakah Planning + Kurva S dari Penawaran Tambahan jadi? | **Tidak jadi.** Bila diperlukan, dibuat lewat quotation / SO baru sebagai project tersendiri. Pembaruan: paket B dan C dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui. Semula paket B dan C di sini hanya rancangan |
 | 2 | Bobot dan detail workflow Konstruksi (§3.1)? | **Pakai yang sekarang.** Ke depan workflow berperan seperti BOQ |
 | 3 | Kurva S untuk project terlambat? | **Diperpanjang** sampai minggu realisasi terakhir (§4), dan kendala project ikut ditandai |
 
@@ -232,7 +234,7 @@ Sebagian pertanyaan meeting 8 November sudah dijawab SRS v2.0: Planning masuk ad
 | 6 | Apakah mencentang tahap "BAST I/II" mensyaratkan dokumen BAST berstatus Ditandatangani? | **Tidak.** SRS 3.9: BAST tidak mengubah status termin; keduanya berdiri sendiri |
 | 7 | Termin yang ingin ditagih saat BAST I | Tidak perlu fitur: Marketing mengisi threshold = bobot kumulatif sampai tahap BAST I (contoh workflow §3.1: 90) |
 
-Pertanyaan no. 4 hanya relevan untuk lingkup lanjutan (planning).
+Pertanyaan no. 4 hanya relevan untuk paket B (planning, di balik flag).
 
 ### 7.1 Usulan: perubahan tahap tidak otomatis menulis ke master workflow
 

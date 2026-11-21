@@ -52,7 +52,7 @@ Kurva S ada di [04-kurva-s.md](04-kurva-s.md).
 
 Semua bagian ini hanya aktif bila `Features::constructionPlanning()` benar.
 
-> **Lingkup lanjutan, tidak dikerjakan** (paket B, keputusan 21 November 2026). Item di bagian 3 sengaja tidak dicentang.
+> **Paket B:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
 ### 3.1 `CreateProjectFromSalesOrderService` (ubah)
 

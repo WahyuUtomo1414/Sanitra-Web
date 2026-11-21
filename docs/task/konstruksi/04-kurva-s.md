@@ -1,6 +1,6 @@
 # Task 04 — Kurva S
 
-> **Lingkup lanjutan, tidak dikerjakan di kontrak ini.** Keputusan pemilik project 21 November 2026: Planning dan Kurva S dibuat lewat quotation / SO baru sebagai project terpisah. File ini rancangan untuk penawaran tersebut. Sudah disetujui: rentang minggu diperpanjang untuk project terlambat, dan periode kendala project ditandai di grafik dan tabel.
+> **Paket C:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui. Semula (keputusan 21 November 2026) Planning dan Kurva S akan dibuat lewat quotation / SO baru sebagai project terpisah. Sudah disetujui: rentang minggu diperpanjang untuk project terlambat, dan periode kendala project ditandai di grafik dan tabel.
 
 **Tujuan:** halaman kustom Kurva S (grafik + tabel per minggu) dan export PDF, sesuai SRS 3.7.4. Bergantung pada planning final (paket B).
 
