@@ -87,7 +87,7 @@ Isi mengikuti `Contoh BAST.docx` dari Sanitra; kop memakai kop bersama (logo, id
 
 Rincian modulnya ada di [task/bast/README.md](../task/bast/README.md).
 
-### 3.x Kurva S
+### 3.5 Kurva S
 
 1. Kop bersama (`header`), judul "Kurva S" dan nomor project; kaki halaman berisi tanggal cetak.
 2. Identitas: nama project, klien, periode, PIC, versi planning dan tanggal final, pemfinalisasi.

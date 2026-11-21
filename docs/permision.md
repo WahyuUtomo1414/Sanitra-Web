@@ -75,8 +75,10 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, PPIC, Teknis |
 | Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin, PPIC (syarat "PIC project" dihapus 15 November 2026) |
 | Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
+| Kelola Planning (Simpan Draft, Finalisasi) — paket B, di balik flag | `ManagePlanning:TransProjectHd` | Super Admin, PPIC |
+| Lihat halaman Planning dan Kurva S, unduh PDF Kurva S — paket B/C, di balik flag | `View:TransProjectHd` | Semua pemegang izin lihat project |
 
-Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:TransProjectHd')` (tombol tersembunyi tanpa izin) dan `Gate::authorize()` di dalam action, sama dengan Ubah Status. Izin **Kelola Planning** (`ManagePlanning:TransProjectHd`) milik paket B (lingkup lanjutan) dan belum dibuat.
+Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:TransProjectHd')` (tombol tersembunyi tanpa izin) dan `Gate::authorize()` di dalam action, sama dengan Ubah Status. Izin **Kelola Planning** (`ManagePlanning:TransProjectHd`, label Shield "Kelola Planning Project") ditambahkan 21 November 2026 untuk paket B; aksinya hanya tampil bila flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` aktif. Izin ini baru ada di database setelah `shield:generate` dan `RoleSeeder` dijalankan.
 
 ### Izin aksi BAST
 

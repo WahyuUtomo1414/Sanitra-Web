@@ -259,6 +259,7 @@ return [
         'CreateIssue:TransProjectHd' => 'Catat Kendala Project',
         'ResolveIssue:TransProjectHd' => 'Selesaikan Kendala Project',
         'Override:TransProjectHd' => 'Override Tahap Terkunci',
+        'ManagePlanning:TransProjectHd' => 'Kelola Planning Project',
         'Send:TransSalesQuotationHd' => 'Kirim Penawaran',
         'Approve:TransSalesQuotationHd' => 'Setujui Penawaran',
         'Revise:TransSalesQuotationHd' => 'Revisi Penawaran',
