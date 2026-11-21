@@ -6,6 +6,7 @@ use App\Models\MsProjectWorkflow;
 use App\Models\MsStatus;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -28,5 +29,17 @@ class TransProjectDtFactory extends Factory
             'status_id' => MsStatus::query()->where('type', 'project_dt')->where('code', 'draft')->firstOrFail()->id,
             'editable' => true,
         ];
+    }
+
+    /**
+     * Tahap Konstruksi yang sudah dicentang selesai.
+     */
+    public function checked(): static
+    {
+        return $this->state(fn (): array => [
+            'status_id' => MsStatus::query()->where('type', 'project_dt')->where('code', 'completed')->firstOrFail()->id,
+            'checked_at' => now()->toDateString(),
+            'checked_by' => User::factory(),
+        ]);
     }
 }

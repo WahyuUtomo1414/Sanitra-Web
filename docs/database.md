@@ -491,10 +491,14 @@ Snapshot tahap project yang dibuat dari master workflow. Model: `TransProjectDt`
 | `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `project_dt`. |
 | `start_date` | date | ya | Tanggal mulai tahap. |
 | `end_date` | date | ya | Tanggal selesai tahap. |
+| `checked_at` | date | ya | Konstruksi: tanggal pekerjaan selesai saat tahap dicentang (bawaan hari ini, boleh diubah, tidak boleh di masa depan). Kosong saat belum dicentang. |
+| `checked_by` | bigint unsigned | ya | Konstruksi: FK ke `users.id`, pengguna yang mencentang. |
 | `notes` | text | ya | Catatan. |
 | `editable` | boolean | tidak | Penanda tahap tidak terkunci. |
 
 Saat status tahap `blocked` (label **Terkendala**), `notes` wajib berisi penjelasan kendala.
+
+Pada project Konstruksi tidak ada kolom `is_checked`: tahap dicentang = status `completed`, belum dicentang = `draft` (keputusan teknis no. 2, [bisnis-type/konstruksi.md](bisnis-type/konstruksi.md) §6). Migration: `2026_11_21_171941_add_checklist_columns_to_trans_project_dt_table`. Kolom `planning_dt_id` (paket B) belum dibuat.
 
 ### 4.20 `trans_project_monitoring`
 

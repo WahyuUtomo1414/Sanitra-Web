@@ -8,15 +8,15 @@
 
 ## 1. Kolom checklist di `trans_project_dt` [A]
 
-- [ ] Migration `add_checklist_columns_to_trans_project_dt_table`:
+- [x] Migration `add_checklist_columns_to_trans_project_dt_table`:
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
 | `checked_at` | `date`, nullable, setelah `end_date` | Tanggal pekerjaan selesai (realisasi) |
 | `checked_by` | FK → `users`, nullable | Pengguna yang mencentang |
 
-- [ ] Tidak membuat kolom `is_checked`. Centang = status `completed` (keputusan teknis no. 2).
-- [ ] `TransProjectDt`: cast `'checked_at' => 'date'`; relasi `checkedBy(): BelongsTo` ke `User`; helper `isChecked(): bool` (status `completed`).
+- [x] Tidak membuat kolom `is_checked`. Centang = status `completed` (keputusan teknis no. 2).
+- [x] `TransProjectDt`: cast `'checked_at' => 'date'`; relasi `checkedBy(): BelongsTo` ke `User`; helper `isChecked(): bool` (status `completed`).
 
 ## 2. Kolom asal planning di `trans_project_dt` [B]
 
@@ -26,6 +26,8 @@
 Kolom paket A dan B sengaja dipisah ke dua migration supaya paket A bisa dirilis tanpa tabel planning.
 
 ## 3. Tabel planning [B]
+
+> Lingkup lanjutan, tidak dikerjakan (paket B). Item di bawah sengaja tidak dicentang.
 
 - [ ] `create_trans_project_planning_hd_table` (trait `TransactionTableColumns`, termasuk `status_id`):
 
@@ -61,12 +63,16 @@ Periksa pola kolom audit di migration `trans_project_dt` untuk memilih trait yan
 
 ## 4. Enum dan status [A][B]
 
+> Semua item di bagian ini bertanda [B]: lingkup lanjutan, tidak dikerjakan.
+
 - [ ] [B] `app/Enums/StatusType.php`: tambah `case Planning = 'planning';`.
 - [ ] [B] `app/Enums/Status/PlanningStatus.php` mengikuti pola `ProjectIssueStatus`: `Draft = 'draft'` (label `'Draft'`, warna `'gray'`), `Final = 'final'` (label `'Final'`, warna `'success'`).
 - [ ] [B] `database/seeders/StatusSeeder.php`: daftarkan `PlanningStatus::class`. Jumlah status aktif menjadi 31 untuk 10 tipe; perbarui angka di `docs/database.md` §4.12 dan `docs/testing-safety.md` §5.
 - [ ] [B] `app/Enums/ProjectMonitoringLogType.php`: tambah `Planning = 'planning'` (label `'Finalisasi Planning'`).
 
 ## 5. Model [B]
+
+> Lingkup lanjutan, tidak dikerjakan (paket B). Item di bawah sengaja tidak dicentang.
 
 - [ ] `TransProjectPlanningHd` (`--factory`): trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table`, `$guarded = ['id']`; cast `finalized_at` datetime; relasi `project()`, `stages()` (HasMany ke DT, urut `sequence`), `status()`, `finalizedBy()`; helper `isFinal(): bool`, `totalWeight(): int`.
 - [ ] `TransProjectPlanningDt` (`--factory`): cast `work_detail` array, `start_date`/`end_date` date, `progress_weight` integer; relasi `planning()`, `workflow()`, `executionStage()` (HasOne ke `TransProjectDt` lewat `planning_dt_id`); helper `durationDays(): int`.
@@ -75,12 +81,12 @@ Periksa pola kolom audit di migration `trans_project_dt` untuk memilih trait yan
 
 ## 6. Factory [A][B]
 
-- [ ] `TransProjectDtFactory`: state `checked()` (status `completed`, `checked_at`, `checked_by`).
-- [ ] Factory planning HD/DT: planning Draft dengan tahap yang total bobotnya 100 dan tanggal di dalam periode project.
+- [x] `TransProjectDtFactory`: state `checked()` (status `completed`, `checked_at`, `checked_by`).
+- [ ] Factory planning HD/DT (lingkup lanjutan, tidak dikerjakan): planning Draft dengan tahap yang total bobotnya 100 dan tanggal di dalam periode project.
 
 ## 7. Dokumentasi
 
-- [ ] `docs/database.md`: §4.19 (`trans_project_dt` kolom baru), bagian baru `trans_project_planning_hd` dan `trans_project_planning_dt`, §4.12 status `planning`.
+- [ ] `docs/database.md`: §4.19 (`trans_project_dt` kolom baru) **sudah diperbarui untuk paket A**; bagian baru `trans_project_planning_hd` dan `trans_project_planning_dt`, §4.12 status `planning` (lingkup lanjutan, tidak dikerjakan).
 
 ## Verifikasi
 
