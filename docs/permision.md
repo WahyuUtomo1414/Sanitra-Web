@@ -70,10 +70,13 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | --- | --- | --- |
 | Buat dan ubah Project | `Create:TransProjectHd`, `Update:TransProjectHd` | Super Admin, PPIC |
 | Ubah Status tahap | `UpdateStageStatus:TransProjectHd` | Super Admin, PPIC, Teknis |
+| Centang Selesai dan Batal Centang tahap (project Konstruksi) | `UpdateStageStatus:TransProjectHd` (izin yang sama; tidak ada izin baru) | Super Admin, PPIC, Teknis |
 | Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Super Admin, PPIC |
 | Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, PPIC, Teknis |
 | Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin, PPIC (syarat "PIC project" dihapus 15 November 2026) |
 | Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
+
+Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:TransProjectHd')` (tombol tersembunyi tanpa izin) dan `Gate::authorize()` di dalam action, sama dengan Ubah Status. Izin **Kelola Planning** (`ManagePlanning:TransProjectHd`) milik paket B (lingkup lanjutan) dan belum dibuat.
 
 ### Izin aksi BAST
 

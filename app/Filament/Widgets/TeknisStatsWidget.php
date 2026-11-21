@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectDt;
@@ -27,6 +28,9 @@ class TeknisStatsWidget extends BaseWidget
         $activeQuery = TransProjectHd::whereHas('status', fn ($query) => $query
             ->whereIn('code', [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value]));
         $activeProjects = (clone $activeQuery)->count();
+        $activeConstructionProjects = (clone $activeQuery)
+            ->whereRelation('projectType', 'category', ProjectCategory::Konstruksi->value)
+            ->count();
         $blockedProjects = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
         $blockedStages = TransProjectDt::whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
         $avgProgress = (int) round(
@@ -39,6 +43,10 @@ class TeknisStatsWidget extends BaseWidget
 
         return [
             Stat::make('Project Aktif', $activeProjects)
+                ->color('info'),
+
+            Stat::make('Project Konstruksi Berjalan', $activeConstructionProjects)
+                ->description('Berjalan dan Terkendala')
                 ->color('info'),
 
             Stat::make('Project Terkendala', $blockedProjects)
