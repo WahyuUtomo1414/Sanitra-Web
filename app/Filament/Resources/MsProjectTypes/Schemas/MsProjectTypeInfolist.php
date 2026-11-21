@@ -22,7 +22,7 @@ class MsProjectTypeInfolist
                     TextEntry::make('name')
                         ->label('Nama'),
                     TextEntry::make('category')
-                        ->label('Kategori')
+                        ->label('Alur Kerja')
                         ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '-')
                         ->placeholder('-'),
                     IconEntry::make('active')

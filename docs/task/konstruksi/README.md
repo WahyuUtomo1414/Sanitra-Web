@@ -14,7 +14,7 @@ Paket ini menambah tipe project Konstruksi di atas kode Konsultan. Hampir semua 
 
 | No | File | Isi | Dikerjakan |
 | --- | --- | --- | --- |
-| 0 | [00-prasyarat.md](00-prasyarat.md) | Kategori tipe project, workflow Konstruksi (§1, §2) | Ya |
+| 0 | [00-prasyarat.md](00-prasyarat.md) | Alur kerja tipe project (kolom `category`), workflow Konstruksi (§1, §2) | Ya |
 | 1 | [01-model-migration.md](01-model-migration.md) | Kolom checklist (§1, §6) | Ya; tabel planning tidak |
 | 2 | [02-service-flow.md](02-service-flow.md) | Service centang, penyesuaian service Konsultan (§2) | Ya; §3 planning tidak |
 | 3 | [03-filament-resource.md](03-filament-resource.md) | Tahap checklist, kendala (§1, §2 bagian [A], §5, §6) | Ya; halaman Planning tidak |

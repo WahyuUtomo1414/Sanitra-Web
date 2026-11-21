@@ -30,7 +30,7 @@ Tidak dibuat izin terpisah untuk centang karena maknanya sama dengan "ubah statu
 
 ## 4. Dashboard [A]
 
-- [x] `TeknisStatsWidget`: stat **Project Konstruksi berjalan** (kategori konstruksi, `on_progress` + `blocked`).
+- [x] `TeknisStatsWidget`: stat **Project Konstruksi berjalan** (alur kerja konstruksi, `on_progress` + `blocked`).
 - [ ] (lingkup lanjutan, tidak dikerjakan) [C] Opsional: stat **Project terlambat** = project Konstruksi dengan deviasi Kurva S minggu berjalan < −5. Menghitung ini memanggil kalkulator per project; batasi ke project aktif dan pertimbangkan biaya query. Lewati bila tidak diminta.
 - [x] `ProjectStatusChart`: tidak berubah (status project sama).
 

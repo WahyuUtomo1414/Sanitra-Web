@@ -53,7 +53,7 @@ File: `Pages/ViewTransProjectHd.php`.
 - [ ] [C] (lingkup lanjutan, tidak dikerjakan) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
 - [ ] [B] (lingkup lanjutan, tidak dikerjakan) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
 - [ ] [B] (lingkup lanjutan, tidak dikerjakan) Relation manager Tahap untuk project tanpa tahap menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
-- [x] [A] Infolist: tampilkan kategori tipe project.
+- [x] [A] Infolist: Tipe Project tampil lewat `MsProjectType::display_name` (nama saja, atau `"{nama} ({alur kerja})"` bila berbeda), menggantikan entri Alur Kerja terpisah.
 
 ## 3. Halaman kustom Planning [B]
 
@@ -113,7 +113,7 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 
 ## 5. Master Tipe Project [A]
 
-- [x] Form, tabel, infolist `MsProjectType`: field kategori (lihat [00-prasyarat.md](00-prasyarat.md) §1). Dikerjakan di commit task 00.
+- [x] Form, tabel, infolist `MsProjectType`: field **Alur Kerja** (kolom `category`, terkunci setelah tipe dipakai; lihat [00-prasyarat.md](00-prasyarat.md) §1). Dikerjakan di commit task 00.
 
 ## 6. Kendala project pada Konstruksi [A]
 

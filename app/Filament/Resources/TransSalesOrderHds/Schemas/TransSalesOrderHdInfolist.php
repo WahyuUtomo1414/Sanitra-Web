@@ -23,7 +23,7 @@ class TransSalesOrderHdInfolist
                 TextEntry::make('quotation.code')->label('Quotation Sumber'),
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.legal_name')->label('Perusahaan Penerbit'),
-                TextEntry::make('projectType.name')->label('Tipe Proyek'),
+                TextEntry::make('projectType.display_name')->label('Tipe Proyek'),
                 TextEntry::make('project.code')->label('Nomor Project')
                     ->visible(fn (TransSalesOrderHd $record): bool => $record->project !== null && TransProjectHdResource::canView($record->project))
                     ->url(fn (TransSalesOrderHd $record): string => TransProjectHdResource::getUrl('view', ['record' => $record->project])),

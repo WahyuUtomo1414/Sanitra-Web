@@ -69,7 +69,9 @@ flowchart TD
 
 ### 3.1 Tipe project dan master workflow
 
-Kode perlu tahu sebuah project berperilaku Konsultan atau Konstruksi tanpa mencocokkan nama. Tambah kolom `category` di `ms_project_type` dengan enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`.
+Kode perlu tahu sebuah project berperilaku Konsultan atau Konstruksi tanpa mencocokkan nama. Tambah kolom `category` di `ms_project_type` dengan enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`. Di layar kolom ini berlabel **Alur Kerja**.
+
+Tipe dan alur kerja punya peran berbeda (keputusan 21 November 2026). Tipe menyimpan nama, perusahaan, dan master workflow, dan boleh bertambah. Alur kerja hanya memilih mesin: ubah status, centang, atau kontrak periode. Dua tipe boleh berbagi alur yang sama dengan daftar tahap berbeda, misalnya tipe Konstruksi untuk perusahaan lain. Alur kerja terkunci setelah tipe dipakai quotation atau project.
 
 Workflow Konstruksi awal diambil dari sketsa klien. **Bobot di bawah dipakai sebagai nilai awal** (keputusan 21 November 2026); Sanitra dapat mengubahnya lewat menu Master Workflow. Ke depan, daftar tahap ini akan berperan seperti BOQ (bill of quantities) per project, sehingga bobot bisa diturunkan dari porsi nilai pekerjaan. Itu belum termasuk paket ini. Total 100:
 
@@ -201,7 +203,7 @@ Aturan Konsultan K-01, K-05 s/d K-07, K-10 s/d K-22 di [konsultan.md](konsultan.
 
 | No | Di SRS | Usulan di aplikasi | Alasan |
 | --- | --- | --- | --- |
-| 1 | Tipe project dibedakan dari nama | Kolom `ms_project_type.category` + enum `ProjectCategory` | Nama tipe bisa diubah Owner; logika tidak boleh bergantung pada teks |
+| 1 | Tipe project dibedakan dari nama | Kolom `ms_project_type.category` + enum `ProjectCategory`, label **Alur Kerja**, terkunci setelah tipe dipakai. **Disetujui 21 November 2026**, dicatat di [srs.md §3](../srs.md) | Nama tipe bisa diubah Owner; logika tidak boleh bergantung pada teks. Tipe bisa bertambah per perusahaan atau varian pekerjaan, sedangkan alurnya tetap tiga |
 | 2 | `trans_project_dt.is_checked` boolean | Tidak dibuat. Centang = status tahap `completed`, belum = `draft`; ditambah `checked_at` (date) dan `checked_by` | Seluruh logika progress, Ready to Bill, kunci tahap saat invoice, void, override, dan penutupan otomatis sudah memakai status `completed`; tidak perlu jalur kedua |
 | 3 | `checked_at` (waktu centang) | `checked_at` bertipe `date` dan berarti tanggal pekerjaan selesai (bisa diubah); waktu centang sebenarnya ada di `updated_at` dan log monitoring | SRS meminta "Tanggal Selesai bawaan tanggal centang, dapat disesuaikan"; Kurva S butuh tanggal pekerjaan, bukan waktu input |
 | 4 | Status Terkendala project dengan catatan | Memakai kendala project `trans_project_issue` | Sudah diputuskan untuk semua tipe (srs.md §3 no. 1) |

@@ -72,6 +72,6 @@ class TransProjectHdForm
         $order = self::orders()->find($get('order_hd_id'));
         $set('order_client', $order?->client?->name);
         $set('order_company', $order?->company?->legal_name);
-        $set('order_type', $order?->projectType?->name);
+        $set('order_type', $order?->projectType?->display_name);
     }
 }

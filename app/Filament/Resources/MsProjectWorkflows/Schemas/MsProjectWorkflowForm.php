@@ -22,7 +22,8 @@ class MsProjectWorkflowForm
                 ->schema([
                     Select::make('type_id')
                         ->label('Tipe Project')
-                        ->options(fn () => MsProjectType::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
+                        ->options(fn () => MsProjectType::query()->where('active', true)->orderBy('name')->get()
+                            ->mapWithKeys(fn (MsProjectType $type): array => [$type->id => $type->display_name]))
                         ->searchable()
                         ->preload()
                         ->required(),

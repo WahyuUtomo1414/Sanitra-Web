@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MsProjectWorkflows\Tables;
 
+use App\Models\MsProjectType;
+use App\Models\MsProjectWorkflow;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -27,6 +29,7 @@ class MsProjectWorkflowsTable
             ->columns([
                 TextColumn::make('type.name')
                     ->label('Tipe Project')
+                    ->formatStateUsing(fn (?string $state, MsProjectWorkflow $record): ?string => $record->type?->display_name ?? $state)
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('sequence')
@@ -70,6 +73,7 @@ class MsProjectWorkflowsTable
                 SelectFilter::make('type_id')
                     ->label('Tipe Project')
                     ->relationship('type', 'name')
+                    ->getOptionLabelFromRecordUsing(fn (MsProjectType $record): string => $record->display_name)
                     ->searchable()
                     ->preload(),
                 TernaryFilter::make('active')

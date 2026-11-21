@@ -230,7 +230,7 @@ Jenis project yang menjadi dasar workflow tahap. Model: `MsProjectType`.
 | --- | --- | --- | --- |
 | `code` | varchar(50) | tidak | Kode tipe project. |
 | `name` | varchar(128) | tidak | Nama tipe project. Bebas diubah; logika tidak membaca nama. |
-| `category` | varchar(32) | ya | Kategori perilaku, enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`. Wajib di form untuk data baru. Migration `add_category_to_ms_project_type_table` mengisi `konsultan` untuk tipe bernama Konsultan. Kode bercabang lewat `MsProjectType::isConstruction()` / `TransProjectHd::isConstruction()`. |
+| `category` | varchar(32) | ya | Alur kerja (label form **Alur Kerja**), enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`. Wajib di form untuk data baru. Terkunci setelah tipe dipakai quotation atau project (`MsProjectType::isCategoryLocked()`, ditolak hook `updating`); nilai kosong boleh diisi sekali. Label tampilan: accessor `display_name`, berisi nama saja bila alur kerja kosong atau labelnya sama dengan nama (`Konsultan`), selain itu `"{nama} ({alur kerja})"` (misalnya `IPAL Pabrik (Konstruksi)`). Migration `add_category_to_ms_project_type_table` mengisi `konsultan` untuk tipe bernama Konsultan. Kode bercabang lewat `MsProjectType::isConstruction()` / `TransProjectHd::isConstruction()`. |
 | `company_id` | bigint unsigned | ya | FK ke `ms_company.id`. |
 
 ### 4.6 `ms_project_workflow`

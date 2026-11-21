@@ -21,7 +21,7 @@ class TransSalesQuotationHdInfolist
                     ->color(fn ($record): string => QuotationStatus::tryFrom($record->status?->code ?? '')?->color() ?? 'gray'),
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.name')->label('Perusahaan Penerbit'),
-                TextEntry::make('projectType.name')->label('Tipe Proyek'),
+                TextEntry::make('projectType.display_name')->label('Tipe Proyek'),
                 TextEntry::make('payment_type')->label('Skema Pembayaran'),
                 TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
             ]),

@@ -30,7 +30,8 @@ class TransSalesQuotationHdForm
                     ->options(fn () => MsProjectType::query()->where('active', true)
                         ->whereNotNull('company_id')
                         ->whereHas('company', fn (Builder $query): Builder => $query->where('active', true))
-                        ->orderBy('name')->pluck('name', 'id'))
+                        ->orderBy('name')->get()
+                        ->mapWithKeys(fn (MsProjectType $type): array => [$type->id => $type->display_name]))
                     ->searchable()->preload()->required()->live()
                     ->afterStateUpdated(function (Set $set, ?string $state): void {
                         $set('company_id', $state ? MsProjectType::query()->find($state)?->company_id : null);

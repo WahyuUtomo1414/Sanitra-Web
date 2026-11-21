@@ -8,7 +8,7 @@ registerMasterResourceTests({
   codeIsAutomatic: true,
   fillCreate: async (page, name) => {
     await page.getByRole('textbox', { name: 'Nama Tipe Project' }).fill(name);
-    // Kategori wajib sejak paket Konstruksi (task konstruksi 00).
-    await selectOption(page, 'Kategori', 'Konsultan');
+    // Alur Kerja (kolom category) wajib sejak paket Konstruksi (task konstruksi 00).
+    await selectOption(page, 'Alur Kerja', 'Konsultan');
   },
 });

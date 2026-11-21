@@ -33,7 +33,7 @@ class MsProjectTypesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('category')
-                    ->label('Kategori')
+                    ->label('Alur Kerja')
                     ->badge()
                     ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '-')
                     ->placeholder('-')

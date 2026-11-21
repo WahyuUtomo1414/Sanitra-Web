@@ -67,7 +67,11 @@ class ProjectSeeder extends SanitraSeeder
             $type = $this->coded(MsProjectType::class, AutoCodePrefix::MsProjectType,
                 ['name' => $name, 'company_id' => $company->id],
                 ['active' => true]);
-            $type->update(['category' => self::CATEGORIES[$name]]);
+            // Alur kerja hanya diisi bila masih kosong: nilai yang sudah ada bisa
+            // terkunci (tipe sudah dipakai) atau sudah dipilih Admin.
+            if ($type->category === null) {
+                $type->update(['category' => self::CATEGORIES[$name]]);
+            }
 
             foreach ($steps as $index => [$stepName, $weight, $workDetail]) {
                 $workflow = MsProjectWorkflow::withTrashed()

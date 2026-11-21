@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MsProjectTypes\Schemas;
 
 use App\Enums\ProjectCategory;
 use App\Models\MsCompany;
+use App\Models\MsProjectType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -31,9 +32,12 @@ class MsProjectTypeForm
                         ->maxLength(128),
 
                     Select::make('category')
-                        ->label('Kategori')
+                        ->label('Alur Kerja')
                         ->options(ProjectCategory::options())
-                        ->helperText('Menentukan alur project: Konsultan memakai status tahap, Konstruksi memakai centang tahap.')
+                        ->helperText(fn (?MsProjectType $record): string => $record?->isCategoryLocked()
+                            ? 'Terkunci karena tipe sudah dipakai quotation atau project.'
+                            : 'Menentukan cara tahap dijalankan: Konsultan = ubah status, Konstruksi = centang. Tidak dapat diubah setelah tipe dipakai.')
+                        ->disabled(fn (?MsProjectType $record): bool => (bool) $record?->isCategoryLocked())
                         ->required(),
                 ]),
 
