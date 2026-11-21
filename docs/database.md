@@ -318,7 +318,7 @@ Status proses per tipe entitas. Model: `MsStatus`.
 | `name` | varchar(128) | tidak | Label status. |
 | `description` | text | ya | Keterangan. |
 
-Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **31 status** untuk **10 tipe** entitas setelah paket Planning Konstruksi menambah tipe `planning` (`draft`, `final`); sebelumnya 29 status untuk 9 tipe (dihitung ulang 21 November 2026 dari enum; angka 30 sebelumnya keliru). Status `planning` diisi `StatusSeeder` walau flag planning mati. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
+Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **31 status** untuk **10 tipe** entitas setelah paket Planning Konstruksi menambah tipe `planning` (`draft`, `final`); sebelumnya 29 status untuk 9 tipe (dihitung ulang 21 November 2026 dari enum; angka 30 sebelumnya keliru). Status `planning` diisi `StatusSeeder`. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
 
 Daftar lengkap:
 
@@ -538,7 +538,7 @@ Lampiran memakai `ms_document` dengan alias `project_issue`.
 
 ### 4.20b `trans_project_planning_hd`
 
-Planning (baseline) project Konstruksi, paket B. Model: `TransProjectPlanningHd`. Dipakai hanya bila flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` aktif. Migration `2026_11_21_232024_create_trans_project_planning_hd_table`, kolom audit transaksi dengan `status_id`.
+Planning (baseline) project Konstruksi, paket B. Model: `TransProjectPlanningHd`. Setiap project Konstruksi baru punya satu planning. Migration `2026_11_21_232024_create_trans_project_planning_hd_table`, kolom audit transaksi dengan `status_id`.
 
 | Kolom | Tipe | Null | Keterangan |
 | --- | --- | --- | --- |

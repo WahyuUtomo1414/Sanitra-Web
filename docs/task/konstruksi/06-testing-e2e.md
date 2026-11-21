@@ -10,7 +10,8 @@
 
 - [x] `project-helpers.ts`: parameter tipe project (dan skema termin) pada helper pembuat quotation/SO (`approvedOrder(page, { projectType: 'Konstruksi' })`), tanpa mengubah perilaku bawaan Konsultan.
 - [x] Helper baru: `checkStage(page, stageName, date?)`, `uncheckStage(page, stageName, reason)`.
-- [ ] [B][C] (di balik flag; `start-server.sh` tidak diubah) Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
+- [x] [B][C] ~~Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.~~
+  Tidak diperlukan lagi: flag dihapus 21 November 2026, `start-server.sh` tidak perlu diubah. Spec A kini memakai `createConstructionProject()` (planning dari workflow dilengkapi tanggal lalu difinalisasi) karena setiap project Konstruksi lewat planning.
 
 ## 2. Spec alur dasar — `tests/e2e/flows/konstruksi-project.spec.ts` [A]
 
@@ -28,7 +29,7 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 ## 3. Spec planning — `tests/e2e/flows/konstruksi-planning.spec.ts` [B]
 
-> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+> Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 - [x] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
 - [x] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
@@ -41,7 +42,7 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 ## 4. Spec Kurva S — `tests/e2e/flows/konstruksi-s-curve.spec.ts` [C]
 
-> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+> Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
 
@@ -52,7 +53,7 @@ Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari tes
 - [x] Unduh PDF → event download terjadi, nama file `Kurva-S-PRO-...pdf`, ukuran > 0.
 - [x] Project tanpa planning final: tombol Kurva S tidak ada, URL langsung 403.
 
-Catatan 06b (21 November 2026): spec `konstruksi-planning.spec.ts` dan `konstruksi-s-curve.spec.ts` beserta helper `planning-helpers.ts` (`chooseFullDate` memilih bulan dan tahun lewat select bulan dan input tahun kalender Filament) ditulis, **belum dijalankan**, selector belum diverifikasi di browser. Kedua spec dilewati (`test.skip`) bila `process.env.SANITRA_FEATURE_CONSTRUCTION_PLANNING !== 'true'` di proses Playwright. Spec paket A `konstruksi-project.spec.ts` belum disesuaikan untuk flag menyala (item §1 di atas): bila server E2E dijalankan dengan flag, spec A akan gagal karena project Konstruksi lewat planning dulu.
+Catatan 06b (21 November 2026): spec `konstruksi-planning.spec.ts` dan `konstruksi-s-curve.spec.ts` beserta helper `planning-helpers.ts` (`chooseFullDate` memilih bulan dan tahun lewat select bulan dan input tahun kalender Filament) ditulis, **belum dijalankan**, selector belum diverifikasi di browser. Setelah flag dihapus, kedua spec tidak lagi memakai `test.skip` berdasarkan env, dan spec paket A sudah disesuaikan (lihat §1).
 
 ## 5. Menjalankan test — MENUNGGU PERINTAH
 

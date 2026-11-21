@@ -8,8 +8,8 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | --- | --- |
 | Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) sudah ditulis, **belum pernah dijalankan**. |
 | BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Spesifikasinya di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus 2 test di project Teknis. |
-| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan, spec E2E belum dijalankan. Paket B (Planning) dan C (Kurva S) dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
-| Support Service | Ditunda. Belum ada paket task. |
+| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan, spec E2E belum dijalankan. Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
+| Support Service | Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar, 21 November 2026). Belum ada paket task; dikerjakan setelah Konstruksi. |
 
 | Folder | Isi |
 | --- | --- |

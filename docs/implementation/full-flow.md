@@ -67,7 +67,7 @@ Status E2E lengkap ada di [../testing/playwright-strategy.md](../testing/playwri
 ## 5. Belum dikerjakan
 
 - [ ] Tipe project Konstruksi (checklist tahap, Planning, Kurva S). Lihat [../work/2026-11-09.md](../work/2026-11-09.md).
-- [ ] Support Service (kontrak, periode, laporan harian). Ditunda.
+- [ ] Support Service (kontrak, periode, laporan harian). Termasuk kontrak (Penawaran Tambahan ditandatangani, DP dibayar); belum dikerjakan.
 - [ ] Email ke klien (quotation, invoice, kwitansi). Lihat [../agent-briefing.md](../agent-briefing.md) §4 template A.
 - [ ] Scheduler pengingat invoice jatuh tempo.
 - [ ] Import master data.

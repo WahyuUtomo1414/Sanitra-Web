@@ -14,7 +14,7 @@
 | `UncheckConstructionStageService` | Baru | A | Aksi **Batal Centang** |
 | `UpdateProjectStageStatusService` | Ubah | A | Menolak project Konstruksi |
 | `OverrideLockedStageService` | Ubah | A | Override untuk Konstruksi: hanya `draft` ↔ `completed` |
-| `CreateProjectFromSalesOrderService` | Ubah | B | Cabang Konstruksi + flag → planning draft |
+| `CreateProjectFromSalesOrderService` | Ubah | B | Cabang Konstruksi → planning draft |
 | `CreateProjectPlanningService` | Baru | B | Dari service di atas |
 | `SaveProjectPlanningService` | Baru | B | Halaman Planning, tombol **Simpan Draft** |
 | `FinalizeProjectPlanningService` | Baru | B | Halaman Planning, tombol **Finalisasi** |
@@ -51,9 +51,9 @@ Kurva S ada di [04-kurva-s.md](04-kurva-s.md).
 
 ## 3. Planning [B]
 
-Semua bagian ini hanya aktif bila `Features::constructionPlanning()` benar.
+Semua bagian ini berlaku untuk setiap project Konstruksi (flag `Features::constructionPlanning()` sempat dibuat lalu dihapus 21 November 2026).
 
-> **Paket B:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+> **Paket B:** termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 ### 3.1 `CreateProjectFromSalesOrderService` (ubah)
 
@@ -94,16 +94,16 @@ Pola mengikuti `ManageProjectStagesService::execute()` (simpan seluruh isi repea
 ### 3.5 Guard tambahan
 
 - [x] `ManageProjectStagesService::execute()`, `reorderStages()`, `updateStage()`: bila `$project->hasFinalPlanning()` → `DomainException('Struktur tahap mengikuti planning final dan tidak dapat diubah.')` (KS-13). Catatan tahap tetap bisa diisi lewat centang/batal centang.
-  Dijaga di `ensureStagesEditable()` dan hanya bila flag aktif dan project Konstruksi (tabel planning mungkin belum ada saat flag mati). Planning masih Draft juga ditolak: `'Tahap pelaksanaan dibuat dari planning. Susun tahap di halaman Planning.'` (KS-15).
+  Dijaga di `ensureStagesEditable()` untuk project Konstruksi yang punya planning. Planning masih Draft juga ditolak: `'Tahap pelaksanaan dibuat dari planning. Susun tahap di halaman Planning.'` (KS-15).
 - [x] Edit project (halaman `EditTransProjectHd`, lewat service atau validasi di `handleRecordUpdate`): bila project punya planning (draft atau final) dan tanggal baru membuat tahap planning yang sudah bertanggal keluar periode → tolak dengan pesan yang menyebut tahap pertama yang bentrok.
 
 ## 4. Urutan pengujian manual yang diharapkan (untuk task 06)
 
-1. Flag `false`: project Konstruksi → 11 tahap tersalin → centang tahap 1 dan 2 → progress 10.
+1. (Hanya project Konstruksi lama tanpa planning; sejak flag dihapus, project baru selalu lewat langkah 5) 11 tahap tersalin → centang tahap 1 dan 2 → progress 10.
 2. Batal centang tahap 2 tanpa alasan → ditolak; dengan alasan → progress 5.
 3. Invoice termin → tahap dicentang terkunci → centang/batal centang ditolak → super admin override.
 4. Catat kendala → centang ditolak → kendala selesai → centang lagi bisa.
-5. Flag `true`: project baru tanpa tahap, planning Draft 11 baris → finalisasi gagal (tanggal kosong) → isi tanggal → finalisasi → 11 tahap pelaksanaan terbentuk → Sunting Struktur ditolak.
+5. Project Konstruksi baru tanpa tahap, planning Draft 11 baris → finalisasi gagal (tanggal kosong) → isi tanggal → finalisasi → 11 tahap pelaksanaan terbentuk → Sunting Struktur ditolak.
 
 ## Verifikasi
 

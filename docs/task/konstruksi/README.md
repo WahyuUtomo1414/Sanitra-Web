@@ -2,25 +2,25 @@
 
 **Acuan bisnis:** [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md) · **Pola yang ditiru:** paket [konsultan/](../konsultan/README.md)
 
-**Status:** Paket A dikerjakan di branch `feat/kontruksi`. Paket B dan C dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+**Status:** Paket A dikerjakan di branch `feat/kontruksi`. Paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 Paket ini menambah tipe project Konstruksi di atas kode Konsultan. Hampir semua mesin Konsultan dipakai ulang (progress, Ready to Bill, invoice, kunci tahap, kendala project, penutupan otomatis); yang baru adalah checklist tahap.
 
 ## Ruang lingkup
 
-**Yang dikerjakan: paket A (alur dasar)**, yaitu semua bagian bertanda **[A]** di file 00–06.
+**Yang dikerjakan: paket A (alur dasar), B (Planning), dan C (Kurva S)**, yaitu semua bagian bertanda **[A]**, **[B]**, dan **[C]** di file 00–06.
 
-**Paket B (Planning) dan C (Kurva S) dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.** Semula keduanya diputuskan tidak jadi di kontrak ini (21 November 2026); keputusan yang diperbarui hari yang sama: tetap dikerjakan, tetapi semua perilakunya dibungkus `App\Support\Features::constructionPlanning()` sehingga dengan flag mati aplikasi sama dengan paket A.
+**Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.** Keputusan sebelumnya ("tidak jadi", lalu "di balik flag") sudah tidak berlaku; flag `App\Support\Features` dihapus. Lihat [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) §1.
 
 | No | File | Isi | Dikerjakan |
 | --- | --- | --- | --- |
 | 0 | [00-prasyarat.md](00-prasyarat.md) | Alur kerja tipe project (kolom `category`), workflow Konstruksi (§1, §2) | Ya |
-| 1 | [01-model-migration.md](01-model-migration.md) | Kolom checklist (§1, §6) | Ya; tabel planning (§2–§6 [B]) di balik flag |
-| 2 | [02-service-flow.md](02-service-flow.md) | Service centang, penyesuaian service Konsultan (§2) | Ya; §3 planning di balik flag |
-| 3 | [03-filament-resource.md](03-filament-resource.md) | Tahap checklist, kendala (§1, §2 bagian [A], §5, §6) | Ya; halaman Planning ([B][C]) di balik flag |
-| 4 | [04-kurva-s.md](04-kurva-s.md) | Kurva S | Ya, di balik flag |
-| 5 | [05-permission-notifikasi.md](05-permission-notifikasi.md) | Izin, notifikasi, dashboard | Ya; [B][C] di balik flag, stat project terlambat dilewati |
-| 6 | [06-testing-e2e.md](06-testing-e2e.md) | Spec E2E §1–2; menjalankannya menunggu perintah | Ya; §3–4 di balik flag (belum dijalankan) |
+| 1 | [01-model-migration.md](01-model-migration.md) | Kolom checklist (§1, §6) | Ya, termasuk tabel planning (§2–§6 [B]) |
+| 2 | [02-service-flow.md](02-service-flow.md) | Service centang, penyesuaian service Konsultan (§2) | Ya, termasuk §3 planning |
+| 3 | [03-filament-resource.md](03-filament-resource.md) | Tahap checklist, kendala (§1, §2 bagian [A], §5, §6) | Ya, termasuk halaman Planning ([B][C]) |
+| 4 | [04-kurva-s.md](04-kurva-s.md) | Kurva S | Ya |
+| 5 | [05-permission-notifikasi.md](05-permission-notifikasi.md) | Izin, notifikasi, dashboard | Ya; stat project terlambat dilewati |
+| 6 | [06-testing-e2e.md](06-testing-e2e.md) | Spec E2E §1–2; menjalankannya menunggu perintah | Ya, termasuk §3–4 (belum dijalankan) |
 
 Jangan dikerjakan paralel dengan paket lain (file bersama: `StatusSeeder`, `StatusType`, `RoleSeeder`, `config/filament-shield.php`, `ProjectSeeder`).
 
@@ -38,7 +38,7 @@ Keputusan dan pertanyaan terbuka ada di [bisnis-type/konstruksi.md](../../bisnis
 
 ## Di luar paket ini
 
-- Revisi baseline planning (versi 2 dst., KS-14). Planning dan Kurva S versi 1 kini dikerjakan di balik flag.
+- Revisi baseline planning (versi 2 dst., KS-14).
 - Distribusi rencana manual per minggu, progress parsial per tahap.
 - Checklist per poin detail pekerjaan.
 - Bobot tahap yang dihitung dari BOQ.

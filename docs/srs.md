@@ -12,7 +12,7 @@ Semua file berada di luar repository, di folder `Sanitra/Berkas/Dokumen Utama/` 
 | --- | --- | --- |
 | SRS Aplikasi Web Internal Sanitra v2.0 | 10 November 2026 | Kebutuhan sistem, alur per tipe project, status, hak akses, ERD |
 | Penawaran awal | SQ/2026/09/0001 | Master data, quotation, sales order, project Konsultan, alur dasar Konstruksi, invoice, pembayaran, dashboard, notifikasi |
-| Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST |
+| Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST. **Ditandatangani dan DP sudah dibayar** (dikonfirmasi pemilik project 21 November 2026): semua isinya termasuk ruang lingkup |
 | MoU | MoU/2026/11/0001 | Kerahasiaan, akses server, hak source code, UAT, garansi |
 
 Catatan nama file: PDF SRS bernama `..._v2.1_...` tetapi isinya versi 2.0. PDF di `Berkas/UML/` adalah draft sebelum SRS v2.0 dan sebagian isinya sudah usang (misalnya alur "Menunggu DP").

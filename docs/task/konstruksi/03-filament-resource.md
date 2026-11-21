@@ -29,8 +29,8 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 
 - [x] **Ubah Status** disembunyikan untuk Konstruksi (service juga menolak).
 - [x] **Sunting Struktur Tahap**, **Ubah Tahap**, dan **Atur Urutan Tahap** untuk Konstruksi
-  Dikerjakan di 03b: `canManageStructure` bernilai false bila flag aktif dan project Konstruksi punya planning (Draft atau Final); service juga menolak (02b). hanya tampil bila project **tidak** punya planning final (KS-08, KS-13).
-  Syarat planning final milik paket B (dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui). Pada paket A ketiga aksi berlaku sama dengan Konsultan (selama belum ada termin ditagih).
+  Dikerjakan di 03b: `canManageStructure` bernilai false bila project Konstruksi punya planning (Draft atau Final); service juga menolak (02b). hanya tampil bila project **tidak** punya planning final (KS-08, KS-13).
+  Syarat planning final milik paket B (termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag). Pada paket A ketiga aksi berlaku sama dengan Konsultan (selama belum ada termin ditagih).
 - [x] Semua aksi memakai `NotifiesServiceErrors` dan menahan modal bila service menolak.
 
 ### 1.3 Sketsa
@@ -50,23 +50,23 @@ Tahap Pelaksanaan                      Progress 45% · 5 dari 11 tahap selesai
 
 File: `Pages/ViewTransProjectHd.php`.
 
-- [x] [B] (di balik flag) Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
-- [x] [C] (di balik flag) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
-- [x] [B] (di balik flag) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
-- [x] [B] (di balik flag) Relation manager Tahap untuk project tanpa tahap
+- [x] [B] Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan punya planning; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
+- [x] [C] Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila `hasFinalPlanning()`; mengarah ke halaman Kurva S.
+- [x] [B] Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
+- [x] [B] Relation manager Tahap untuk project tanpa tahap
   Empty state hanya untuk project berplanning; tombol **Buka Planning**. menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
 - [x] [A] Infolist: Tipe Project tampil lewat `MsProjectType::display_name` (nama saja, atau `"{nama} ({alur kerja})"` bila berbeda), menggantikan entri Alur Kerja terpisah.
 
 ## 3. Halaman kustom Planning [B]
 
-> **Paket B:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+> **Paket B:** termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 Halaman resource kustom, bukan relation manager, karena butuh repeater lebar dengan tanggal, ringkasan validasi, pratinjau jadwal, dan tombol Finalisasi dalam satu layar.
 
 - [x] `Pages/ManageProjectPlanning.php` extends `Filament\Resources\Pages\Page` dengan `InteractsWithRecord`; daftarkan di `getPages()`: `'planning' => ManageProjectPlanning::route('/{record}/planning')`.
 - [x] Judul: `Planning — {code} {project_name}`. Breadcrumb: Project → {code} → Planning.
-- [x] `canAccess`/`mount`: tolak (403) bila bukan Konstruksi, flag mati, atau tanpa izin `View:TransProjectHd`.
-  Project Konstruksi tanpa planning (dibuat sebelum flag dinyalakan) → 404.
+- [x] `canAccess`/`mount`: tolak (403) bila bukan Konstruksi atau tanpa izin `View:TransProjectHd`.
+  Project Konstruksi tanpa planning (dibuat sebelum paket B) → 404.
 
 Catatan pengerjaan 03b: susunan §3.1 dibangun dengan `content()` schema Filament (Section + TextEntry, `Callout` untuk daftar masalah, `EmbeddedSchema` form), tanpa view Blade sendiri, karena kelas Tailwind di luar CSS bawaan Filament tidak terkompilasi (tema tanpa Vite). **Pratinjau jadwal (§3.1 no. 4) dilewati**: opsional dan butuh CSS grid kustom.
 
@@ -111,10 +111,10 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 
 ## 4. Form Create Project [B]
 
-> Paket B: dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+> Paket B: termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
-- [x] Saat Sales Order Konstruksi dipilih dan flag aktif, tampilkan teks bantuan: `'Tahap pelaksanaan dibuat setelah planning difinalisasi.'`.
-- [x] Setelah create untuk Konstruksi + flag, redirect ke halaman Planning (bukan View), karena itu langkah berikutnya.
+- [x] Saat Sales Order Konstruksi dipilih, tampilkan teks bantuan: `'Tahap pelaksanaan dibuat setelah planning difinalisasi.'`.
+- [x] Setelah create untuk Konstruksi, redirect ke halaman Planning (bukan View), karena itu langkah berikutnya.
 
 ## 5. Master Tipe Project [A]
 
@@ -138,4 +138,4 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 
 ## Selesai bila
 
-PPIC dan Teknis dapat menjalankan project Konstruksi lewat checklist; dengan flag aktif, PPIC dapat menyusun, menyimpan, dan memfinalisasi planning dari satu halaman.
+PPIC dan Teknis dapat menjalankan project Konstruksi lewat checklist; PPIC dapat menyusun, menyimpan, dan memfinalisasi planning dari satu halaman.

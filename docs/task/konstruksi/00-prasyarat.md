@@ -1,6 +1,6 @@
 # Task 00 — Prasyarat
 
-**Tujuan:** aplikasi mengenali tipe project Konstruksi lewat alur kerja (kolom `category`), punya master workflow Konstruksi, dan punya saklar untuk paket addendum.
+**Tujuan:** aplikasi mengenali tipe project Konstruksi lewat alur kerja (kolom `category`), punya master workflow Konstruksi, (semula juga saklar paket addendum; saklar itu dihapus, lihat §3).
 
 > Agent hanya membuat file migration dan seeder. Jangan jalankan `php artisan migrate` atau `db:seed`.
 
@@ -33,18 +33,18 @@ Beberapa tipe boleh berbagi satu alur dengan workflow berbeda. Full/Half Service
 - [x] `'Kontraktor'` tetap di `OBSOLETE_TYPES` (nama lama); jangan dihidupkan lagi.
 - [x] Total bobot 11 tahap = 100 (verifikasi dengan membaca ulang array).
 
-## 3. Feature flag addendum [B][C]
+## 3. Feature flag addendum [B][C] — dihapus
 
-> Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
+**Dihapus 21 November 2026** (commit `konstruksi: planning dan kurva s aktif tanpa flag`): Penawaran Tambahan sudah ditandatangani dan DP dibayar, jadi Planning dan Kurva S selalu aktif untuk project Konstruksi. `config/sanitra.php`, `.env.example`, dan `App\Support\Features` kembali seperti sebelum flag dibuat. Item di bawah dicentang karena sempat dikerjakan (commit `konstruksi 00b`), lalu dicoret.
 
-- [x] `config/sanitra.php`: tambah
+- [x] ~~`config/sanitra.php`: tambah~~ (dihapus)
   ```php
   'features' => [
       'construction_planning' => (bool) env('SANITRA_FEATURE_CONSTRUCTION_PLANNING', false),
   ],
   ```
-- [x] `.env.example`: tambah `SANITRA_FEATURE_CONSTRUCTION_PLANNING=false`. Jangan menyentuh `.env`.
-- [x] Satu helper agar tidak tersebar: `App\Support\Features::constructionPlanning(): bool`. Semua kode paket B dan C memanggil helper ini.
+- [x] ~~`.env.example`: tambah `SANITRA_FEATURE_CONSTRUCTION_PLANNING=false`. Jangan menyentuh `.env`.~~
+- [x] ~~Satu helper agar tidak tersebar: `App\Support\Features::constructionPlanning(): bool`. Semua kode paket B dan C memanggil helper ini.~~
 
 ## Verifikasi
 
@@ -55,4 +55,4 @@ Perintah database dijalankan pemilik project (urutan di [task/README.md](../READ
 
 ## Selesai bila
 
-Tipe Konstruksi tersedia dengan 11 tahap, alur kerja terbaca dari model dan terkunci setelah tipe dipakai, dan flag addendum bernilai `false` secara bawaan.
+Tipe Konstruksi tersedia dengan 11 tahap, alur kerja terbaca dari model dan terkunci setelah tipe dipakai, dan project Konstruksi baru selalu lewat planning (tanpa flag).

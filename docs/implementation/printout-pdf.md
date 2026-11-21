@@ -14,7 +14,7 @@ Ketiga dokumen dirender dengan `barryvdh/laravel-dompdf`, kertas A4 potret, dan 
 | Invoice | `TransSalesInvoiceHd` | `pdf/invoice.blade.php` | `Invoice\InvoicePdfDataService` | Download PDF (View invoice) | Selalu | `invoice-INV-26-10-0001.pdf` |
 | Kwitansi | `TransSalesPayment` | `pdf/receipt.blade.php` | `Payment\ReceiptPdfDataService` | Download Kwitansi (View pembayaran) | Pembayaran berstatus `confirmed` | `kwitansi-PAY-26-10-0001.pdf` |
 | BAST | `TransBast` | `pdf/bast.blade.php` | `Bast\BastPdfDataService` | Download PDF (View BAST) | Semua status | `BAST-26-11-0001.pdf` |
-| Kurva S (paket C, di balik flag planning) | `TransProjectHd` dengan planning final | `pdf/s-curve.blade.php` (A4 **landscape**) | `Project\ProjectSCurvePdfDataService` | Unduh PDF (halaman Kurva S) | Flag aktif, project Konstruksi, planning final | `Kurva-S-PRO-26-11-0001.pdf` |
+| Kurva S (paket C) | `TransProjectHd` dengan planning final | `pdf/s-curve.blade.php` (A4 **landscape**) | `Project\ProjectSCurvePdfDataService` | Unduh PDF (halaman Kurva S) | Project Konstruksi dengan planning final | `Kurva-S-PRO-26-11-0001.pdf` |
 
 Invoice adalah tagihan dan terbit sebelum klien membayar. Kwitansi adalah bukti penerimaan uang dan hanya ada setelah pembayaran dikonfirmasi. `ReceiptPdfDataService` menolak pembayaran yang belum dikonfirmasi dengan `DomainException`.
 

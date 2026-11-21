@@ -1,6 +1,6 @@
 # Task 04 — Kurva S
 
-> **Paket C:** dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui. Semula (keputusan 21 November 2026) Planning dan Kurva S akan dibuat lewat quotation / SO baru sebagai project terpisah. Sudah disetujui: rentang minggu diperpanjang untuk project terlambat, dan periode kendala project ditandai di grafik dan tabel.
+> **Paket C:** termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Semula (keputusan 21 November 2026) Planning dan Kurva S akan dibuat lewat quotation / SO baru sebagai project terpisah. Sudah disetujui: rentang minggu diperpanjang untuk project terlambat, dan periode kendala project ditandai di grafik dan tabel.
 
 **Tujuan:** halaman kustom Kurva S (grafik + tabel per minggu) dan export PDF, sesuai SRS 3.7.4. Bergantung pada planning final (paket B).
 
@@ -42,7 +42,7 @@ Dua lapis, supaya rumus mudah dibaca dan diperiksa:
 ## 2. Halaman kustom `Pages/ProjectSCurve.php`
 
 - [x] Extends `Filament\Resources\Pages\Page` + `InteractsWithRecord`; rute `'kurva-s' => ProjectSCurve::route('/{record}/kurva-s')`.
-- [x] Akses: izin `View:TransProjectHd`, Konstruksi, flag aktif, planning final; selain itu 403.
+- [x] Akses: izin `View:TransProjectHd`, Konstruksi, planning final; selain itu 403.
 - [x] Judul `Kurva S — {code}`, subjudul `{project_name} · {client}`.
 
 ### 2.1 Susunan
