@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\RoleName;
 use App\Enums\Status\QuotationStatus;
 use App\Models\TransSalesQuotationHd;
 use Filament\Widgets\ChartWidget;
@@ -11,7 +12,7 @@ class MarketingConversionChartWidget extends ChartWidget
 {
     protected ?string $heading = 'Konversi Quotation — 6 Bulan Terakhir';
 
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
 
     protected ?string $pollingInterval = null;
 
@@ -19,7 +20,7 @@ class MarketingConversionChartWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Marketing', 'super_admin']) ?? false;
+        return auth()->user()?->hasRole(RoleName::Marketing->value) ?? false;
     }
 
     protected function getData(): array

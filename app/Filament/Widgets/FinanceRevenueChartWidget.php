@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\RoleName;
 use App\Enums\Status\PaymentStatus;
 use App\Models\TransSalesPayment;
 use Filament\Widgets\ChartWidget;
@@ -19,7 +20,7 @@ class FinanceRevenueChartWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Finance', 'super_admin']) ?? false;
+        return auth()->user()?->hasRole(RoleName::Finance->value) ?? false;
     }
 
     protected function getData(): array

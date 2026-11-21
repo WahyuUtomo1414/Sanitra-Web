@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\RoleName;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\QuotationStatus;
 use App\Models\TransSalesOrderHd;
@@ -19,7 +20,7 @@ class MarketingStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Marketing', 'super_admin']) ?? false;
+        return auth()->user()?->hasRole(RoleName::Marketing->value) ?? false;
     }
 
     protected function getStats(): array

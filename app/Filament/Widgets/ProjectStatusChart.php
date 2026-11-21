@@ -2,15 +2,23 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\RoleName;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectHd;
 use Filament\Widgets\ChartWidget;
 
 class ProjectStatusChart extends ChartWidget
 {
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 3;
+
+    protected ?string $pollingInterval = null;
 
     protected ?string $heading = 'Status Project';
+
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasAnyRole([RoleName::SuperAdmin->value, RoleName::Ppic->value]) ?? false;
+    }
 
     protected function getData(): array
     {
