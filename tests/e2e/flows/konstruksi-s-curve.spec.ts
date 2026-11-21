@@ -1,0 +1,109 @@
+import { stat } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import { approvedOrder, rolePage, rowWith } from './project-helpers';
+import { addDays, chooseFullDate, createPlanningProject, finalizePlanning, planningFlagOn, planningItem, savePlanning } from './planning-helpers';
+import { visibleDialog } from './quotation-helpers';
+
+// Task konstruksi 06 §4 (paket C). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN.
+// Prasyarat sama dengan konstruksi-planning.spec.ts (flag menyala di server E2E).
+// Tanggal seluruhnya di masa lalu agar hasil tidak bergantung hari test: periode 4 minggu yang berakhir
+// lebih dari 4 minggu lalu. Contoh bisnis-type/konstruksi.md §4: tahap A bobot 40 (hari 1–14) dan
+// B bobot 60 (hari 8–28); A dicentang di minggu ke-2.
+
+const TERMS: [string, string, string][] = [['Termin Awal', '40', '10'], ['Pelunasan', '60', '100']];
+const REMOVED = ['Galian Tanah', 'Bekisting & Pembesian', 'Coring', 'Instalasi MEP', 'Finishing',
+  'Test & Commissioning', 'BAST I', 'Masa Pemeliharaan', 'BAST II'];
+
+function weekRow(page: Page, label: string) {
+  return page.locator('.sanitra-scurve-table tbody tr').filter({ has: page.locator('td', { hasText: new RegExp(`^${label}( ▶)?$`) }) }).first();
+}
+
+test.describe('Kurva S project Konstruksi', () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== 'chromium-teknis');
+    test.skip(!planningFlagOn, 'Flag SANITRA_FEATURE_CONSTRUCTION_PLANNING tidak menyala di server E2E.');
+  });
+  test.describe.configure({ timeout: 240_000 });
+
+  test('rencana vs realisasi per minggu dan unduh PDF', async ({ page, browser }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+
+    try {
+      const start = addDays(new Date(), -63);
+      const end = addDays(start, 27);
+
+      const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
+      const project = await createPlanningProject(ppic, order.url, start, end);
+
+      // Sisakan dua tahap: Mobilisasi (A) dan Persiapan (B).
+      for (const stage of REMOVED) {
+        await planningItem(ppic, stage).getByRole('button', { name: /Hapus|Delete/ }).first().click();
+      }
+      await expect(ppic.locator('.fi-fo-repeater-item')).toHaveCount(2);
+      const stageA = planningItem(ppic, 'Mobilisasi');
+      const stageB = planningItem(ppic, 'Persiapan');
+      await stageA.getByRole('spinbutton', { name: 'Bobot' }).fill('40');
+      await stageB.getByRole('spinbutton', { name: 'Bobot' }).fill('60');
+      await chooseFullDate(stageA, 'Mulai', start);
+      await chooseFullDate(stageA, 'Selesai', addDays(start, 13));
+      await chooseFullDate(stageB, 'Mulai', addDays(start, 7));
+      await chooseFullDate(stageB, 'Selesai', end);
+      await savePlanning(ppic);
+      await finalizePlanning(ppic);
+
+      // Teknis mencentang tahap A dengan tanggal di minggu ke-2 (hari ke-12).
+      await page.goto(project);
+      await page.getByRole('tab', { name: 'Tahap', exact: true }).click();
+      await rowWith(page, 'Mobilisasi').getByRole('button', { name: 'Centang Selesai' }).click();
+      const dialog = visibleDialog(page);
+      await chooseFullDate(dialog, 'Tanggal Selesai', addDays(start, 11));
+      await dialog.locator('button[type="submit"]').click();
+      await expect(dialog).toBeHidden();
+
+      await page.getByRole('link', { name: 'Kurva S' }).click();
+      await expect(page).toHaveURL(/\/kurva-s$/);
+      await expect(page.locator('canvas').first()).toBeVisible();
+
+      // Project masih berjalan sehingga rentang diperpanjang sampai minggu ini; yang di-assert hanya M1–M4.
+      const planned = ['20,00%', '60,00%', '80,00%', '100,00%'];
+      const actual = ['0,00%', '40,00%', '40,00%', '40,00%'];
+      for (let week = 1; week <= 4; week++) {
+        const row = weekRow(page, `M${week}`);
+        await expect(row.locator('td').nth(3)).toHaveText(planned[week - 1]);
+        await expect(row.locator('td').nth(5)).toHaveText(actual[week - 1]);
+      }
+      await expect(weekRow(page, 'M2').locator('td').nth(6)).toHaveText('−20,00%');
+
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Unduh PDF' }).click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toMatch(/^Kurva-S-PRO-.+\.pdf$/);
+      const path = await download.path();
+      expect((await stat(path)).size).toBeGreaterThan(0);
+    } finally {
+      await marketing.context().close();
+      await ppic.context().close();
+    }
+  });
+
+  test('tanpa planning final tidak ada Kurva S dan URL langsung 403', async ({ browser }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+
+    try {
+      const today = new Date();
+      const start = new Date(today.getFullYear(), today.getMonth(), 5);
+      const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
+      const project = await createPlanningProject(ppic, order.url, start, addDays(start, 20));
+
+      await ppic.goto(project);
+      await expect(ppic.getByRole('link', { name: 'Kurva S' })).toHaveCount(0);
+      const response = await ppic.goto(project + '/kurva-s');
+      expect(response?.status()).toBe(403);
+    } finally {
+      await marketing.context().close();
+      await ppic.context().close();
+    }
+  });
+});

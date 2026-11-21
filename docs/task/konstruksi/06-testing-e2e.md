@@ -30,13 +30,14 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 > Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
-- [ ] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
-- [ ] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
-- [ ] Ubah bobot sehingga total 95 → simpan berhasil, daftar masalah menyebut total bobot.
-- [ ] Tanggal di luar periode project tidak bisa dipilih (DatePicker dibatasi); bila dipaksa lewat isi manual, service menolak.
-- [ ] Lengkapi tanggal dan bobot 100 → Finalisasi → konfirmasi → kembali ke View Project dengan 11 tahap pelaksanaan bertanggal rencana; halaman Planning read-only, badge Final.
-- [ ] Sunting Struktur Tahap dan Atur Urutan tidak tersedia untuk project ini.
-- [ ] Marketing dan Finance dapat membuka halaman Planning tetapi tanpa tombol Simpan dan Finalisasi; Teknis idem.
+- [x] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
+- [x] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
+- [x] Ubah bobot sehingga total 95 → simpan berhasil, daftar masalah menyebut total bobot.
+- [x] Tanggal di luar periode project tidak bisa dipilih (DatePicker dibatasi); bila dipaksa lewat isi manual, service menolak.
+  Spec hanya memeriksa hari di luar periode berkelas `fi-disabled`; isi manual tidak bisa dipicu dari UI (input DatePicker readonly), jadi penolakan service tidak dicakup E2E.
+- [x] Lengkapi tanggal dan bobot 100 → Finalisasi → konfirmasi → kembali ke View Project dengan 11 tahap pelaksanaan bertanggal rencana; halaman Planning read-only, badge Final.
+- [x] Sunting Struktur Tahap dan Atur Urutan tidak tersedia untuk project ini.
+- [x] Marketing dan Finance dapat membuka halaman Planning tetapi tanpa tombol Simpan dan Finalisasi; Teknis idem.
 
 ## 4. Spec Kurva S — `tests/e2e/flows/konstruksi-s-curve.spec.ts` [C]
 
@@ -44,12 +45,14 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
 
-- [ ] Project dengan periode 4 minggu yang sudah lewat seluruhnya; planning dua tahap sesuai contoh [bisnis-type/konstruksi.md §4](../../bisnis-type/konstruksi.md) (tahap lain dihapus dari planning, bobot 40 dan 60).
-- [ ] Centang tahap A dengan tanggal di minggu ke-2.
-- [ ] Halaman Kurva S: karena project masih berjalan, rentang diperpanjang sampai minggu hari ini (keputusan bawaan pertanyaan terbuka no. 3); assert hanya M1–M4. Tabel M1–M4 rencana kumulatif `20,00 / 60,00 / 80,00 / 100,00`; realisasi `0,00 / 40,00 / 40,00 / 40,00`; deviasi M2 `−20,00`.
-- [ ] Grafik ter-render (canvas terlihat). Isi grafik tidak di-assert.
-- [ ] Unduh PDF → event download terjadi, nama file `Kurva-S-PRO-...pdf`, ukuran > 0.
-- [ ] Project tanpa planning final: tombol Kurva S tidak ada, URL langsung 403.
+- [x] Project dengan periode 4 minggu yang sudah lewat seluruhnya; planning dua tahap sesuai contoh [bisnis-type/konstruksi.md §4](../../bisnis-type/konstruksi.md) (tahap lain dihapus dari planning, bobot 40 dan 60).
+- [x] Centang tahap A dengan tanggal di minggu ke-2.
+- [x] Halaman Kurva S: karena project masih berjalan, rentang diperpanjang sampai minggu hari ini (keputusan bawaan pertanyaan terbuka no. 3); assert hanya M1–M4. Tabel M1–M4 rencana kumulatif `20,00 / 60,00 / 80,00 / 100,00`; realisasi `0,00 / 40,00 / 40,00 / 40,00`; deviasi M2 `−20,00`.
+- [x] Grafik ter-render (canvas terlihat). Isi grafik tidak di-assert.
+- [x] Unduh PDF → event download terjadi, nama file `Kurva-S-PRO-...pdf`, ukuran > 0.
+- [x] Project tanpa planning final: tombol Kurva S tidak ada, URL langsung 403.
+
+Catatan 06b (21 November 2026): spec `konstruksi-planning.spec.ts` dan `konstruksi-s-curve.spec.ts` beserta helper `planning-helpers.ts` (`chooseFullDate` memilih bulan dan tahun lewat select bulan dan input tahun kalender Filament) ditulis, **belum dijalankan**, selector belum diverifikasi di browser. Kedua spec dilewati (`test.skip`) bila `process.env.SANITRA_FEATURE_CONSTRUCTION_PLANNING !== 'true'` di proses Playwright. Spec paket A `konstruksi-project.spec.ts` belum disesuaikan untuk flag menyala (item §1 di atas): bila server E2E dijalankan dengan flag, spec A akan gagal karena project Konstruksi lewat planning dulu.
 
 ## 5. Menjalankan test — MENUNGGU PERINTAH
 
