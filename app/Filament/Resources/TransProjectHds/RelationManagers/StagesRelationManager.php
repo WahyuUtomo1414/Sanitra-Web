@@ -11,6 +11,7 @@ use App\Services\Project\ManageProjectStagesService;
 use App\Services\Project\OverrideLockedStageService;
 use App\Services\Project\UncheckConstructionStageService;
 use App\Services\Project\UpdateProjectStageStatusService;
+use App\Support\Features;
 use App\Traits\NotifiesServiceErrors;
 use Closure;
 use DomainException;
@@ -65,6 +66,13 @@ class StagesRelationManager extends RelationManager
                     $this->getOwnerRecord()->stages()->sum('progress_weight'),
                     $this->getOwnerRecord()->progress_percentage,
                 ))
+            ->emptyStateHeading(fn (): ?string => $this->hasPlanning() ? 'Belum ada tahap pelaksanaan' : null)
+            ->emptyStateDescription(fn (): ?string => $this->hasPlanning() ? 'Finalisasi planning untuk membuat tahap.' : null)
+            ->emptyStateActions([
+                Action::make('openPlanning')->label('Buka Planning')->icon('heroicon-o-calendar-days')
+                    ->visible(fn (): bool => $this->hasPlanning())
+                    ->url(fn (): string => TransProjectHdResource::getUrl('planning', ['record' => $this->getOwnerRecord()])),
+            ])
             ->recordClasses(fn (TransProjectDt $record): array => $this->isConstruction() && $record->isChecked() ? ['sanitra-stage-checked'] : [])
             ->columns([
                 TextColumn::make('sequence')->label('Urutan'),
@@ -236,7 +244,16 @@ class StagesRelationManager extends RelationManager
     #[Computed]
     public function canManageStructure(): bool
     {
-        return $this->isRunning() && ! $this->getOwnerRecord()->hasBilledTerm();
+        return $this->isRunning() && ! $this->getOwnerRecord()->hasBilledTerm() && ! $this->hasPlanning();
+    }
+
+    /**
+     * Paket B: project Konstruksi berplanning (Draft atau Final) tidak menyunting struktur tahap
+     * di sini (KS-13, KS-15). Selalu false bila flag mati.
+     */
+    private function hasPlanning(): bool
+    {
+        return Features::constructionPlanning() && $this->isConstruction() && $this->getOwnerRecord()->planning()->exists();
     }
 
     /** @return array<string, mixed> */
