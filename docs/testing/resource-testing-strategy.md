@@ -88,16 +88,20 @@ Daftar resource master (`app/Filament/Resources/`), semua role punya campuran ak
 
 ## 3. Resource Transaksi (prioritas kedua)
 
-| Resource | Permission subject | Akses Marketing | Akses Finance | Akses Teknis |
-|---|---|---|---|---|
-| `TransSalesQuotationHd` | `TransSalesQuotationHd` | Full: list, lihat, buat, ubah/hapus saat Draft, + Kirim/Setujui/Revisi/Tolak | ViewAny, View saja | Tidak ada akses |
-| `TransSalesOrderHd` | `TransSalesOrderHd` | ViewAny, View, Update (catatan) | ViewAny, View, Update (catatan) + Buat Invoice (izin terpisah) | ViewAny, View saja |
-| `TransSalesInvoiceHd` | `TransSalesInvoiceHd` | Tidak ada akses menu | Full: ViewAny, View, Update (sebelum ada pembayaran), Buat Invoice dari SO, Batalkan Invoice | Tidak ada akses |
-| `TransSalesPayment` | `TransSalesPayment` | Tidak ada akses menu | Full: ViewAny, View, Create, Konfirmasi, Tolak | Tidak ada akses |
+**Status per 21 November 2026:** baru `TransProjectHd` yang punya spec (`resources/trans-project-hd.spec.ts`, belum dijalankan). Quotation, Sales Order, Invoice, dan Payment baru tersentuh lewat spec flow. Matriks lengkap per role (termasuk Admin dan PPIC) ada di `database/seeders/RoleSeeder.php`; tabel di bawah adalah ringkasan untuk menulis test.
+
+| Resource | Slug | Akses Marketing | Akses Finance | Akses Teknis | Akses PPIC |
+|---|---|---|---|---|---|
+| `TransSalesQuotationHd` | `quotations` | Full: list, lihat, buat, ubah/hapus saat Draft, + Kirim/Setujui/Revisi/Tolak | ViewAny, View saja | Tidak ada akses | Cek `RoleSeeder` |
+| `TransSalesOrderHd` | `sales-orders` | ViewAny, View, Update (catatan) | ViewAny, View, Update (catatan) + Buat Invoice (izin terpisah) | ViewAny, View saja | ViewAny, View, Buat Project |
+| `TransSalesInvoiceHd` | `invoices` | Tidak ada akses menu | Full: ViewAny, View, Update (sebelum ada pembayaran), Buat Invoice dari SO, Batalkan Invoice | Tidak ada akses | Tidak ada akses |
+| `TransSalesPayment` | `payments` | Tidak ada akses menu | Full: ViewAny, View, Create, Konfirmasi, Tolak | Tidak ada akses | Tidak ada akses |
+| `TransProjectHd` | `projects` | ViewAny, View | ViewAny, View | ViewAny, View, Ubah Status tahap, Catat Kendala | Full: Buat, Ubah, Sunting Struktur, Ubah Status, Catat dan Selesaikan Kendala |
+| `TransBast` | `basts` | ViewAny, View | ViewAny, View | Full: Buat, Ubah, Hapus Draft, Unggah bertanda tangan | ViewAny, View |
 
 Karena akses resource transaksi ini **sangat berbeda per role** (banyak "tidak ada akses menu"), test permission-nya krusial — jangan cuma test "role X bisa akses", tapi juga eksplisit test "role Y TIDAK bisa akses" (403/menu hilang), khususnya:
 
-- Marketing mencoba akses `/dashboard/trans-sales-invoice-hds` langsung via URL → harus ditolak.
+- Marketing mencoba akses `/dashboard/invoices` langsung via URL → harus ditolak.
 - Teknis mencoba akses halaman Invoice/Payment sama sekali → harus ditolak.
 
 ### 3.1 Checklist tambahan khusus resource transaksi
@@ -110,9 +114,16 @@ Selain checklist generik §1, resource transaksi punya action/tombol custom yang
 | Quotation | Setujui Penawaran | `Approve:TransSalesQuotationHd` | Sent |
 | Quotation | Revisi | `Revise:TransSalesQuotationHd` | Sent |
 | Quotation | Tolak | `Reject:TransSalesQuotationHd` | Sent |
-| Sales Order | Buat Invoice | `Create:TransSalesInvoiceHd` | - (dari termin Ready to Bill) |
-| Sales Order | Tutup SO | `Close:TransSalesOrderHd` (super_admin only) | - |
-| Invoice | Batalkan Invoice | `Void:TransSalesInvoiceHd` | status/payment tertentu |
+| Sales Order | Buat Invoice | `Create:TransSalesInvoiceHd` | SO Berjalan, ada termin Ready to Bill |
+| Sales Order | Buat Project | `Create:TransProjectHd` | SO Berjalan, belum punya project |
+| Sales Order | Tutup SO | `Close:TransSalesOrderHd` (super_admin only) | SO Berjalan, tanpa invoice Belum Dibayar |
+| Invoice | Batalkan Invoice | `Void:TransSalesInvoiceHd` | Belum Dibayar, tanpa pembayaran Pending/Confirmed |
+| Project | Ubah Status tahap | `UpdateStageStatus:TransProjectHd` | Project Berjalan, tahap tidak terkunci |
+| Project | Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Project Berjalan, belum ada termin ditagih |
+| Project | Catat Kendala | `CreateIssue:TransProjectHd` | Project Berjalan atau Terkendala |
+| Project | Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Kendala Terbuka |
+| Project | Override | `Override:TransProjectHd` (super_admin only) | Tahap terkunci, project Berjalan |
+| BAST | Unggah bertanda tangan | `UploadSigned:TransBast` | Draft |
 | Payment | Konfirmasi Pembayaran | `Confirm:TransSalesPayment` | Pending |
 | Payment | Tolak Pembayaran | `Reject:TransSalesPayment` | Pending |
 
@@ -120,6 +131,6 @@ Test tiap tombol: (a) tombol tidak muncul kalau status tidak sesuai syarat, (b) 
 
 ## 4. Konvensi Penamaan Test
 
-- File: `resources/<kebab-case-resource-name>.spec.ts`, misal `resources/ms-item.spec.ts`, `resources/trans-sales-quotation-hd.spec.ts`.
+- File: `resources/<kebab-case-nama-model>.spec.ts`, misal `resources/ms-item.spec.ts`, `resources/trans-project-hd.spec.ts`.
 - `test.describe` per resource, nested `test.describe` per role kalau permission test-nya banyak.
-- Nama test deskriptif bahasa Indonesia atau Inggris konsisten dengan gaya docs (ikuti yang sudah ada di `tests/` PHPUnit kalau ada referensi).
+- Nama test deskriptif bahasa Indonesia, konsisten dengan spec yang sudah ada di `tests/e2e/`.

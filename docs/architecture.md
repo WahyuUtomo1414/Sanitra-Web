@@ -88,7 +88,7 @@ app/
 │   ├── CodeFormat.php
 │   ├── EmployeePosition.php
 │   ├── PaymentMethod.php
-│   ├── RoleName.php                 # nama role Spatie Permission (SuperAdmin / Marketing / Finance / Teknis)
+│   ├── RoleName.php                 # nama role Spatie Permission (SuperAdmin / Admin / Marketing / Finance / Teknis / Ppic)
 │   ├── Status/                      # 7 status enum per entity type + OrderCloseReason
 │   │   ├── InvoiceStatus.php
 │   │   ├── OrderCloseReason.php     # alasan penutupan SO: completed / manual
@@ -108,7 +108,7 @@ app/
 │       ├── MsEmployees/
 │       ├── MsClients/              # + RelationManagers/ContactsRelationManager, DocumentsRelationManager
 │       ├── MsItems/                # + RelationManagers/UnitsRelationManager
-│       └── ...                     # resource transaksi TransSales* belum dibuat
+│       └── ...                     # resource transaksi: TransSalesQuotationHds, TransSalesOrderHds, TransSalesInvoiceHds, TransSalesPayments, TransProjectHds, TransBasts
 │
 ├── Models/                         # Eloquent model (lihat database.md §8)
 │   ├── User.php
@@ -121,7 +121,7 @@ app/
 │   ├── TransProjectMonitoring.php  # booted() throw di updating/deleting (append-only)
 │   └── ...
 │
-├── Notifications/                  # Email/notif ke user — belum dibuat
+├── Notifications/                  # TermReadyToBillNotification, ProjectCreatedNotification (Mailable di app/Mail/)
 │
 ├── Observers/                      # HANYA invariant guard (bukan business logic)
 │   ├── MsCompanyObserver.php        # PT utama ID 1 wajib aktif, parent_id = 1 untuk anak, PIC se-company
@@ -136,7 +136,7 @@ app/
 │   │   └── SaveClientContactService.php  # maks 1 kontak utama per client (DB lock)
 │   ├── Item/
 │   │   └── ManageItemUnitsService.php    # add/update/remove unit per item (DB lock + validasi)
-│   └── (Quotation/, SalesOrder/, Project/, Invoice/, Payment/ — belum dibuat)
+│   └── Quotation/, SalesOrder/, Project/, Invoice/, Payment/, Bast/, Client/, Item/
 │
 ├── Support/                        # Helper umum, formatter, dll.
 │   └── (TBD saat kebutuhan muncul)
@@ -357,17 +357,19 @@ Pattern setiap enum:
 - Instance method `label(): string` → label bahasa Indonesia untuk UI.
 - Instance method `color(): string` → warna semantik Filament (`gray`, `info`, `warning`, `success`, `danger`) untuk badge.
 
-**Daftar enum (7 file di `app/Enums/Status/` untuk tipe ms_status, total 25 case; ditambah `OrderCloseReason` untuk alasan penutupan SO):**
+**Daftar enum (9 file di `app/Enums/Status/` untuk tipe ms_status, total 29 case per 21 November 2026; ditambah `OrderCloseReason` untuk alasan penutupan SO):**
 
 | Enum | Case | Jumlah |
 | --- | --- | --- |
 | `QuotationStatus` | `draft`, `sent`, `approved`, `rejected` | 4 |
-| `OrderStatus` | `draft`, `open`, `closed` | 3 |
-| `ProjectStatus` | `on_progress`, `completed`, `cancelled` | 3 |
+| `OrderStatus` | `open`, `closed` (`draft` dihapus 15 Nov) | 2 |
+| `ProjectStatus` | `on_progress`, `blocked`, `completed`, `cancelled` | 4 |
 | `ProjectStageStatus` | `draft`, `on_progress`, `completed`, `blocked` | 4 |
+| `ProjectIssueStatus` | `open`, `resolved` | 2 |
 | `TermStatus` | `draft`, `pending`, `ready_to_bill`, `invoiced`, `paid` | 5 |
 | `InvoiceStatus` | `unpaid`, `paid`, `void` | 3 |
 | `PaymentStatus` | `pending`, `confirmed`, `rejected` | 3 |
+| `BastStatus` | `draft`, `signed` | 2 |
 | `OrderCloseReason` *(bukan tipe ms_status)* | `completed`, `manual` | 2 |
 
 `OrderCloseReason` bukan tipe status di `ms_status` — disimpan langsung di kolom `close_reason` (varchar) pada `trans_sales_order_hd` dan dipakai untuk menentukan label + warna badge SO `closed`. `ProjectStageStatus::Blocked` disimpan sebagai kode `blocked` pada tipe `project_dt`, label UI **Terkendala**. Tahap dengan status ini wajib memiliki catatan kendala.
@@ -454,9 +456,11 @@ namespace App\Enums;
 enum RoleName: string
 {
     case SuperAdmin = 'super_admin';
+    case Admin = 'Admin';
     case Marketing = 'Marketing';
     case Finance = 'Finance';
     case Teknis = 'Teknis';
+    case Ppic = 'PPIC';
 }
 ```
 

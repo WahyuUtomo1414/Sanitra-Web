@@ -1,6 +1,6 @@
 # Business Flow — Invoice
 
-**Status:** Rancangan berdasarkan SRS v1.3 · **Acuan:** [full-flow.md](full-flow.md), [database.md](../database.md), [sales-order-term.md](sales-order-term.md), [payment.md](payment.md)
+**Status:** Alur SRS v2.0, sudah diimplementasikan (dicek 21 November 2026) · **Acuan:** [full-flow.md](full-flow.md), [database.md](../database.md), [sales-order-term.md](sales-order-term.md), [payment.md](payment.md)
 
 Entitas: `trans_sales_invoice_hd` + `trans_sales_invoice_dt`. Tim pelaksana: **Finance** (buat invoice dari termin Ready to Bill, void invoice bila perlu). Sistem bertanggung jawab atas kunci tahap Completed saat invoice dibuat dan kalkulasi status.
 
@@ -10,22 +10,22 @@ Entitas: `trans_sales_invoice_hd` + `trans_sales_invoice_dt`. Tim pelaksana: **F
 | --- | --- |
 | Finance | Buat invoice dari termin Ready to Bill, void invoice bila perlu |
 | Sistem | Kunci tahap Completed saat invoice dibuat; ubah invoice menjadi Paid setelah payment penuh Confirmed; buka kunci saat invoice Void |
-| Owner | Lihat semua, override jika diperlukan |
-| Marketing / Teknis | Read-only |
+| super_admin (Owner) | Lihat semua |
+| Marketing / Teknis / PPIC | Tidak punya akses menu Invoice |
 
 ## 2. Konsep
 
-Invoice adalah **tagihan** atas satu atau lebih termin Ready to Bill dalam satu Sales Order. Invoice tidak bisa gabung termin dari SO berbeda. Pembuatan invoice adalah operasi atomik: termin → Invoiced, tahap Completed → terkunci, semua dalam satu DB transaction (NFR-04).
+Invoice adalah **tagihan** atas satu atau lebih termin Ready to Bill dalam satu Sales Order yang masih Berjalan. Invoice tidak bisa gabung termin dari SO berbeda. Pembuatan invoice adalah operasi atomik: termin → Invoiced, tahap Completed → terkunci, semua dalam satu DB transaction (NFR-04).
 
 ## 3. Jenis Invoice
 
 | Jenis | Isi | Terjadi saat |
 | --- | --- | --- |
-| Invoice DP | Satu termin threshold 0% | Sales Order dibuat (sebelum ada project) |
-| Invoice Progress | Satu/lebih termin non-DP yang Ready to Bill | Progress project mencapai threshold |
+| Invoice termin awal | Termin threshold 0% (opsional) | Project dibuat |
+| Invoice Progress | Satu/lebih termin yang Ready to Bill | Progress project mencapai threshold |
 | Invoice Pelunasan | Termin terakhir (biasanya threshold 100%) | Pekerjaan selesai |
 
-Tiga jenis di atas adalah **cara pakai**, bukan status terpisah di `ms_status`. Semua memakai status `invoice` yang sama.
+Tiga jenis di atas adalah **cara pakai**, bukan status terpisah di `ms_status`. Semua memakai status `invoice` yang sama. "Invoice DP" dari rancangan SRS v1.3 sudah tidak ada sejak DP wajib dihapus 15 November 2026: tidak ada termin yang bisa ditagih sebelum project dibuat.
 
 ## 4. Alur Status
 
@@ -59,7 +59,7 @@ stateDiagram-v2
 | `code` | varchar(50) | tidak | Format `INV/YY/MM/0001` |
 | `transaction_date` | date | tidak | Tanggal invoice |
 | `order_hd_id` | FK `trans_sales_order_hd` | tidak | SO sumber (wajib) |
-| `project_hd_id` | FK `trans_project_hd` | **ya** | **Nullable** untuk invoice DP (project belum ada) |
+| `project_hd_id` | FK `trans_project_hd` | **ya** | Nullable di skema (sisa model DP); dalam alur sekarang selalu terisi |
 | `quotation_hd_id` | FK `trans_sales_quotation_hd` | tidak | Untuk referensi; disalin dari SO |
 | `client_id` | FK | tidak | Disalin dari SO |
 | `company_id` | FK | tidak | Disalin dari SO |
@@ -93,10 +93,11 @@ Nominal termin sudah dihitung dari `grand_total` SO (BR-02). Saat invoice dibuat
 
 **Langkah dalam satu `DB::transaction` (NFR-04):**
 
+0. **Guard SO Berjalan:** Sales Order harus `open` (18 November 2026).
 1. **Guard order id sama:** semua termin yang dipilih harus milik `order_hd_id` yang sama. Jika tidak, lempar `DomainException`.
 2. **Guard status termin:** semua termin status `ready_to_bill`. Lock baris dengan `lockForUpdate()`.
 3. **Guard termin bebas invoice aktif:** cek `trans_sales_invoice_dt` yang `sales_term_id = ?` dan join ke invoice yang status ≠ `void`. Jika ada, lempar `DomainException`.
-4. **Buat invoice HD:** generate `code`, tetapkan `grand_total = Σ amount` termin, lalu alokasikan `vat_amount` dari SO dan tentukan `subtotal` sesuai `vat_type` seperti di atas. `project_hd_id` boleh null (untuk invoice DP).
+4. **Buat invoice HD:** generate `code`, tetapkan `grand_total = Σ amount` termin, lalu alokasikan `vat_amount` dari SO dan tentukan `subtotal` sesuai `vat_type` seperti di atas.
 5. **Buat invoice DT:** satu baris per termin, snapshot `percentage` dan `amount`.
 6. **Update termin:** status → `invoiced`.
 7. **Kunci tahap Completed:** jika invoice memiliki `project_hd_id`, update semua `trans_project_dt` dengan `status = completed` menjadi `editable = false` (BR-05).
@@ -115,8 +116,8 @@ Nominal termin sudah dihitung dari `grand_total` SO (BR-02). Saat invoice dibuat
 1. **Guard:** tidak ada payment Pending/Confirmed. Jika masih ada payment Pending, Finance harus menolaknya sebelum Void.
 2. **Update invoice:** `status = void`.
 3. **Kembalikan termin:** semua termin di invoice ini → `status = ready_to_bill`.
-4. **Unlock tahap:** untuk tiap tahap yang di-lock karena invoice ini, cek apakah masih ada invoice aktif lain yang mencakup termin yang mengunci tahap. Jika tidak ada, set `editable = true` (BR-09).
-5. **Log monitoring (BR-10):** append log baru untuk tiap tahap yang berubah.
+4. **Unlock tahap:** bila project tidak punya invoice aktif lain, semua tahap project di-set `editable = true` (BR-09). Implementasi saat ini memeriksa di level project, bukan per tahap.
+5. **Log monitoring (BR-10):** belum diimplementasikan untuk void.
 
 ## 10. Overdue Highlight
 

@@ -1,92 +1,66 @@
 # Strategi Testing — Per Alur Bisnis
 
-Lihat index di [`playwright-strategy.md`](./playwright-strategy.md) untuk konteks stack & environment.
+Lihat index di [`playwright-strategy.md`](./playwright-strategy.md) untuk konteks stack, environment, dan status run terakhir.
 
-Berbeda dari `resource-testing-strategy.md` (testing satu resource secara terisolasi), test di sini **lintas-resource dan lintas-role**, mengikuti state machine riil sesuai `docs/bisnis-flow/full-flow.md`. Tujuannya memverifikasi bahwa *side effect otomatis* antar service (auto-create SO, auto Ready to Bill, auto SO jadi `open`, dst) benar-benar terjadi lewat UI, bukan cuma di level unit test PHP.
+Berbeda dari `resource-testing-strategy.md` (testing satu resource secara terisolasi), test di sini **lintas-resource dan lintas-role**, mengikuti state machine riil. Tujuannya memverifikasi bahwa *efek samping otomatis* antar service (SO dibuat saat approval, termin Siap Ditagih saat progress naik, project dan SO Selesai otomatis, dst.) benar-benar terjadi lewat UI. Karena PHPUnit sudah dihapus, E2E adalah satu-satunya jaring untuk aturan ini.
 
-**Batas scope:** implementasi saat ini (lihat memory `project_business_flow`) berhenti begitu SO menjadi `open`. Jangan tulis test untuk Create Project / progress project — modul itu masih schema-only.
-
-> Acuan status SRS v2.0. Quotation disetujui langsung membuat SO Berjalan. Termin awal Pending. Project dapat berstatus Berjalan, Terkendala, Selesai, atau Dibatalkan.
+**Acuan alur:** SRS v2.0 lewat [`../bisnis-type/konsultan.md`](../bisnis-type/konsultan.md) (aturan bernomor K-xx dan S-xx). Tidak ada DP wajib: Quotation disetujui langsung membuat SO Berjalan, semua termin mulai Menunggu, dan termin menjadi Siap Ditagih berdasarkan progress project.
 
 ## 1. Peta Status Lintas Entitas (acuan assertion)
 
-Diringkas dari `docs/bisnis-flow/full-flow.md` §4.1 — ini yang di-assert di tiap langkah flow test:
-
-| Entitas | Status awal | Trigger | Status akhir | Siapa yang trigger |
+| Entitas | Status awal | Trigger | Status akhir | Siapa |
 |---|---|---|---|---|
-| Quotation | Draft | Marketing klik "Kirim Penawaran" | Sent | Marketing |
-| Quotation | Sent | Client Approve (disimulasikan Marketing klik "Setujui") | Approved | Marketing |
-| Quotation | Sent | Client Reject | Rejected | Marketing |
-| Quotation | Sent | Revisi | Draft (balik) | Marketing |
-| Sales Order | (baru dibuat) | Quotation Approved — otomatis oleh `CreateSalesOrderFromQuotationService` | Draft | Sistem |
-| Termin DP | Draft | SO dibuat (threshold 0%) — otomatis | Pending → **Ready to Bill langsung** | Sistem |
-| Invoice termin | (baru dibuat) | Finance klik "Buat Invoice" dari termin Ready to Bill | Unpaid | Finance |
-| Payment | (baru dicatat) | Finance klik "Catat Pembayaran" | Pending | Finance |
-| Payment | Pending | Finance klik "Konfirmasi Pembayaran" | Confirmed | Finance |
-| Invoice termin | Unpaid | Payment Confirmed penuh — otomatis oleh `ConfirmPaymentService` | Paid | Sistem |
-| Termin DP | Ready to Bill | Invoice dibuat | Invoiced → **Paid** (saat payment confirmed) | Sistem |
+| Quotation | Draft | Klik "Kirim Penawaran" | Dikirim (`sent`) | Marketing |
+| Quotation | Dikirim | Klik "Setujui Penawaran" | Disetujui (`approved`) | Marketing |
+| Quotation | Dikirim | Klik "Tolak" | Ditolak (`rejected`) | Marketing |
+| Quotation | Dikirim | Klik "Revisi" | Draft | Marketing |
+| Sales Order | (baru) | Quotation disetujui — `CreateSalesOrderFromQuotationService` | Berjalan (`open`) | Sistem |
+| Termin | (disalin ke SO) | SO dibuat | Menunggu (`pending`) | Sistem |
+| Project | (baru) | Buat Project dari SO Berjalan — `CreateProjectFromSalesOrderService` | Berjalan (`on_progress`), progress 0% | PPIC |
+| Termin | Menunggu | Progress project ≥ threshold (termasuk threshold 0% saat project dibuat) — `CheckTermReadyToBillService`, email ke Finance | Siap Ditagih (`ready_to_bill`) | Sistem |
+| Tahap | Draft / Berjalan | Ubah Status | Berjalan / Selesai / Terkendala | Teknis atau PPIC |
+| Project | Berjalan | Kendala dicatat | Terkendala (`blocked`) | Teknis atau PPIC |
+| Project | Terkendala | Kendala terbuka terakhir diselesaikan | Berjalan | PPIC atau super_admin |
+| Invoice | (baru) | Buat Invoice dari termin Siap Ditagih (SO harus Berjalan) | Belum Dibayar (`unpaid`); termin Sudah Ditagih (`invoiced`); tahap Selesai terkunci | Finance |
+| Invoice | Belum Dibayar | Batalkan Invoice (tanpa pembayaran Pending/Confirmed) | Void; termin kembali Siap Ditagih | Finance |
+| Payment | (baru) | Catat Pembayaran (nominal = grand total) | Pending | Finance |
+| Payment | Pending | Konfirmasi | Confirmed; invoice Lunas; termin Lunas | Finance |
+| Payment | Pending | Tolak | Rejected; invoice, termin, SO tidak berubah | Finance |
+| Project | Berjalan | Progress 100% dan semua termin Lunas — `CompleteProjectService` | Selesai; SO Selesai (`closed`, alasan completed) | Sistem |
+| Sales Order | Berjalan | Tutup SO manual (tanpa invoice Belum Dibayar) | Selesai/Ditutup; project Dibatalkan | super_admin |
 
-Setiap transisi "otomatis oleh Sistem" WAJIB di-assert di test — ini bagian paling rawan regresi karena tidak ada tombol UI yang user klik, cuma efek samping dari action lain.
+Setiap transisi "Sistem" WAJIB di-assert — ini bagian paling rawan regresi karena tidak ada tombol yang diklik pengguna.
 
-## 2. Skenario per File Test
+## 2. Spec yang ada
 
-### 2.1 `flows/quotation.spec.ts` — acuan `bisnis-flow/quotation.md`
+| File | Isi | Status |
+| --- | --- | --- |
+| `flows/quotation-to-so.spec.ts` | Lihat [quotation-to-sales-order.md](quotation-to-sales-order.md) | Belum dijalankan sejak ditulis ulang 15 Nov |
+| `flows/konsultan-project.spec.ts` | Struktur tahap dan bobot 100 (K-05), progress, Ready to Bill (K-11), invoice dan kunci tahap (K-12), pembayaran, penutupan otomatis, kendala (K-17 s/d K-20), override (K-14), void invoice, tutup SO manual | Belum dijalankan |
+| `flows/bast.spec.ts` | Akses menu per role; buat BAST dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus di project Teknis (18 dan 21 Nov) |
 
-Role: Marketing.
+Spec flow dibatasi satu project browser lewat `test.skip(info.project.name !== ...)`; role lain dibuka di dalam test dengan `rolePage(browser, '<role>')` dari `flows/project-helpers.ts`.
 
-1. **Happy path Draft → Sent**: buat quotation baru (pilih client, company, project type, isi item lines, isi termin total 100% termasuk 1 termin DP threshold 0%), klik "Kirim Penawaran" → assert status jadi `Sent`, tombol Kirim hilang, tombol Setujui/Revisi/Tolak muncul.
-2. **Validasi BR-01**: coba kirim quotation dengan total termin ≠ 100% → harus ditolak dengan error, status tetap `Draft`.
-3. **Approved**: dari status `Sent`, klik "Setujui Penawaran" → assert status `Approved`. **Assert efek samping**: Sales Order baru otomatis terbentuk (lihat §2.2).
-4. **Rejected**: dari status `Sent`, klik "Tolak" → assert status `Rejected`, tidak ada SO dibuat.
-5. **Revisi**: dari status `Sent`, klik "Revisi" → assert status balik ke `Draft`, histori status tercatat (kalau ada UI log/timeline, assert juga).
-6. **BR-11 — Edit hanya saat Draft**: assert field quotation terkunci/read-only begitu status bukan `Draft`.
+## 3. Celah prioritas
 
-### 2.2 `flows/quotation-to-so.spec.ts` — acuan `bisnis-flow/sales-order-term.md`
+1. Jalankan `quotation-to-so` dan `konsultan-project` sekali, lalu stabilkan sampai dua kali hijau berturut-turut.
+2. **Role negatif:** Finance/Teknis/PPIC mencoba Kirim, Setujui, atau Tolak Quotation; Marketing dan Teknis membuka URL Invoice/Payment harus 403; Marketing/Finance tidak bisa Buat Project, Catat Kendala, atau Sunting Struktur.
+3. **BAST:** B-01 (project Dibatalkan), B-02 (tahap milik project lain), B-05 (periode terbalik), hapus Draft, BAST terkunci tidak bisa Ubah/Hapus/Unggah ulang, banyak BAST per project (B-09), B-10 (status project/SO/termin tidak berubah). Lihat [`../task/bast/README.md`](../task/bast/README.md) §10.
+4. **BR-01 saat Kirim:** total termin bukan 100% atau tanpa item → tombol Kirim hilang dan pesan muncul.
+5. **BR-11 penuh:** tombol item/termin hilang saat Dikirim dan `goto(edit)` menghasilkan 403.
+6. **Payment:** Tolak Pembayaran (invoice/termin/SO tidak berubah), Pending tidak mengurangi tagihan.
+7. **K-11:** progress tepat di threshold; progress melompati dua threshold sekaligus; email Finance (log mailer).
+8. **K-06/K-12:** dua invoice aktif lalu batalkan salah satu, kunci tahap tetap.
+9. **K-18:** dalam keadaan Terkendala, override super_admin ditolak dan invoice tetap bisa dibuat.
+10. **Idempoten:** klik ganda Setujui tidak membuat SO kedua; satu SO satu project (K-01).
+11. **K-16:** email pembuatan project ke PPIC dan Teknis.
+12. Smoke role Admin dan PPIC; akses read-only Marketing/Finance di halaman Project dan BAST.
 
-Lanjutan dari quotation Approved. Role: Marketing (approve) lalu switch ke Finance (lihat SO).
+Gap yang diterima: **BR-02** (nilai termin dikunci) tidak terjangkau dari browser karena quotation Disetujui read-only. K-15 adalah aturan proses, bukan perilaku aplikasi.
 
-1. Approve quotation (reuse step dari §2.1) → assert SO baru muncul di list `/dashboard/trans-sales-order-hds` dengan status `Draft`, HD & item (DT) tersalin identik dari quotation (BR-17: satu transaksi DB, item sama).
-2. **Assert termin DP otomatis Ready to Bill**: buka detail SO, termin dengan threshold 0% harus langsung berstatus `Ready to Bill` tanpa action manual (BR-04).
-3. **Assert BR-02**: nilai (`amount`) termin di SO sama dengan hasil kunci dari quotation, tidak berubah walau grand total quotation sumber "berubah" (quotation sudah Approved, seharusnya read-only juga).
-4. **Assert relasi 1:1**: FK `quotation_hd_id` di SO unique — quotation yang sudah Approved tidak bisa menghasilkan SO kedua.
-
-### 2.3 `flows/so-term-to-invoice.spec.ts` — acuan `bisnis-flow/invoice.md`
-
-Role: Finance.
-
-1. Dari SO dengan termin DP `Ready to Bill`, klik "Buat Invoice" → assert Invoice baru terbentuk dengan status `Unpaid`, baris invoice (`DT`) merujuk termin DP yang benar.
-2. Assert termin DP berubah status `Ready to Bill` → `Invoiced`.
-3. **BR-11**: assert invoice bisa diedit selama belum ada payment; setelah ada payment, field terkunci.
-4. **Negative test**: Marketing & Teknis tidak boleh lihat menu Invoice sama sekali (lihat `resource-testing-strategy.md` §3).
-
-### 2.4 `flows/invoice-to-payment.spec.ts` — acuan `bisnis-flow/payment.md`
-
-Role: Finance.
-
-1. Dari Invoice `Unpaid`, klik "Catat Pembayaran" → assert Payment baru status `Pending`, invoice masih `Unpaid` (BR: Payment Pending tidak mengurangi sisa tagihan).
-2. Klik "Konfirmasi Pembayaran" → assert Payment jadi `Confirmed`.
-3. **Assert efek samping berantai (otomatis oleh `ConfirmPaymentService`)**:
-   - Invoice termin → `Paid`.
-   - Termin DP → `Paid`.
-   - **Sales Order → `Open`** (ini assertion paling penting di seluruh flow — kalau gagal, berarti ada regresi di service orkestrasi).
-4. **Alternate path — Tolak Pembayaran**: dari Payment `Pending`, klik "Tolak Pembayaran" → assert Payment `Rejected`, Invoice & Termin & SO status TIDAK berubah.
-
-### 2.5 `flows/full-flow.spec.ts` — acuan `bisnis-flow/full-flow.md` §2 (flowchart)
-
-End-to-end satu skenario panjang, gabungan §2.1–2.4 dalam satu test (atau serangkaian test berurutan dalam satu `describe` dengan state dibagi), switch role di titik yang tepat:
-
-```text
-Marketing: buat Quotation → Kirim → Setujui
-  → [assert] SO auto Draft, termin DP auto Ready to Bill
-Finance: Buat Invoice termin → Catat Payment → Konfirmasi Payment
-  → [assert] Invoice Paid, Termin Paid, SO auto Open
-```
-
-Ini test yang paling berharga untuk regresi, tapi juga paling lambat — jalankan sebagai suite terpisah (`@e2e-full` tag) supaya bisa di-skip saat iterasi cepat dan cuma dijalankan sebelum deploy atau di smoke test staging.
-
-## 3. Hal yang HARUS diverifikasi di tiap flow test (bukan cuma status akhir)
+## 4. Hal yang HARUS diverifikasi di tiap flow test (bukan cuma status akhir)
 
 - **Role yang salah tidak bisa trigger action** — misal Marketing tidak boleh buat Invoice, Finance tidak boleh approve Quotation.
-- **Guard status** — action custom (Kirim, Setujui, Buat Invoice, dst) tombolnya hilang/disabled kalau status entity tidak sesuai syarat (lihat tabel di `resource-testing-strategy.md` §3.1).
-- **Transaksi atomik** — kalau satu langkah dalam service gagal (misal validasi gagal di tengah create SO), tidak ada data parsial yang kebentuk (sulit di-test murni dari E2E, tapi minimal pastikan error state tidak meninggalkan UI di kondisi aneh).
-- **Notification/email** — `TermReadyToBillNotification` terpicu saat termin DP jadi Ready to Bill (sync, karena shared hosting tanpa queue — lihat memory `project_hosting`). Kalau mau di-assert, cek lewat mailtrap/log driver di environment test, bukan assert UI semata.
+- **Guard status** — tombol action custom (Kirim, Setujui, Buat Invoice, dst.) hilang kalau status entitas tidak sesuai syarat (lihat `resource-testing-strategy.md` §3.1).
+- **Transaksi atomik** — error di tengah service tidak meninggalkan data parsial atau UI di kondisi aneh.
+- **Notifikasi email** — `TermReadyToBillNotification` dan `ProjectCreatedNotification` dikirim sinkron (shared hosting tanpa queue). Bila di-assert, cek lewat log mailer di environment test, bukan UI.

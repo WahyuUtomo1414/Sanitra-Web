@@ -129,7 +129,7 @@ Antara header dan footer ada area konten yang di-fill oleh masing-masing view no
 ## 4. Partial Tabel Transaksi
 
 ```blade
-{{-- resources/views/emails/partials/transaction-table.blade.php --}}
+{{-- resources/views/components/emails/partials/transaction-table.blade.php --}}
 {{-- $rows: array of [label, value] --}}
 <table width="100%" cellpadding="0" cellspacing="0"
        style="border-collapse:collapse; margin:20px 0; font-size:13px;">

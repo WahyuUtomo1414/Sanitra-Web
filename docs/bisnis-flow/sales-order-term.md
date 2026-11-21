@@ -10,8 +10,10 @@ Entitas: `trans_sales_order_hd` + `trans_sales_order_dt` + `trans_sales_term`. T
 | --- | --- |
 | Sistem | Generate Sales Order otomatis saat quotation Approved, bind termin ke SO, buat SO langsung berstatus `open` |
 | Marketing | Memastikan konten quotation yang jadi dasar SO sudah benar; tidak boleh mengubah SO (hanya revisi di Quotation yang dikembalikan ke Draft) |
-| Owner | Lihat semua; override jika diperlukan |
-| Finance / Teknis | Read-only |
+| super_admin (Owner) | Lihat semua; Tutup SO manual |
+| PPIC | Lihat; Buat Project dari SO |
+| Finance | Lihat; Buat Invoice dari termin Siap Ditagih |
+| Teknis | Read-only |
 
 ## 2. Sales Order
 
@@ -24,7 +26,8 @@ Sales Order adalah **kontrak penjualan** yang di-generate otomatis saat Quotatio
 ```mermaid
 stateDiagram-v2
     [*] --> Open: Quotation Approved
-    Open --> Closed: Tutup manual (di luar batas flow saat ini)
+    Open --> Closed: Project Selesai + semua termin Lunas (otomatis)
+    Open --> Closed: Tutup manual (super_admin)
     Closed --> [*]
 ```
 
@@ -63,7 +66,7 @@ Tidak ada kolom tersendiri untuk status pembayaran SO. Ringkasan dihitung secara
 | `notes` | text | ya | Catatan tambahan |
 | `close_reason` | varchar(32) | ya | Alasan yang dicatat saat SO ditutup; null saat belum closed |
 | `close_notes` | text | ya | Catatan tambahan saat SO ditutup manual; null bila tidak ada |
-| `status_id` | FK status tipe `order` | tidak | Awalnya `draft`; transisi otomatis ke `open` setelah DP Paid. Penutupan SO adalah flow terpisah setelah batas SO siap dibuatkan Project. |
+| `status_id` | FK status tipe `order` | tidak | Langsung `open` saat dibuat; menjadi `closed` otomatis (project Selesai dan semua termin Lunas) atau lewat Tutup SO manual. Status `draft` (Menunggu DP) dihapus 15 November 2026. |
 
 ### 2.5 Detail Item (`trans_sales_order_dt`)
 
@@ -96,15 +99,15 @@ Snapshot dari `trans_sales_quotation_dt` saat SO dibuat.
 
 ### 2.7 Pembuatan Project
 
-- Pada alur target, user berwenang membuat Project dari SO `open` yang belum memiliki Project. Pelepasan guard DP di service Project dijadwalkan pada task Konsultan 02.
+- PPIC (atau super_admin) membuat Project dari SO `open` yang belum memiliki Project, tanpa menunggu pembayaran apa pun.
 
-Form Project meminta `pic_employee_id`, `project_name`, `start_date`, dan `end_date`. Service `CreateProjectFromSalesOrderService` memeriksa status SO = `open` dan belum ada Project, menyalin `client_id`, `company_id`, `project_type_id` dari SO, membuat kode Project dengan status awal **`on_progress`** (bukan `open`), lalu memanggil `CreateProjectStagesService` untuk menyalin workflow menjadi tahap dalam satu transaksi database. Status SO **tidak berubah** saat Project dibuat — SO tetap `open` sampai ditutup oleh `CloseOrderService`.
+Form Project meminta `pic_employee_id`, `project_name`, `start_date`, dan `end_date`. Service `CreateProjectFromSalesOrderService` memeriksa status SO = `open` dan belum ada Project, menyalin `client_id`, `company_id`, `project_type_id` dari SO, membuat kode Project dengan status awal **`on_progress`** (bukan `open`), lalu memanggil `CreateProjectStagesService` untuk menyalin workflow menjadi tahap dalam satu transaksi database. Setelah itu `CheckTermReadyToBillService` dijalankan dengan progress 0, sehingga termin threshold 0% langsung Siap Ditagih. Status SO **tidak berubah** saat Project dibuat.
 
-### 2.8 Penutupan SO (`CloseOrderService`) — flow lanjutan
+### 2.8 Penutupan SO
 
-Bagian ini berada di luar batas flow saat ini, yang berakhir saat SO `open` dan siap dibuatkan Project. Action penutupan manual tersedia di halaman SO untuk pengguna dengan izin update. Penutupan otomatis setelah Project selesai/semua termin lunas belum diimplementasikan.
+**Otomatis:** `CompleteProjectService` (dipanggil setelah pembayaran dikonfirmasi) mengubah project menjadi Selesai dan SO menjadi `closed` dengan `close_reason = completed` bila progress 100% dan semua termin Lunas.
 
-Guard `CloseOrderService`:
+**Manual (`CloseOrderService`):** action Tutup SO di halaman SO, hanya untuk pemegang izin `Close:TransSalesOrderHd` (super_admin). Guard:
 1. Status SO harus `open`.
 2. Tidak ada invoice dengan status `unpaid`.
 3. Jika SO punya project berstatus `on_progress` → project diubah ke `cancelled` sebelum SO ditutup.
@@ -147,7 +150,7 @@ Termin disusun di quotation. Saat dibuat, FK `order_hd_id` masih **NULL**; diisi
 | `quotation_hd_id` | FK | Wajib |
 | `order_hd_id` | FK, nullable | Diisi otomatis saat SO dibuat (BR-16) |
 | `sequence` | integer | Urutan tampil |
-| `term_name` | varchar(128) | Mis. `DP`, `Termin 1`, `Pelunasan` |
+| `term_name` | varchar(128) | Bebas, mis. `Termin 1`, `Pelunasan` |
 | `percentage` | integer 0–100 | Persentase (BR-01) |
 | `amount` | decimal(20,6) | **0 saat Draft**; dihitung dan dikunci saat SO dibuat (BR-02) |
 | `progress_threshold` | integer 0–100 | Threshold progress agar Ready to Bill |
@@ -156,11 +159,12 @@ Termin disusun di quotation. Saat dibuat, FK `order_hd_id` masih **NULL**; diisi
 
 ### 3.5 Logika Transisi Otomatis `pending → ready_to_bill`
 
-Transisi dicek pada tiga titik (BR-04):
+Transisi dicek pada dua titik (BR-04) lewat `CheckTermReadyToBillService`:
 
-1. Saat SO dibuat (service `CreateSalesOrderFromQuotationService`).
-2. Saat Project dibuat (ambil kondisi awal progress).
-3. Setiap kali progress project berubah (service `UpdateProjectStageService`).
+1. Saat Project dibuat (`CreateProjectFromSalesOrderService`, progress 0).
+2. Setiap kali progress project berubah (service tahap project, misalnya `UpdateProjectStageStatusService`).
+
+Saat SO dibuat tidak ada pengecekan; semua termin berstatus `pending`.
 
 Pseudocode cek threshold:
 
@@ -175,10 +179,10 @@ foreach ($order->terms()->whereRelation('status', 'code', 'pending')->get() as $
 
 **Catatan:** termin tidak jadi Ready to Bill jika sudah masuk invoice aktif (dicek via `trans_sales_invoice_dt`).
 
-### 3.6 DP: termin khusus threshold 0%
+### 3.6 Termin threshold 0%
 
-- DP didefinisikan sebagai termin dengan `progress_threshold = 0` (BR-04). Tidak bergantung pada urutan atau besar persentase.
-- Threshold 0% menjadi `ready_to_bill` saat project dibuat.
+- Sejak 15 November 2026 tidak ada konsep DP wajib. Termin threshold 0% adalah termin biasa yang ditagih paling awal.
+- Threshold 0% menjadi `ready_to_bill` saat project dibuat, bukan saat SO dibuat.
 - Threshold 0% opsional dan harus unik, sama seperti threshold lain.
 - Untuk Full Payment, satu termin 100% dapat memakai threshold 0–100%.
 
@@ -187,7 +191,7 @@ foreach ($order->terms()->whereRelation('status', 'code', 'pending')->get() as $
 | Service | Lokasi | Fungsi |
 | --- | --- | --- |
 | `CreateSalesOrderFromQuotationService` | `Services/SalesOrder/` | Copy HD/DT, bind termin, set status SO `open` — satu DB transaction (BR-17) |
-| `CheckTermReadyToBillService` | `Services/SalesOrder/` | Cek termin pending yang melewati threshold progress; dipicu saat SO dibuat, Project dibuat, progress tahap berubah |
+| `CheckTermReadyToBillService` | `Services/SalesOrder/` | Cek termin pending yang melewati threshold progress; dipicu saat Project dibuat dan saat progress tahap berubah |
 | `CloseOrderService` | `Services/SalesOrder/` | Tutup SO (`closed`) dengan `close_reason` + `close_notes`; guard tidak ada invoice unpaid; cancel project on_progress |
 
 ## 5. Business Rules yang Dijaga
@@ -196,7 +200,7 @@ foreach ($order->terms()->whereRelation('status', 'code', 'pending')->get() as $
 | --- | --- |
 | **BR-02** | `amount` termin = persentase × grand total quotation; dihitung dan dikunci saat Sales Order dibuat |
 | **BR-04** | Termin Ready to Bill saat `progress ≥ threshold` dan belum di invoice aktif |
-| **BR-13** | Penutupan otomatis setelah Project selesai/semua termin `paid` belum diimplementasikan; flow ini berakhir di SO `open`. |
+| **BR-13** | SO ditutup otomatis saat project Selesai (progress 100%) dan semua termin `paid` (`CompleteProjectService`). |
 | **BR-15** | SO langsung Berjalan saat quotation disetujui. Threshold 0% opsional dan siap ditagih saat project dibuat. |
 | **BR-16** | Termin disusun di Quotation; setelah Approved dikelola dari Sales Order |
 | **BR-17** | Pembuatan Sales Order dalam satu DB transaction (satu Quotation → satu SO → satu Project) |

@@ -111,7 +111,7 @@ Beda dari item: recalc yang dipanggil adalah `RecalculateQuotationService::termA
 Validasi tambahan di `ManageQuotationTermsService::save`:
 
 - `percentage` 1–100, `progress_threshold` 0–100.
-- **Threshold 0 hanya boleh satu** per quotation (DP unik, BR-15).
+- **Threshold antartermin harus unik** per quotation (pesan "Threshold progress sudah dipakai termin lain."). Threshold 0 boleh dipakai, tidak wajib. Aturan lama "tepat satu DP threshold 0" dihapus 15 November 2026.
 - Total `percentage` seluruh termin **tidak boleh > 100**.
 - Edge case: kalau `sequence` yang sama pernah dipakai termin soft-deleted → **restore** baris lama (bukan create baru) untuk mencegah tabrakan unique index.
 - Setelah create/edit/delete, relation manager dispatch `refresh-page` agar tombol Kirim/PDF dan pesan kesiapan ikut diperbarui.
@@ -127,7 +127,7 @@ Dalam `SendQuotationService::execute`:
    |----------|-------|
    | Minimal 1 item | "Quotation harus memiliki minimal satu item." |
    | `Σ percentage = 100` | "Total persentase termin harus 100%." |
-   | Tepat 1 termin threshold 0 | "Quotation harus memiliki tepat satu termin DP dengan threshold 0%." |
+   | Threshold antartermin unik | "Threshold progress antartermin tidak boleh sama." |
 
 3. **Recalc dulu, baru flip status** → `RecalculateQuotationService::totals` memastikan nilai `amount` termin final sebelum terkunci (dibawa ke SO).
 4. Update `status_id` → `sent`.
@@ -152,10 +152,10 @@ sequenceDiagram
     Note over Approve,SO: SO dibuat DULU, baru flip status.<br/>SO service cek status=sent.
     Approve->>SO: execute($quotation)
     SO->>SO: lock + guard status=sent, belum ada order
-    SO->>SO: validasi count/percentage/DP ulang
-    SO->>SO: generate kode SO, copy HD, copy items
+    SO->>SO: validasi kesiapan ulang
+    SO->>SO: generate kode SO (status open), copy HD, copy items
     SO->>SO: update terms: order_hd_id, status
-    Note right of SO: DP (threshold=0) → ready_to_bill<br/>Lainnya → pending
+    Note right of SO: Semua termin → pending
     SO-->>Approve: $order
     Approve->>Approve: update quotation status → approved
     Approve->>DB: COMMIT
@@ -166,7 +166,7 @@ Hal yang mudah salah dipahami:
 - **Urutan**: SO dibuat **sebelum** quotation jadi `approved`. Kalau quotation sudah `approved` duluan, SO service akan reject (guard-nya cek `sent`).
 - **Transaksi nested**: `ApproveQuotationService` dan `CreateSalesOrderFromQuotationService` dua-duanya buka `DB::transaction`. Laravel otomatis bikin SAVEPOINT di call kedua — jadi semua rollback bareng kalau salah satu gagal.
 - **Termin tidak di-copy**: baris termin tetap satu, cuma di-update `order_hd_id`. Akses dari quotation (`$q->terms`) atau SO (`$so->terms`) tetap jalan karena FK `quotation_hd_id` masih utuh.
-- **DP langsung `ready_to_bill`** saat SO lahir — tidak perlu progress project.
+- **Tidak ada termin yang langsung `ready_to_bill`** saat SO lahir. SO langsung `open` (Berjalan); termin threshold 0 baru Siap Ditagih saat project dibuat (sejak 15 November 2026, sebelumnya termin DP langsung siap ditagih).
 
 ### 2.7 Reject & Revise
 

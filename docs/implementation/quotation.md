@@ -22,7 +22,7 @@
 
 ## 2. Service (`app/Services/Quotation/`)
 
-- [x] `SendQuotationService` — Draft → Sent; validasi total `percentage` termin = 100 (BR-01), minimal 1 item, dan tepat satu termin DP threshold 0%
+- [x] `SendQuotationService` — Draft → Sent; validasi total `percentage` termin = 100 (BR-01), minimal 1 item, dan threshold antartermin unik. Syarat "tepat satu termin DP threshold 0%" dihapus 15 November 2026.
 - [x] `QuotationReadinessService` — satu sumber aturan kesiapan untuk tombol Kirim/PDF, guard `SendQuotationService`, dan guard `QuotationPdfDataService`
 - [x] `RecalculateQuotationService` — satu service dengan dua method: `totals()` menghitung ulang subtotal/diskon/PPN/grand total lalu delegasi ke `termAmounts()`; `termAmounts()` simpan nilai `amount` termin proporsional (sisa pembulatan jatuh ke termin terakhir saat total persentase 100%)
 - [x] `ApproveQuotationService` — Sent → Approved; dalam `DB::transaction` panggil `CreateSalesOrderFromQuotationService` (BR-17)
@@ -52,7 +52,7 @@ Group: **Penjualan**.
 
 ### 3.2 Custom Action
 
-- [x] `SendAction` — visible saat status `draft` dan quotation siap (minimal satu item, total termin 100%, tepat satu DP); panggil `SendQuotationService`
+- [x] `SendAction` — visible saat status `draft` dan quotation siap (minimal satu item, total termin 100%, threshold unik); panggil `SendQuotationService`
 - [x] `ApproveAction` — visible saat status `sent`; `requiresConfirmation` + modal deskripsi (SO akan dibuat, data terkunci)
 - [x] `RejectAction` — visible saat status `sent`
 - [x] `ReviseAction` — visible saat status `sent`
@@ -71,15 +71,8 @@ Notifikasi yang terkait langsung dengan transisi Quotation:
 
 - [ ] (Opsional) `QuotationApprovedNotification` — ke Marketing/Owner saat Approved (log internal)
 
-Notifikasi `TermReadyToBillNotification` (DP langsung ready-to-bill setelah SO dibuat) dilacak di [sales-order-term.md](sales-order-term.md).
+Notifikasi `TermReadyToBillNotification` (termin menjadi Siap Ditagih karena progress project) dilacak di [sales-order-term.md](sales-order-term.md).
 
 ## 6. Test
 
-- [x] `TransactionSchemaTest::test_transaction_tables_and_relationships_support_the_sales_flow` — relasi Quotation ↔ Items ↔ Terms ↔ Order
-- [x] `TransactionSchemaTest::test_transaction_sample_seeder_creates_an_idempotent_dp_flow` — seeder sampel Draft/Sent/Approved
-- [ ] Feature test flow **Send**: total termin 100%, tepat satu DP threshold 0%, Draft → Sent; tanpa DP atau DP ganda ditolak
-- [ ] Feature test flow **Revisi**: Sent → Draft, histori status tercatat
-- [ ] Feature test flow **Reject**: Sent → Rejected
-- [ ] Unit test `ApproveQuotationService` memicu `CreateSalesOrderFromQuotationService` dalam satu transaction
-
-> Catatan: `TransactionSchemaTest` yang ada hanya memverifikasi schema, relasi, dan seeder. Flow end-to-end (Send → Approve → SO terbentuk → termin bind) belum diuji.
+Test PHPUnit (termasuk `TransactionSchemaTest`) dihapus 15 November 2026. Cakupan sekarang lewat E2E `tests/e2e/flows/quotation-to-so.spec.ts`: threshold duplikat ditolak, Ditolak tanpa SO, revisi lalu disetujui menghasilkan satu SO. Spec belum dijalankan sejak ditulis ulang 15 November. Celah (BR-01, BR-11 penuh, role negatif) ada di [../testing/quotation-to-sales-order.md](../testing/quotation-to-sales-order.md) §6.

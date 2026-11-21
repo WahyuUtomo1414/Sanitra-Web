@@ -2,6 +2,8 @@
 
 **Tujuan:** menyediakan halaman untuk membuat dan mengelola project. Halaman hanya memanggil service dari [02-service-flow.md](02-service-flow.md); tidak ada aturan bisnis di halaman.
 
+> **Pembaruan 15 November 2026:** membuat project, menyunting struktur tahap, dan menyelesaikan kendala sekarang dilakukan **PPIC**, bukan Teknis. Teknis hanya Ubah Status tahap dan Catat Kendala. Matriks lengkap di [04-permission-notifikasi.md §2](04-permission-notifikasi.md). Detail pekerjaan memakai `PointListTextarea` (satu baris satu poin, disimpan JSON), bukan `Textarea` biasa. Semua migration sudah dijalankan; halaman Project belum diperiksa di browser.
+
 **Acuan:** [filament-resource.md](../../filament-resource.md), [implementation/ui-conventions.md](../../implementation/ui-conventions.md).
 
 **Contoh yang ditiru:** `app/Filament/Resources/TransSalesOrderHds/` (struktur resource transaksi, aksi kustom, halaman kustom) dan `app/Filament/Resources/MsClients/RelationManagers/DocumentsRelationManager.php` (unggah dokumen ke `ms_document`).
@@ -103,6 +105,6 @@ Buat dengan `php artisan make:filament-relation-manager`. Lihat opsinya dengan `
 
 ## Selesai bila
 
-Pengguna Teknis dapat menjalankan alur project dari membuat project sampai Completed lewat UI, mencatat dan menyelesaikan kendala, dan Owner dapat melakukan override pada tahap terkunci.
+PPIC dapat menjalankan alur project dari membuat project sampai Completed lewat UI serta mencatat dan menyelesaikan kendala, Teknis dapat mengubah status tahap dan mencatat kendala, dan super_admin dapat melakukan override pada tahap terkunci.
 
 Verifikasi rute menemukan empat rute Project setelah melewati cache rute lama dengan `APP_ROUTES_CACHE` khusus proses. Tampilan browser belum diperiksa.

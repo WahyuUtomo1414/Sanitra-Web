@@ -1,6 +1,8 @@
 # Database Aplikasi Web Sanitra
 
-**Status:** Semua migration master dan infrastruktur sudah dijalankan; tabel transaksi belum dibuat · **Acuan:** [SRS v1.3](https://drive.google.com/file/d/1UPHenlYyMfJjUuIgG9wFn3pJP2gAAPq0/view), [ERD Sanitra](../../../Berkas/Sanitra-ERD.drawio%20%282%29.png) · **Terkait:** [PRD](prd.md), [bisnis-flow/](bisnis-flow/full-flow.md)
+**Status per 21 November 2026:** semua migration master, infrastruktur, dan transaksi sudah dijalankan, termasuk `trans_project_issue` (15 Nov) dan `trans_bast` (16 Nov) · **Acuan:** SRS v2.0 (10 November 2026, `Berkas/Dokumen Utama/`; lihat [srs.md](srs.md)), [ERD Sanitra](../../../Berkas/Sanitra-ERD.drawio%20%282%29.png) · **Terkait:** [bisnis-flow/](bisnis-flow/full-flow.md)
+
+> **Cara membaca dokumen ini.** Bagian §1 dan urutan migration (§6) ditulis saat SRS v1.3 dan sebagian kalimatnya masih menyebut "tabel transaksi belum dibuat" atau "invoice DP"; tabel per kolom di §4 sudah mengikuti kode. Penyimpangan teknis dari SRS v2.0 yang sudah diputuskan ada di [srs.md](srs.md) §3. Tabel milik paket tambahan yang **belum dikerjakan** (Planning/Kurva S Konstruksi dan Support Service: `planning_hd/dt`, `service_contract`, `service_period`, `daily_report`, dan seterusnya di SRS hlm. 31–32) belum ada di dokumen ini maupun di database. BAST memakai satu tabel `trans_bast` (§4.27), bukan lima tabel SRS. Kolom `trans_sales_term.percentage` masih `integer` (desimal ditunda, [srs.md](srs.md) §3 no. 4).
 
 ## 1. Ringkasan
 
@@ -12,10 +14,10 @@ Perubahan penting dari ERD awal (SRS v1.0 → v1.3):
 - Entitas baru: `trans_sales_order_hd/dt` sebagai salinan kontrak dari quotation Approved.
 - `trans_sales_term` memiliki FK `quotation_hd_id` (wajib, lokasi penyusunan) dan `order_hd_id` (nullable awalnya, diisi saat SO dibuat).
 - `trans_project_hd` sekarang punya FK `order_hd_id` (bukan langsung `quotation_hd_id`).
-- `trans_sales_invoice_hd.project_hd_id` **nullable** karena invoice DP dibuat sebelum project ada.
-- `ms_status` mendefinisikan 30 status untuk 9 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
+- `trans_sales_invoice_hd.project_hd_id` **nullable**. Alasan awalnya invoice DP sebelum project ada; sejak DP dihapus (15 November 2026) termin hanya bisa ditagih setelah project dibuat, jadi dalam alur sekarang kolom ini selalu terisi.
+- `ms_status` mendefinisikan 29 status untuk 9 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
 
-Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada ERD). Nama kolom dinormalkan dari typo ERD: `employee_id`, `address`, `progress_weight`, `progress_before`, `progress_after`. Perubahan ini harus dibawa kembali ke ERD agar seragam. Semua model dan migration master sudah dibuat dan dijalankan; migration tabel transaksi belum dibuat.
+Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada ERD). Nama kolom dinormalkan dari typo ERD: `employee_id`, `address`, `progress_weight`, `progress_before`, `progress_after`. Perubahan ini harus dibawa kembali ke ERD agar seragam. Semua model dan migration (master, infrastruktur, transaksi) sudah dibuat dan dijalankan.
 
 ## 2. Daftar tabel dan model
 
@@ -222,7 +224,7 @@ Tabel memakai `MasterTableColumns` dan index gabungan (`ref_type`, `ref_id`). Pa
 
 Jenis project yang menjadi dasar workflow tahap. Model: `MsProjectType`.
 
-Seeder contoh mengisi tiga tipe: Kontraktor, Konsultan, dan Service dan Maintenance, beserta contoh tahap workflow masing-masing.
+`ProjectSeeder` saat ini hanya mengisi tipe **Konsultan** dengan 10 tahap workflow, dan menonaktifkan tipe lama. Tipe Konstruksi dan Support Service (nama sesuai SRS v2.0; seeder awal memakai "Kontraktor" dan "Service dan Maintenance") ditambahkan saat paketnya dikerjakan.
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
@@ -315,7 +317,7 @@ Status proses per tipe entitas. Model: `MsStatus`.
 | `name` | varchar(128) | tidak | Label status. |
 | `description` | text | ya | Keterangan. |
 
-Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **30 status** untuk **9 tipe** entitas. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
+Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **29 status** untuk **9 tipe** entitas (dihitung ulang 21 November 2026 dari enum; angka 30 sebelumnya keliru). Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
 
 Daftar lengkap:
 
@@ -445,7 +447,7 @@ Termin yang disepakati. Disusun di quotation, dikelola di Sales Order setelah Ap
 | `term_name` | varchar(128) | tidak | Nama termin. |
 | `percentage` | integer | tidak | Persentase nilai quotation. |
 | `amount` | decimal(20,6) | tidak | Nilai termin; `0` saat Draft, dihitung dan dikunci saat SO dibuat (BR-02). |
-| `progress_threshold` | integer | tidak | Minimal progress agar siap tagih. Threshold `0` = DP (BR-04). |
+| `progress_threshold` | integer | tidak | Minimal progress agar siap tagih (BR-04). Unik per quotation; `0` boleh dipakai dan siap ditagih saat project dibuat. |
 | `notes` | text | ya | Catatan termin. |
 | `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `term`. |
 
@@ -471,7 +473,7 @@ Header project yang berasal dari Sales Order (BR-15). Model: `TransProjectHd`.
 | `notes` | text | ya | Catatan project. |
 | `status_id` | bigint unsigned | tidak | FK ke `ms_status.id` tipe `project`. |
 
-Dalam alur target SRS v2.0, tim Teknis membuat Project dari SO Berjalan yang belum memiliki Project. Pelepasan guard DP di service Project dijadwalkan pada task Konsultan 02.
+PPIC (atau super_admin) membuat Project dari SO Berjalan yang belum memiliki Project, tanpa syarat pembayaran.
 
 ### 4.19 `trans_project_dt`
 
@@ -536,7 +538,7 @@ Header invoice/tagihan. Model: `TransSalesInvoiceHd`.
 | `code` | varchar(50) | tidak | Nomor invoice, format `INV/YY/MM/0001`. |
 | `transaction_date` | date | tidak | Tanggal invoice. |
 | `order_hd_id` | bigint unsigned | tidak | FK ke `trans_sales_order_hd.id`; **wajib** (invoice selalu dari SO). |
-| `project_hd_id` | bigint unsigned | **ya** | FK ke `trans_project_hd.id`; **nullable** untuk invoice DP yang dibuat sebelum project ada. |
+| `project_hd_id` | bigint unsigned | **ya** | FK ke `trans_project_hd.id`; **nullable** (sisa model invoice DP; dalam alur sekarang selalu terisi). |
 | `quotation_hd_id` | bigint unsigned | tidak | FK ke `trans_sales_quotation_hd.id`; disalin dari SO untuk referensi. |
 | `client_id` | bigint unsigned | tidak | Disalin dari SO. |
 | `company_id` | bigint unsigned | tidak | Disalin dari SO. |
@@ -659,8 +661,8 @@ Satu tabel untuk dokumen Berita Acara Serah Terima, tanpa header-detail (diromba
 | `trans_sales_quotation_hd` | `trans_sales_order_hd.quotation_hd_id` | satu quotation Approved memiliki tepat satu Sales Order (unique, BR-17) |
 | `trans_sales_order_hd` | `trans_sales_order_dt.order_hd_id`, `trans_sales_term.order_hd_id` | satu Sales Order memiliki banyak item (salinan) dan termin |
 | `trans_sales_order_hd` | `trans_project_hd.order_hd_id` | satu Sales Order memiliki maksimal satu Project (unique, BR-17) |
-| `trans_sales_order_hd` | `trans_sales_invoice_hd.order_hd_id` | satu Sales Order dapat memiliki banyak invoice (DP + progress + pelunasan) |
-| `trans_project_hd` | `trans_project_dt.project_hd_id`, `trans_project_monitoring.project_hd_id`, `trans_sales_invoice_hd.project_hd_id` | satu project memiliki banyak tahap, log, dan invoice (invoice DP boleh belum punya project) |
+| `trans_sales_order_hd` | `trans_sales_invoice_hd.order_hd_id` | satu Sales Order dapat memiliki banyak invoice (satu atau lebih termin per invoice) |
+| `trans_project_hd` | `trans_project_dt.project_hd_id`, `trans_project_monitoring.project_hd_id`, `trans_sales_invoice_hd.project_hd_id` | satu project memiliki banyak tahap, log, kendala, BAST, dan invoice |
 | `trans_sales_invoice_hd` | `trans_sales_invoice_dt.invoice_hd_id`, `trans_sales_payment.invoice_hd_id` | satu invoice memiliki banyak baris termin dan pembayaran |
 | `trans_sales_invoice_dt` | `trans_sales_term.id` via `sales_term_id` | satu termin hanya boleh masuk satu invoice aktif |
 | `ms_status` | seluruh `status_id`, `status_before_id`, `status_after_id` | status dibatasi menurut `type` entitas |
@@ -681,7 +683,7 @@ Relasi status pada aplikasi harus memeriksa `type` yang sesuai. Foreign key ke `
 10. `trans_project_hd` (FK ke `trans_sales_order_hd`), `trans_project_dt`, `trans_project_monitoring`.
 11. `trans_sales_invoice_hd` (FK ke `trans_sales_order_hd` wajib, FK ke `trans_project_hd` nullable), `trans_sales_invoice_dt`, `trans_sales_payment`.
 
-Migration ekstensi `ms_client_contact` dan `ms_document` berjalan setelah `ms_client`. Tabel infrastruktur `sys_code_sequence` dan `sys_import_log` berjalan setelah tabel master; `sys_error_log` berjalan setelah `users`. Semua migration master dan infrastruktur sudah dijalankan; migration tabel transaksi (langkah 7–11) belum dibuat.
+Migration ekstensi `ms_client_contact` dan `ms_document` berjalan setelah `ms_client`. Tabel infrastruktur `sys_code_sequence` dan `sys_import_log` berjalan setelah tabel master; `sys_error_log` berjalan setelah `users`. Semua migration di atas sudah dijalankan, ditambah migration 15–16 November 2026 (`trans_project_issue`, kolom `work_detail` JSON, `trans_bast`).
 
 Migration `down()` menghapus foreign key tambahan dan tabel dalam urutan terbalik. Proyek memakai `users` dari bawaan Laravel; nama `user` pada ERD tidak dipakai.
 

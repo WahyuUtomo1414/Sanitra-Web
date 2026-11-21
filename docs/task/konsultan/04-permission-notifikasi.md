@@ -6,7 +6,7 @@
 
 ## Pembaruan 15 November 2026 — role Admin dan PPIC
 
-Keputusan pemilik project setelah task ini selesai. Bagian ini menggantikan tabel dan daftar di bawah bila bertentangan.
+Keputusan pemilik project setelah task ini selesai. Matriks di §2 sudah disesuaikan dengan keputusan ini dan dengan `RoleSeeder` (dicek 21 November 2026). Isi §3 dan §1 adalah riwayat pengerjaan awal yang masih memakai empat role.
 
 | Role | Cakupan |
 | --- | --- |
@@ -22,24 +22,26 @@ Keputusan pemilik project setelah task ini selesai. Bagian ini menggantikan tabe
 
 ## 1. Sudah sesuai (jangan diubah)
 
-- `ProjectCreatedNotification` — email ke Teknis dan PIC saat project dibuat.
+- `ProjectCreatedNotification` — email saat project dibuat (penerima sekarang PPIC dan Teknis, lihat pembaruan di atas).
 - `TermReadyToBillNotification` — email ke Finance saat termin Ready to Bill.
 
-## 2. Matriks izin
+## 2. Matriks izin (berlaku)
 
-| Izin | super_admin | Teknis | Marketing | Finance |
-| --- | --- | --- | --- | --- |
-| `ViewAny:TransProjectHd`, `View:TransProjectHd` | ✓ | ✓ | ✓ | ✓ |
-| `Create:TransProjectHd`, `Update:TransProjectHd` | ✓ | ✓ | – | – |
-| `UpdateStageStatus:TransProjectHd` | ✓ | ✓ | – | – |
-| `ManageStages:TransProjectHd` | ✓ | ✓ | – | – |
-| `CreateIssue:TransProjectHd` | ✓ | ✓ | – | – |
-| `ResolveIssue:TransProjectHd` | ✓ | ✓ (hanya bila PIC project) | – | – |
-| `Override:TransProjectHd` | ✓ | – | – | – |
+| Izin | super_admin | PPIC | Teknis | Marketing | Finance |
+| --- | --- | --- | --- | --- | --- |
+| `ViewAny:TransProjectHd`, `View:TransProjectHd` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `Create:TransProjectHd`, `Update:TransProjectHd` | ✓ | ✓ | – | – | – |
+| `UpdateStageStatus:TransProjectHd` | ✓ | ✓ | ✓ | – | – |
+| `ManageStages:TransProjectHd` | ✓ | ✓ | – | – | – |
+| `CreateIssue:TransProjectHd` | ✓ | ✓ | ✓ | – | – |
+| `ResolveIssue:TransProjectHd` | ✓ | ✓ | – | – | – |
+| `Override:TransProjectHd` | ✓ | – | – | – | – |
 
-Pembatasan "hanya bila PIC project" dijaga di `ResolveProjectIssueService`, bukan di permission.
+Admin tidak memegang izin Project. Syarat "harus PIC project" untuk menyelesaikan kendala sudah dihapus; `ResolveProjectIssueService` hanya menerima PPIC atau super_admin.
 
-## 3. Pekerjaan
+## 3. Pekerjaan (riwayat pengerjaan awal, empat role)
+
+Daftar di bawah ditulis sebelum role PPIC ada. Izin Teknis yang disebut di sini (`Create`, `Update`, `ManageStages`, `ResolveIssue`) sudah dipindah ke PPIC; yang berlaku adalah §2.
 
 - [x] `config/filament-shield.php` → `custom_permissions`: tambah lima izin kustom dengan label Indonesia:
   - `UpdateStageStatus:TransProjectHd` → `'Ubah Status Tahap'`
@@ -70,13 +72,13 @@ Pembatasan "hanya bila PIC project" dijaga di `ResolveProjectIssueService`, buka
 
 ## Verifikasi
 
-- Hitung di `RoleSeeder`: role Teknis punya tepat 8 izin berakhiran `TransProjectHd`. Seeder **tidak dijalankan agent**.
+- Hitung di `RoleSeeder`: role PPIC punya tepat 8 izin berakhiran `TransProjectHd`, Teknis 4 (`ViewAny`, `View`, `UpdateStageStatus`, `CreateIssue`). Seeder **tidak dijalankan agent**.
 - `php -l` dan `vendor/bin/pint --dirty --format agent`.
 
 Perintah database dijalankan pemilik project; daftarnya di [task/README.md](../README.md) bagian "Perintah database".
 
 ## Selesai bila
 
-Empat role melihat menu dan tombol project sesuai matriks, dan aksi ditolak di server bila dipanggil tanpa izin.
+Setiap role melihat menu dan tombol project sesuai matriks §2, dan aksi ditolak di server bila dipanggil tanpa izin.
 
 Aksi memakai otorisasi Filament `authorize()` untuk visibilitas dan `Gate::authorize()` di handler mutasi. Aksi Buat Project membuka halaman create yang diperiksa policy. Shield membuat satu policy dan nol permission.

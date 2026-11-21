@@ -1,8 +1,19 @@
 # E2E Testing Strategy — Playwright
 
-**Status:** Infra setup selesai & terverifikasi penuh (§2.1). Seluruh 10 resource master punya spec dan **lulus matriks penuh 4 role, 60 passed/0 failed, dikonfirmasi 2x run berturut-turut** (§2.2). Resource transaksi (§2.3) belum ditulis. Business flow (§2.4) baru **1 dari 5 file** (`quotation-to-so.spec.ts`, **hijau 8 Nov: 6 passed/0 failed, 2x run**) — rantai Invoice → Payment → SO `open` masih nol coverage.
+**Status per 21 November 2026**
 
-**E2E adalah satu-satunya jalur testing otomatis di proyek ini** (keputusan 8 November 2026) — lihat bagian kebijakan di bawah dan [`../testing-safety.md`](../testing-safety.md) §1.2.
+| Area | Spec | Hasil terakhir |
+| --- | --- | --- |
+| Infra (§2.1) | `auth.setup.ts`, `smoke.spec.ts`, `start-server.sh` | Terverifikasi |
+| Resource master (§2.2) | 10 file `resources/ms-*.spec.ts` | 60 passed / 36 skipped / 0 failed (6 Nov, 2x run) |
+| Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | **Belum pernah dijalankan** |
+| Flow Quotation → SO (§2.4) | `flows/quotation-to-so.spec.ts` | Hijau 8 Nov dengan model DP lama. Ditulis ulang 15 Nov (tanpa DP); versi baru **belum pernah dijalankan** |
+| Flow Konsultan (§2.4) | `flows/konsultan-project.spec.ts` (4 test) | **Belum pernah dijalankan** |
+| Flow BAST (§2.4) | `flows/bast.spec.ts` (2 test) | Lulus di project Teknis (18 dan 21 Nov) |
+
+Jadi yang terbukti hijau hanya master dan BAST. Klaim hijau untuk alur Konsultan belum terverifikasi.
+
+**E2E adalah satu-satunya jalur testing otomatis di proyek ini.** Keputusan dibuat 8 November 2026; seluruh file PHPUnit (`tests/Feature`, `tests/Unit`, `tests/TestCase.php`, `phpunit.xml`) dihapus 15 November 2026. Lihat bagian kebijakan di bawah dan [`../testing-safety.md`](../testing-safety.md) §1.2.
 
 ## Kebijakan: E2E adalah satu-satunya jalur testing otomatis
 
@@ -10,10 +21,10 @@
 
 Ringkasnya untuk dokumen ini:
 
-- Jangan menulis apa pun di `tests/Feature/` atau `tests/Unit/`, dan jangan menawarkannya sebagai alternatif ketika sebuah aturan bisnis terasa lebih pas diuji di level service. Pindahkan ke `flows/` atau catat sebagai tidak tercakup.
+- Folder `tests/Feature/` dan `tests/Unit/` sudah tidak ada. Jangan membuatnya lagi, dan jangan menawarkan test PHPUnit sebagai alternatif ketika sebuah aturan bisnis terasa lebih pas diuji di level service. Pindahkan ke `flows/` atau catat sebagai tidak tercakup.
 - Karena E2E kini satu-satunya jaring, **cakupan `flows/` jadi tanggung jawab tunggal** untuk seluruh aturan bisnis BR-01 s/d BR-17 yang bisa dijangkau UI.
 - Satu aturan memang tidak terjangkau: **BR-02** (nilai termin dikunci) tidak bisa diuji dari browser karena quotation `Disetujui` read-only. Diterima sebagai gap — jangan dibuat test yang kelihatan menutupinya padahal hanya membandingkan nilai statis.
-- Beban keamanan pindah sepenuhnya ke `tests/e2e/start-server.sh`. Guard di sana bukan setup biasa — lihat `../testing-safety.md` §4.3.
+- Beban keamanan pindah sepenuhnya ke `tests/e2e/start-server.sh`. Guard di sana bukan setup biasa — lihat `../testing-safety.md` §4.2.
 
 Dokumen ini adalah index. Detail tiap strategi ada di file terpisah:
 
@@ -30,34 +41,38 @@ Dokumen ini adalah index. Detail tiap strategi ada di file terpisah:
 
 Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**, bukan tempat development test. Konfigurasi saat ini sengaja mengunci suite mutasi data ke server E2E lokal pada `http://127.0.0.1:8011`; smoke test staging perlu konfigurasi terpisah yang hanya membaca data.
 
-**⚠️ Peringatan penting (beda dari PHPUnit):** Playwright menjalankan browser sungguhan terhadap server Laravel. Karena itu `webServer` membuat server `APP_ENV=testing` dan database SQLite sementara sendiri (lihat `docs/testing-safety.md`). Artinya:
+**⚠️ Peringatan penting:** Playwright menjalankan browser sungguhan terhadap server Laravel. Karena itu `webServer` membuat server `APP_ENV=testing` dan database SQLite sementara sendiri (lihat `docs/testing-safety.md`). Artinya:
 
 - Jangan mengubah `baseURL` ke server aplikasi biasa atau staging untuk suite yang membuat, mengubah, dan menghapus data.
-- **⚠️ KOREKSI (6 November 2026):** dokumen ini sebelumnya menyatakan "insiden MySQL terhapus itu soal PHPUnit/`migrate:fresh`; server E2E terpisah mencegah Playwright menyentuh MySQL aplikasi". **Pernyataan itu salah dan sudah terbantah di lapangan.** Akar masalah insiden 11 Oktober adalah `bootstrap/cache/config.php`, bukan PHPUnit — dan akar yang sama kambuh di E2E pada 6 November: request HTTP dari browser benar-benar menulis ke MySQL `sanitra` asli, record `E2E%` sempat terbentuk di sana (lihat insiden di §2.1 bawah dan `docs/testing-safety.md` §1.1). Yang mencegah Playwright menyentuh MySQL **bukan** fakta bahwa ia "E2E", melainkan 4 guard eksplisit di `tests/e2e/start-server.sh` (`docs/testing-safety.md` §4.3). Jangan pernah mengandalkan "ini kan E2E, jadi aman".
+- **⚠️ KOREKSI (6 November 2026):** dokumen ini sebelumnya menyatakan "insiden MySQL terhapus itu soal PHPUnit/`migrate:fresh`; server E2E terpisah mencegah Playwright menyentuh MySQL aplikasi". **Pernyataan itu salah dan sudah terbantah di lapangan.** Akar masalah insiden 11 Oktober adalah `bootstrap/cache/config.php`, bukan PHPUnit — dan akar yang sama kambuh di E2E pada 6 November: request HTTP dari browser benar-benar menulis ke MySQL `sanitra` asli, record `E2E%` sempat terbentuk di sana (lihat insiden di §2.1 bawah dan `docs/testing-safety.md` §1.1). Yang mencegah Playwright menyentuh MySQL **bukan** fakta bahwa ia "E2E", melainkan 4 guard eksplisit di `tests/e2e/start-server.sh` (`docs/testing-safety.md` §4.2). Jangan pernah mengandalkan "ini kan E2E, jadi aman".
 
 ## 1. Stack & Flow Testing
 
 - **Library:** `@playwright/test` (TypeScript).
 - **Browser:** default pakai Chromium bawaan Playwright (`npx playwright install`). Kalau butuh Chrome asli (bukan Chromium), pakai `channel: 'chrome'` di config + `npx playwright install chrome`.
-- **Struktur folder (usulan):**
+- **Struktur folder (kondisi 21 November 2026):**
 
   ```text
+  playwright.config.ts          # di root project
   tests/e2e/
-    playwright.config.ts
+    auth.setup.ts               # login serial semua role, simpan storageState
+    smoke.spec.ts
+    start-server.sh             # server E2E terisolasi (port 8011, SQLite sementara)
     fixtures/
-      auth.ts          # login helper per role, storageState
+      roles.ts                  # kredensial 6 role
     resources/
-      ms-item.spec.ts
-      trans-sales-quotation-hd.spec.ts
-      ...
+      master-resource.ts        # helper generik spec master
+      ms-*.spec.ts              # 10 resource master
+      trans-project-hd.spec.ts
     flows/
+      quotation-helpers.ts
+      project-helpers.ts        # termasuk rolePage()
       quotation-to-so.spec.ts
-      so-term-to-invoice.spec.ts
-      invoice-to-payment.spec.ts
-      full-flow.spec.ts
+      konsultan-project.spec.ts
+      bast.spec.ts
   ```
 
-- **Auth:** Filament panel butuh login per role (`SuperAdmin`/Marketing/Finance/Teknis — enum `App\Enums\RoleName`). Gunakan `storageState` Playwright: login sekali per role lewat setup project, simpan session, dipakai ulang di semua test supaya tidak login berulang-ulang. User test diambil dari `UserSeeder`.
+- **Auth:** Filament panel butuh login per role (enum `App\Enums\RoleName`: super_admin, Admin, Marketing, Finance, Teknis, PPIC). `auth.setup.ts` login **keenam role** secara serial dan menyimpan `storageState` masing-masing. `playwright.config.ts` hanya punya **4 project browser** (super-admin, marketing, finance, teknis); role Admin dan PPIC dipakai di dalam test lewat `rolePage(browser, 'ppic')` dari `flows/project-helpers.ts`. User test diambil dari `UserSeeder`.
 - **Data:** `start-server.sh` menjalankan `SanitraMasterSeeder` (termasuk role dan user) pada SQLite sementara sebelum suite. Test transaksi idealnya self-contained (buat data sendiri di dalam test / `beforeEach`), bukan bergantung urutan test lain.
 - **CI:** belum relevan sekarang (belum ada CI pipeline disebut di docs) — jalankan manual dulu lewat `npx playwright test`.
 
@@ -67,20 +82,20 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
 
 - `@playwright/test` ter-install sebagai devDependency, Chromium ter-download (`npx playwright install chromium`).
 - `playwright.config.ts` di root project: `testDir: ./tests/e2e`, `baseURL` tetap `http://127.0.0.1:8011`, reporter HTML. `webServer` menjalankan `tests/e2e/start-server.sh` yang membuat database SQLite sementara, memastikan `APP_ENV=testing` dan koneksi SQLite, lalu migrate, seed, dan menjalankan server E2E. `reuseExistingServer: false` mencegah suite menumpang server lain di port itu.
-- Project `setup` (`tests/e2e/auth.setup.ts`) login ke `/dashboard/login` untuk 4 role (`super@gmail.com`, `marketing@gmail.com`, `finance@gmail.com`, `teknis@gmail.com` — password `12345678`, sesuai `database/seeders/UserSeeder.php`), simpan `storageState` ke `playwright/.auth/<role>.json`.
+- Project `setup` (`tests/e2e/auth.setup.ts`) login ke `/dashboard/login` untuk semua role di `fixtures/roles.ts`: semula 4 (`super@gmail.com`, `marketing@gmail.com`, `finance@gmail.com`, `teknis@gmail.com`), sejak 15 November ditambah `admin@gmail.com` dan `ppic@gmail.com` — password sesuai `database/seeders/UserSeeder.php`. `storageState` disimpan ke `playwright/.auth/<role>.json`.
 - 4 project test terpisah (`chromium-super-admin`, `chromium-marketing`, `chromium-finance`, `chromium-teknis`), masing-masing `dependencies: ['setup']` dan pakai `storageState` role terkait — jadi test apapun yang ditulis di `tests/e2e/resources/` atau `tests/e2e/flows/` otomatis jalan 4x (satu per role) kecuali di-filter.
 - Kredensial role: `tests/e2e/fixtures/roles.ts` (single source of truth, dipakai `auth.setup.ts`).
 - Smoke test `tests/e2e/smoke.spec.ts` — verifikasi semua role berhasil login & reach `/dashboard` tanpa ke-redirect balik ke login. **8/8 test passed** saat verifikasi (4 auth setup + 4 smoke run per role).
 - `package.json` scripts: `npm run test:e2e`, `test:e2e:ui` (mode UI interaktif), `test:e2e:report` (buka HTML report terakhir).
 - `.gitignore` ditambah `/playwright/.auth/`, `/playwright-report/`, `/test-results/`, `/blob-report/`.
 - `typescript` + `@types/node` (devDependency) dan `tsconfig.json` ditambahkan supaya editor bisa type-check file `.ts` di `tests/e2e/` dan `playwright.config.ts` — tanpa ini editor menampilkan error merah palsu (bukan error Playwright beneran) karena tidak ada TypeScript compiler di project.
-- `tests/e2e/start-server.sh` — server E2E terisolasi (SQLite temp file, port 8011) yang dijalankan `webServer` config, lengkap dengan 4 fix bug tersembunyi (lihat insiden 6 November di bawah): `rm -f bootstrap/cache/config.php` (cegah config cache basi bikin nulis ke MySQL asli), `APP_LOCALE=id` eksplisit, `shield:generate` sebelum seed (biar permission super_admin lengkap), `--no-reload` di `php artisan serve` (tanpa ini SEMUA env var custom di-strip diam-diam oleh Laravel), `CACHE_STORE=array` (bukan `file`, biar rate limiter tidak numpuk ke disk yang dipakai bersama app asli), dan `config/filesystems.php` disk `tmp-for-tests` (fix upload file gagal 500 saat `APP_ENV=testing`).
+- `tests/e2e/start-server.sh` — server E2E terisolasi (SQLite temp file, port 8011) yang dijalankan `webServer` config, lengkap dengan perbaikan dari insiden 6 November di bawah (4 bug utama, ditambah dua penyesuaian pendukung `APP_LOCALE` dan `CACHE_STORE`): `rm -f bootstrap/cache/config.php` (cegah config cache basi bikin nulis ke MySQL asli), `APP_LOCALE=id` eksplisit, `shield:generate` sebelum seed (biar permission super_admin lengkap), `--no-reload` di `php artisan serve` (tanpa ini SEMUA env var custom di-strip diam-diam oleh Laravel), `CACHE_STORE=array` (bukan `file`, biar rate limiter tidak numpuk ke disk yang dipakai bersama app asli), dan `config/filesystems.php` disk `tmp-for-tests` (fix upload file gagal 500 saat `APP_ENV=testing`).
 
 **Gotcha ditemukan saat verifikasi (general, auth):**
 
 - Label form Filament login ini **Bahasa Indonesia** ("Alamat email", "Kata sandi", tombol "Masuk"), bukan default Filament Inggris — karena `App\Filament\Pages\Auth\Login` custom (cek `app/Filament/Pages/Auth/Login.php` kalau ada perubahan copy). Locator `getByLabel('Kata sandi')` juga ambigu (strict mode violation) karena tombol "Tampilkan/Sembunyikan kata sandi" match label yang sama — harus pakai `getByRole('textbox', { name: 'Kata sandi' })`.
 - **Rate limit login Filament kena saat 4 role login paralel** ("Terlalu banyak permintaan... coba lagi dalam X detik"). `fullyParallel: true` di config bikin `auth.setup.ts` nembak 4 login nyaris bersamaan, trigger rate limiter bawaan Filament. Fix: `setup.describe.configure({ mode: 'serial' })` di `auth.setup.ts` supaya ke-4 login jalan berurutan, bukan paralel.
-- **Rate limiter login itu keras: maksimal 5 percobaan per 60 detik per IP, BUKAN per akun** (`vendor/danharrin/livewire-rate-limiting`, dipakai `Filament\Auth\Pages\Login::authenticate()` via `$this->rateLimit(5)`, key = `sha1("App\Filament\Pages\Auth\Login|authenticate|<ip>")`). Satu kali `npm run test:e2e` sudah memakai 4 dari 5 slot (4 login role). **Dua kali run berturut-turut dalam &lt;60 detik akan kena limit di percobaan login ke-5.** Kalau ini terjadi, bukan bug — tunggu ~60 detik, atau clear manual:
+- **Rate limiter login itu keras: maksimal 5 percobaan per 60 detik per IP, BUKAN per akun.** Catatan 21 November: setup sekarang login 6 role, melebihi angka 5 itu, tetapi run BAST 18 dan 21 November tetap lulus (server E2E memakai `CACHE_STORE=array`). Bila pesan "Terlalu banyak permintaan" muncul lagi, mulai diagnosis dari sini. Uraian awal: (`vendor/danharrin/livewire-rate-limiting`, dipakai `Filament\Auth\Pages\Login::authenticate()` via `$this->rateLimit(5)`, key = `sha1("App\Filament\Pages\Auth\Login|authenticate|<ip>")`). Satu kali `npm run test:e2e` sudah memakai 4 dari 5 slot (4 login role). **Dua kali run berturut-turut dalam &lt;60 detik akan kena limit di percobaan login ke-5.** Kalau ini terjadi, bukan bug — tunggu ~60 detik, atau clear manual:
   ```bash
   php artisan tinker --execute='
   foreach (["127.0.0.1", "::1"] as $ip) {
@@ -107,7 +122,7 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
 **Cara run:**
 
 ```bash
-npm run test:e2e           # headless, semua project (setup + 4 role)
+npm run test:e2e           # headless, semua project (setup 6 role + 4 project browser)
 npm run test:e2e:ui        # mode UI interaktif
 npm run test:e2e:report    # buka HTML report terakhir
 ```
@@ -123,28 +138,30 @@ Semua 10 resource master punya spec dan lulus matriks penuh (4 role × permissio
 
 **Verifikasi akhir (6 November 2026):** `npm run test:e2e` → **60 passed, 36 skipped (by design — CRUD super-admin-only), 0 failed**, dikonfirmasi 2x run berturut-turut tanpa flaky.
 
-### 2.3 Resource test — Transaksi — belum dikerjakan
+### 2.3 Resource test — Transaksi — sebagian ditulis, belum dijalankan
 
-Lihat `resource-testing-strategy.md` §3.
+- `resources/trans-project-hd.spec.ts`: akses daftar dan tombol Buat Project per role, pilihan Sales Order, validasi tanggal, salinan tahap dari workflow. Belum pernah dijalankan.
+- Quotation, Sales Order, Invoice, dan Payment belum punya spec resource. Lihat `resource-testing-strategy.md` §3.
 
-### 2.4 Business flow test — baru 1 dari 5 file, belum pernah dijalankan
+### 2.4 Business flow test — 3 file, baru BAST yang terbukti hijau
 
-**Ini BUKAN "full flow".** Yang ada baru mata rantai pertama:
+Alur makro sekarang (tanpa DP wajib, lihat [`../bisnis-type/konsultan.md`](../bisnis-type/konsultan.md)):
 
 ```text
-Quotation ──Approved──► SO (draft)    ← ada: flows/quotation-to-so.spec.ts
-   ──DP Ready to Bill──► Invoice DP   ← belum ada
-          ──► Payment Confirmed       ← belum ada
-                ──► SO jadi `open`    ← belum ada (assertion terpenting di seluruh rantai)
+Quotation ──Disetujui──► SO Berjalan                      ← flows/quotation-to-so.spec.ts
+   ──PPIC buat Project──► progress ≥ threshold ──► termin Siap Ditagih
+          ──► Invoice ──► Payment Dikonfirmasi ──► termin Lunas
+                ──► project 100% + semua termin Lunas ──► SO Selesai   ← flows/konsultan-project.spec.ts
+Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/bast.spec.ts
 ```
 
-| File (`business-flow-strategy.md`) | Status |
-| --- | --- |
-| `flows/quotation.spec.ts` §2.1 | belum ada — skenario BR-01 & kunci edit-nya sebagian tergabung/masih bolong di file §2.2 |
-| `flows/quotation-to-so.spec.ts` §2.2 | **ada & hijau** (2 test, Marketing-only) — **6 passed / 6 skipped / 0 failed**, dikonfirmasi 2x run berturut-turut 8 Nov |
-| `flows/so-term-to-invoice.spec.ts` §2.3 | belum ada |
-| `flows/invoice-to-payment.spec.ts` §2.4 | belum ada |
-| `flows/full-flow.spec.ts` §2.5 | belum ada |
+| File | Isi | Status |
+| --- | --- | --- |
+| `flows/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Versi DP lama hijau 8 Nov; versi sekarang belum dijalankan |
+| `flows/konsultan-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Belum dijalankan |
+| `flows/bast.spec.ts` | 2 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus 18 dan 21 Nov |
+
+Rencana awal lima file (`quotation.spec.ts`, `so-term-to-invoice.spec.ts`, `invoice-to-payment.spec.ts`, `full-flow.spec.ts`) tidak dibuat; rantai invoice sampai pembayaran sekarang tercakup di `konsultan-project.spec.ts`. Celah yang masih terbuka ada di [`business-flow-strategy.md`](./business-flow-strategy.md) §3.
 
 **Run pertama 8 November — contoh lagi bahwa "benar secara statis" ≠ "hijau".** Seluruh assertion `quotation-to-so.spec.ts` sudah dicocokkan ke kode app lebih dulu (label action, slug, nama status dari `ms_status`, `company.legal_name`, nominal termin dari `RecalculateQuotationService`, empty-state tabel) dan tidak ada satu pun yang salah tulis — tapi **kedua test tetap gagal 90s timeout di langkah pertama**, karena satu baris helper:
 
@@ -165,9 +182,9 @@ page.locator('.fi-modal.fi-modal-open[role="dialog"], .fi-modal.fi-modal-open[ro
 
 Catatan: race `Item → Unit` yang sebelumnya dicurigai (opsi `Unit` dihitung dari `$get('item_id')` lewat `->live()`) **tidak muncul** di 3 run berturut-turut. Belum terbukti sebagai masalah; tetap diawasi kalau nanti ada kegagalan sporadis di langkah pemilihan Unit.
 
-Gap cakupan yang diketahui di file itu (semuanya **bisa** ditutup lewat E2E, bukan butuh feature test):
+Gap cakupan yang diketahui di file itu per 8 November (semuanya **bisa** ditutup lewat E2E; poin 3 dan 4 masih berlaku, sisanya dirangkum ulang di `business-flow-strategy.md` §3):
 
-1. Validasi BR-01 (total termin ≠ 100%, atau DP threshold-0 bukan tepat satu) — belum diuji sama sekali. Assert subheading `"Lengkapi quotation sebelum dikirim: …"` + tombol `Kirim Penawaran` absen.
+1. Validasi BR-01 (total termin ≠ 100%; syarat "tepat satu DP threshold-0" sudah dihapus 15 Nov) — belum diuji sama sekali. Assert subheading `"Lengkapi quotation sebelum dikirim: …"` + tombol `Kirim Penawaran` absen.
 2. Kunci BR-11 baru setengah — cuma cek link `Ubah Detail` hilang; belum cek tombol `Buat item`/`Buat skema termin`/`Ubah`/`Hapus` ikut hilang (guard aslinya di `isDraft()` kedua relation manager), dan belum cek `goto(editUrl)` saat status `Dikirim` menghasilkan 403.
 3. Nol coverage role-negatif — `test.skip` membuang 3 project role lain, jadi tidak ada assertion bahwa Finance/Teknis tidak bisa `Setujui Penawaran`.
 4. Notifikasi sukses action (`Quotation disetujui dan Sales Order dibuat.` dll) tidak di-assert, padahal spec resource master konsisten melakukannya.

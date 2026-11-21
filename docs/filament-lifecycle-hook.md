@@ -1,6 +1,13 @@
 # Filament Lifecycle Hook & Service Pattern
 
-**Status:** Konsep awal · **Acuan:** [filament-resource.md](filament-resource.md), [database.md](database.md), [prd.md](prd.md) · **Panel:** Filament 5
+**Status:** Pola ini dipakai di seluruh modul transaksi · **Acuan:** [filament-resource.md](filament-resource.md), [database.md](database.md), [srs.md](srs.md) · **Panel:** Filament 5
+
+> **Catatan keterbaruan (21 November 2026).** Prinsip di §2, §4, §5, §8 (service per use case, `DB::transaction` + `lockForUpdate`, `DomainException`, notifikasi `DB::afterCommit`, observer hanya untuk guard) masih berlaku dan diringkas di [agent-briefing.md](agent-briefing.md). Yang **sudah tidak sesuai kode**:
+> - §6.1: `ApproveQuotationService` sekarang membuat Sales Order dalam transaksi yang sama (bukan "tidak auto-create project"). Project dibuat PPIC dari Sales Order.
+> - §6.4: `RecalculateOrderPaymentStatusService` sudah dihapus; `ConfirmPaymentService` memanggil `CompleteProjectService`.
+> - §7: daftar notifikasi lama. Yang aktif hanya `TermReadyToBillNotification` dan `ProjectCreatedNotification` (lihat [implementation/notification.md](implementation/notification.md)).
+> - §9: contoh test PHPUnit. PHPUnit sudah dihapus dari project (15 November 2026); test hanya E2E Playwright.
+> - Sebagian contoh kode masih memakai nama model lama (`TransProjectHd` dari quotation, `TransInvoiceHd`).
 
 ## 1. Tujuan
 
@@ -436,7 +443,8 @@ Berdasarkan [prd.md](prd.md) alur bisnis:
 | Service | Trigger | Fungsi |
 | --- | --- | --- |
 | `SendQuotationService` | Action "Send" di quotation Draft | Validasi total termin = 100%, ubah status Draft → Sent |
-| `ApproveQuotationService` | Action "Approve" di quotation Sent | Ubah status Sent → Approved. **Tidak** auto-create project — project dibuat manual oleh user via form create project dengan pilih quotation Approved (§5.5) |
+| `ApproveQuotationService` | Action "Approve" di quotation Sent | Panggil `CreateSalesOrderFromQuotationService` (SO `open`, termin `pending`), lalu ubah status Sent → Approved, dalam satu transaksi. Project dibuat terpisah oleh PPIC dari Sales Order |
+| `ReviseQuotationService` | Action "Revisi" di quotation Sent | Ubah status Sent → Draft |
 | `RejectQuotationService` | Action "Reject" di quotation Sent | Ubah status Sent → Rejected (bisa dengan alasan) |
 
 ### 6.2 Project (`app/Services/Project/`)
@@ -465,7 +473,7 @@ Berdasarkan [prd.md](prd.md) alur bisnis:
 | Service | Trigger | Fungsi |
 | --- | --- | --- |
 | `RecordPaymentService` | Form create payment di relation manager invoice | Validasi amount = grand_total & tidak ada payment Pending/Confirmed lain; simpan payment dengan status `pending`; tidak mengubah invoice/termin |
-| `ConfirmPaymentService` | Action "Confirm" di payment Pending | Ubah payment → `confirmed`; invoice → `paid`; semua termin terkait → `paid`; panggil `RecalculateOrderPaymentStatusService` — semua dalam satu `DB::transaction` |
+| `ConfirmPaymentService` | Action "Confirm" di payment Pending | Ubah payment → `confirmed`; invoice → `paid`; semua termin terkait → `paid`; bila invoice punya project, panggil `CompleteProjectService` — semua dalam satu `DB::transaction` |
 | `RejectPaymentService` | Action "Reject" di payment Pending | Ubah payment → `rejected`; tidak mengubah invoice atau SO |
 
 ## 7. Notification & Email
@@ -474,12 +482,16 @@ Pakai Laravel Notification. Jangan panggil `Mail::send()` langsung dari service.
 
 Struktur:
 
+Kondisi 21 November 2026 (rancangan lama `QuotationApproved`, `FirstTermPaid`, dan `InvoiceOverdue` tidak dibuat):
+
 ```
 app/Notifications/
-├── QuotationApprovedNotification.php      # ke Teknis + PIC jika termin pertama bukan DP
 ├── TermReadyToBillNotification.php         # ke Finance saat termin flip ke Ready to Bill
-├── FirstTermPaidNotification.php           # ke Teknis + PIC saat termin pertama Paid
-└── InvoiceOverdueNotification.php          # ke Finance untuk invoice jatuh tempo (scheduled)
+└── ProjectCreatedNotification.php          # ke PPIC, Teknis, dan PIC saat project dibuat
+app/Mail/
+├── SanitraMail.php                         # base Mailable, toNotifiable()
+├── TermReadyToBillMail.php
+└── ProjectCreatedMail.php
 ```
 
 ### 7.1 Pola trigger notification dari service
@@ -563,6 +575,8 @@ Trait `AuditedBySoftDelete` sudah pakai pola model event di dalam trait untuk au
 **Jangan tambah logic business ke `AuditedBySoftDelete`.**
 
 ## 9. Testing Service
+
+> **Tidak berlaku lagi.** PHPUnit dihapus dari project 15 November 2026. Jangan membuat test seperti contoh di bawah dan jangan menjalankan `php artisan test`. Aturan bisnis service diuji lewat E2E di `tests/e2e/flows/` ([testing/business-flow-strategy.md](testing/business-flow-strategy.md)). Contoh disimpan hanya sebagai riwayat desain.
 
 Service harus bisa di-test sebagai unit, lepas dari Filament.
 

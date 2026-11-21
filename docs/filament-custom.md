@@ -2,6 +2,8 @@
 
 **Status:** Implemented · **Acuan:** [filament-resource.md](filament-resource.md) · **Panel:** Filament 5.9.0
 
+> **Catatan keterbaruan (21 November 2026).** Uraian palet di §2 (sidebar putih, aksen `#16a34a`) adalah rancangan awal dan tidak sama dengan potongan kode di §3–§4 (primary `#166534`). Sumber kebenaran warna adalah kode: `app/Providers/Filament/DashboardPanelProvider.php` (primary `#166534`) dan `resources/views/filament/hooks/admin-theme.blade.php`. Bila mengubah tema, perbarui §2 mengikuti kode.
+
 ## 1. Tujuan
 
 Dokumen ini mencatat kustomisasi tampilan dan branding panel admin Filament untuk aplikasi Sanitra. Fokusnya adalah tema warna, logo, dan override UI yang tidak bisa dilakukan hanya lewat konfigurasi default Filament.

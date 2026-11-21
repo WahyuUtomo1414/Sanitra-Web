@@ -7,6 +7,8 @@
 **Acuan:** [bisnis-type/konsultan.md §2 dan §4](../../bisnis-type/konsultan.md).
 
 > **Pembaruan 15 November 2026:** kolom `work_detail` di `ms_project_workflow` dan `trans_project_dt` diubah dari `text` menjadi `json` berisi daftar poin (array string) langsung di dua migration asli (`021931` dan `021932`). Migration konversi sekali pakai untuk database lokal yang sudah terlanjur `text` sudah dijalankan lalu dihapus. Alasannya: tipe Konstruksi nanti memakai detail berbentuk checklist. Model memakai cast `array`; form memakai `App\Filament\Forms\Components\PointListTextarea` (satu baris = satu poin). Uraian `text` di bawah disimpan sebagai riwayat.
+>
+> **Dicek 21 November 2026:** kedua migration berisi `$table->json('work_detail')` dan `php artisan migrate:status` menunjukkan semua migration 15 November berstatus `Ran`. Catatan "Migration baru belum dijalankan" di [work/2026-11-15.md](../../work/2026-11-15.md) adalah kondisi saat catatan itu ditulis.
 
 ## 1. Sudah sesuai (jangan diubah)
 
@@ -20,8 +22,8 @@
 
 Buat dengan `php artisan make:migration <nama> --no-interaction`. Contoh pola migration yang memakai trait kolom audit: `database/migrations/2026_10_11_163139_create_trans_project_dt_table.php`.
 
-- [x] `add_work_detail_to_ms_project_workflow_table`: tambah `work_detail` (`text`, nullable) setelah `description`.
-- [x] `update_trans_project_dt_for_manual_stages`: tambah `work_detail` (`text`, nullable) setelah `work_name`; ubah `project_workflow_id` menjadi nullable.
+- [x] `add_work_detail_to_ms_project_workflow_table`: tambah `work_detail` (sekarang `json`, nullable; semula `text`) setelah `description`.
+- [x] `update_trans_project_dt_for_manual_stages`: tambah `work_detail` (sekarang `json`, nullable; semula `text`) setelah `work_name`; ubah `project_workflow_id` menjadi nullable.
 - [x] `make_project_dt_nullable_on_trans_project_monitoring`: ubah `project_dt_id` menjadi nullable.
 
 Saat mengubah kolom foreign key menjadi nullable, pertahankan constraint foreign key-nya.

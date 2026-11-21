@@ -15,12 +15,16 @@ Paket ini membawa alur project Konsultan dari kondisi kode saat ini ke SRS v2.0,
 
 ## Ringkasan hasil yang diharapkan
 
+**Status per 21 November 2026:** semua file task selesai dan migration sudah dijalankan. Spec E2E belum pernah dijalankan (lihat [05-testing-e2e.md](05-testing-e2e.md) §4).
+
 1. Quotation dapat disetujui tanpa termin DP, dan Sales Order langsung Berjalan.
-2. Teknis membuat project dari Sales Order; tahap tersalin dari master workflow beserta detail pekerjaan.
-3. PIC menyunting struktur tahap selama belum ada termin ditagih; total bobot wajib 100.
-4. Teknis mengubah status tahap; progress, log monitoring, dan termin Ready to Bill mengikuti.
-5. Kendala project dapat dicatat berkali-kali dengan lampiran; project beku selama ada kendala terbuka.
+2. PPIC membuat project dari Sales Order; 10 tahap tersalin dari master workflow beserta detail pekerjaan (JSON, daftar poin).
+3. PPIC menyunting struktur tahap selama belum ada termin ditagih; total bobot wajib 100.
+4. Teknis atau PPIC mengubah status tahap; progress, log monitoring, dan termin Ready to Bill mengikuti.
+5. Kendala project dapat dicatat berkali-kali dengan lampiran (Teknis atau PPIC); project beku selama ada kendala terbuka; kendala diselesaikan PPIC atau super_admin.
 6. Project Completed dan Sales Order Selesai terjadi otomatis.
+
+Pembagian role di atas mengikuti keputusan 15 November 2026 (role Admin dan PPIC). File task 03–05 masih memuat teks awal yang menyebut Teknis; bagian pembaruan di tiap file yang berlaku.
 
 ## Keputusan yang sudah diambil
 

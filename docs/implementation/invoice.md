@@ -27,22 +27,23 @@ Semua dalam satu `DB::transaction` (NFR-04).
 - [x] Guard semua termin yang dipilih milik `order_hd_id` yang sama
 - [x] Guard semua termin status `ready_to_bill`; lock baris dengan `lockForUpdate()`
 - [x] Guard termin bebas invoice aktif (cek `trans_sales_invoice_dt` yang join ke invoice status ≠ `void`)
-- [x] Buat HD invoice; generate `code` via `GenerateCodeService::next(AutoCodePrefix::TransSalesInvoiceHd)`; `grand_total = Σ amount` termin, `vat_amount` dialokasikan dari SO tanpa PPN ganda, `subtotal` mengikuti `vat_type`; selisih pembulatan dibebankan pada invoice terakhir; `project_hd_id` boleh null (invoice DP)
+- [x] Guard SO masih `open` (18 November 2026)
+- [x] Buat HD invoice; generate `code` via `GenerateCodeService::next(AutoCodePrefix::TransSalesInvoiceHd)`; `grand_total = Σ amount` termin, `vat_amount` dialokasikan dari SO tanpa PPN ganda, `subtotal` mengikuti `vat_type`; selisih pembulatan dibebankan pada invoice terakhir; `project_hd_id` nullable di skema (sisa model DP), dalam alur sekarang termin hanya Siap Ditagih setelah project ada
 - [x] Buat baris DT per termin dengan snapshot `percentage`, `amount`
 - [x] Update status termin → `invoiced`
 - [x] Jika invoice memiliki `project_hd_id`: set `editable = false` pada `trans_project_dt` yang status `completed` (BR-05)
 - [ ] (Opsional) tulis log ke `trans_project_monitoring` per tahap yang terkunci (BR-10)
-- [ ] Setelah commit: kirim `InvoiceCreatedNotification` (opsional). Pembuatan invoice tidak mengubah status SO; DP yang sudah dibayar dan dikonfirmasi mengubah SO `draft` → `open`.
+- [ ] Setelah commit: kirim `InvoiceCreatedNotification` (opsional). Pembuatan invoice tidak mengubah status SO.
 
 ### 2.2 `app/Services/Invoice/VoidInvoiceService`
 
 - [x] Guard: invoice `unpaid` dan tidak ada payment Pending/Confirmed; payment Pending harus ditolak sebelum Void
 - [x] Update invoice `status = void`
 - [x] Kembalikan status termin yang terkait → `ready_to_bill` (BR-09)
-- [ ] Untuk setiap tahap yang terkunci karena invoice ini, cek apakah masih dikunci invoice aktif lain; kalau tidak, set `editable = true`
+- [x] Bila project tidak punya invoice aktif lain, semua tahap project dibuka lagi (`editable = true`)
 - [ ] Append log ke `trans_project_monitoring` per tahap yang berubah (BR-10)
 
-> Fase ini mengizinkan Void hanya untuk invoice DP (`project_hd_id` null). Void invoice progress ditahan sampai aturan unlock tahap Project dikerjakan.
+> Void berlaku untuk semua invoice Belum Dibayar, bukan hanya invoice DP. Pembatasan "hanya invoice DP" dari fase awal sudah tidak ada di kode.
 
 ## 3. Filament Resource `TransSalesInvoiceHdResource`
 
@@ -73,7 +74,7 @@ Group: **Keuangan**.
 
 ### 3.3 Custom Action
 
-- [x] `VoidAction` untuk invoice DP — visible saat status `unpaid` dan tidak ada payment Pending/Confirmed; wajib isi alasan ke `notes`
+- [x] `VoidAction` — visible saat status `unpaid` dan tidak ada payment Pending/Confirmed; wajib isi alasan ke `notes`
 - [x] `PrintPdfAction` — selalu visible, stream PDF
 
 ## 4. PDF Invoice
@@ -89,13 +90,6 @@ Group: **Keuangan**.
 
 ## 6. Test
 
-- [x] `TransactionSchemaTest::test_transaction_tables_and_relationships_support_the_sales_flow` — relasi Invoice ↔ Items ↔ Payment ↔ Term
-- [x] `TransactionSchemaTest::test_transaction_sample_seeder_creates_an_idempotent_dp_flow` — seeder sampel sudah menghasilkan 1 invoice DP (`project_hd_id` null, status `unpaid`)
-- [ ] Feature test: pembuatan invoice dari termin Ready to Bill → termin jadi `invoiced` + tahap `completed` terkunci (`editable = false`)
-- [ ] Feature test: void invoice → termin kembali `ready_to_bill`, tahap unlock bila tidak ada invoice aktif lain
-- [ ] Feature test: edit invoice ditolak setelah ada payment, termasuk Pending (BR-11)
-- [ ] Unit test race condition: 2 user bikin invoice dari termin yang sama → request kedua ditolak oleh `lockForUpdate`
+Test PHPUnit dihapus 15 November 2026. Pembuatan invoice, kunci tahap, dan void invoice dicakup E2E `flows/konsultan-project.spec.ts` (belum dijalankan). Belum dicakup: edit invoice ditolak setelah ada payment (BR-11), role negatif (Marketing/Teknis membuka `/dashboard/invoices`), dan dua invoice aktif lalu batalkan salah satu.
 
-> Catatan: `TransactionSchemaTest` yang ada hanya memverifikasi schema, relasi, dan seeder. Flow invoice end-to-end (pembuatan oleh service, kunci tahap, void) belum diuji.
-
-Resource Invoice menyediakan List/View, edit data administratif sebelum ada payment, Void invoice DP, item dan payment relation manager, filter, export, serta unduh PDF. Notifikasi dan Void invoice progress yang menyentuh tahap Project masih ditunda.
+Resource Invoice menyediakan List/View, edit data administratif sebelum ada payment, Void, item dan payment relation manager, filter, export, serta unduh PDF. Notifikasi invoice dan log monitoring saat void masih ditunda.

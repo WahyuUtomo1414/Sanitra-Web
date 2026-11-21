@@ -2,13 +2,19 @@
 
 **Scope:** Sederhanakan status transaksi modul Sales dari 8 tipe/28 status menjadi 7 tipe/25 status. DB di-reset dari nol — tidak ada mapping data lama.
 
+> **Dokumen riwayat (refactor 17 Oktober 2026).** Sudah dilampaui dua perubahan:
+> - **15 November 2026:** DP wajib dihapus. `OrderStatus::Draft` (Menunggu DP) dihapus; SO langsung `open`. SO lama dipindahkan oleh migration `move_draft_sales_orders_to_open`. Transisi "invoice DP lunas → SO `open`" di bawah tidak ada lagi. Tipe `project_issue` (`open`, `resolved`) dan status project `blocked` ditambahkan.
+> - **16 November 2026:** tipe `bast` (`draft`, `signed`) ditambahkan.
+>
+> Kondisi sekarang: 9 tipe, 29 status (lihat enum di `app/Enums/Status/`). Checklist uji manual di akhir dokumen memakai alur lama dan tidak berlaku.
+
 **Keputusan final status (7 tipe, 25 status):**
 
 | type | code → label |
 |---|---|
 | quotation | draft · sent · approved · rejected (TETAP) |
 | term | draft · pending · ready_to_bill · invoiced · paid (TETAP) |
-| order | **draft** Menunggu DP · **open** Berjalan · **closed** Selesai/Ditutup |
+| order | ~~**draft** Menunggu DP~~ (dihapus 15 Nov) · **open** Berjalan · **closed** Selesai/Ditutup |
 | invoice | unpaid · paid · void (HAPUS partial) |
 | payment | pending · confirmed · rejected (TETAP) |
 | project | on_progress · completed · cancelled (HAPUS open) |
@@ -125,11 +131,11 @@ Buat **satu** migration baru (`php artisan make:migration`), jangan edit migrati
 
 ---
 
-## Checklist Uji Manual (setelah selesai)
+## Checklist Uji Manual (versi sekarang, setelah 15 November 2026)
 
-1. Approve quotation → SO baru status "Menunggu DP" (`draft`)
-2. Buat invoice DP → catat payment → konfirmasi → invoice Lunas, termin DP Lunas, SO jadi "Berjalan" (`open`)
-3. Payment ditolak → SO tetap "Menunggu DP", bisa catat payment baru
+1. Approve quotation → SO baru status "Berjalan" (`open`), semua termin "Menunggu"
+2. PPIC buat project → termin threshold 0% (bila ada) menjadi "Siap Ditagih"; invoice → catat payment → konfirmasi → invoice dan termin Lunas
+3. Payment ditolak → invoice, termin, dan SO tidak berubah; bisa catat payment baru
 4. Tombol Buat Project hanya muncul saat SO `open` dan belum punya project; project baru status "Berjalan"
 5. Tutup SO manual: alasan wajib, ditolak jika ada invoice `unpaid`, project ikut `cancelled`, badge SO "Ditutup"
 6. List & detail SO tidak tampilkan kolom/filter status bayar lama

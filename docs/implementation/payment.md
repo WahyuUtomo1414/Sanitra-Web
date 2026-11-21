@@ -1,6 +1,8 @@
 # Implementation Checklist — Payment
 
-**Scope:** Entitas Payment (`trans_sales_payment`) — pencatatan pembayaran penuh, konfirmasi/penolakan, dan pembaruan status invoice/SO. DP Paid membuka akses pembuatan Project manual. Dashboard Finance ditunda ke fase berikutnya.
+**Scope:** Entitas Payment (`trans_sales_payment`) — pencatatan pembayaran penuh, konfirmasi/penolakan, dan pembaruan status invoice, termin, project, dan SO.
+
+> **Pembaruan 15 November 2026:** DP wajib dihapus. Konfirmasi pembayaran tidak lagi membuka Sales Order (`draft` → `open`), karena SO sudah Berjalan sejak quotation disetujui dan project bisa dibuat tanpa menunggu pembayaran. Setelah termin Lunas, `ConfirmPaymentService` memanggil `CompleteProjectService` untuk menutup project dan SO bila progress 100% dan semua termin Lunas.
 
 **Acuan:** [bisnis-flow/payment.md](../bisnis-flow/payment.md), [filament-resource.md](../filament-resource.md), [filament-lifecycle-hook.md](../filament-lifecycle-hook.md), [database.md](../database.md) §4.23
 
@@ -34,12 +36,9 @@ Semua dalam satu `DB::transaction` (NFR-04).
 - [x] Update payment status → `confirmed`
 - [x] Validasi ulang `amount = grand_total`; invoice → `paid` setelah payment penuh Confirmed
 - [x] Jika invoice `paid`: semua termin yang terkait → `paid`
-- [x] Transisi SO `draft` → `open` jika termin DP (threshold 0%) baru saja lunas dan SO saat ini `draft` (dalam transaction yang sama)
-- [ ] Flow penutupan SO otomatis setelah seluruh Project/termin selesai — tahap berikutnya, di luar batas flow saat ini yang berakhir pada SO `open`.
-- [x] Setelah commit: SO `open` dengan DP Paid menampilkan tombol Buat Project
-- [ ] Email ke Teknis + PIC setelah Project dibuat dan PIC tersedia — tahap setelah batas flow saat ini
-
-> Flow saat ini berakhir saat DP dikonfirmasi, invoice dan termin DP menjadi `paid`, serta SO berubah ke `open` dan siap dibuatkan Project. Penyelesaian Project dan penutupan SO otomatis berada di tahap berikutnya.
+- [x] ~~Transisi SO `draft` → `open` setelah termin DP lunas~~ — dihapus 15 November 2026 bersama DP wajib
+- [x] Penutupan otomatis: bila invoice punya project, panggil `CompleteProjectService` (project 100% dan semua termin Lunas → project Selesai, SO `closed` dengan alasan `completed`)
+- [x] Email pembuatan project dikirim dari `CreateProjectFromSalesOrderService` (bukan dari alur pembayaran)
 
 ### 2.3 `app/Services/Payment/RejectPaymentService`
 
@@ -69,11 +68,11 @@ Group: **Keuangan**.
 
 Pembuatan payment lebih natural dari halaman invoice. Lacak di [invoice.md](invoice.md) §3.2 — `PaymentsRelationManager` memakai service pada bagian ini.
 
-Policy Shield untuk resource Payment sudah dibuat. Permission dan role database belum diubah; akses Finance memerlukan permission resource terkait.
+Policy Shield untuk resource Payment sudah dibuat, dan permission Finance sudah dijalankan lewat `RoleSeeder`.
 
-## 4. Dashboard Finance (FR-41 — fase berikutnya)
+## 4. Dashboard Finance (FR-41)
 
-Bagian ini bukan syarat penyelesaian flow Payment saat ini. Saat dikerjakan, filter kode status harus lewat relasi `status` atau FK `status_id`.
+Widget `FinanceStatsWidget`, `FinanceRevenueChartWidget`, dan `FinanceInvoiceStatusChartWidget` sudah ada di `app/Filament/Widgets/`. Checklist di bawah adalah rancangan awal dan belum dicocokkan satu per satu dengan isi widget. Filter kode status harus lewat relasi `status` atau FK `status_id`.
 
 - [ ] `FinanceStatsWidget` berisi:
   - [ ] Termin Ready to Bill (`TransSalesTerm::whereRelation('status', 'code', 'ready_to_bill')->count()`)
@@ -87,19 +86,9 @@ Bagian ini bukan syarat penyelesaian flow Payment saat ini. Saat dikerjakan, fil
 
 ## 5. Notification
 
-- [ ] Notifikasi ke Teknis + PIC setelah Project manual tersimpan (BR-15); dikirim satu kali dari alur pembuatan Project
+- [x] `ProjectCreatedNotification` ke PPIC dan Teknis setelah project dibuat (BR-15); dikirim dari `CreateProjectFromSalesOrderService`
 - [ ] (Opsional) `PaymentRejectedNotification` — ke Finance sebagai log penolakan
 
 ## 6. Test
 
-- [x] `TransactionSchemaTest::test_transaction_tables_and_relationships_support_the_sales_flow` — Invoice ↔ Payment
-- [x] `TransactionSchemaTest::test_transaction_sample_seeder_creates_an_idempotent_dp_flow` — payment sampel default `pending`
-- [ ] Feature test: payment penuh Confirmed memicu invoice `paid`, termin `paid`, dan jika termin DP → SO `draft` → `open` otomatis
-- [ ] Feature test: payment dengan nominal tidak penuh atau duplikat Pending/Confirmed ditolak
-- [ ] Feature test: payment Confirmed pada invoice DP mengubah SO ke `open`; tombol Buat Project muncul di halaman View SO
-- [ ] Feature test: form Create Project menolak SO yang bukan `open` atau yang sudah punya Project; setelah tersimpan Project berstatus `on_progress` dan tahap terbentuk
-- [ ] Feature test: payment Rejected tidak mengubah status invoice/SO
-- [ ] Feature test flow Project berjalan hingga SO `Closed` — tahap berikutnya; bukan bagian flow saat ini.
-- [ ] Unit test `RecordPaymentService` menolak invoice `void` / `paid`
-
-> Catatan: `TransactionSchemaTest` yang ada hanya memverifikasi schema, relasi, dan seeder. Flow Confirm/Reject payment dan dampak kaskade ke SO/Project belum diuji.
+Test PHPUnit dihapus 15 November 2026. Catat dan konfirmasi pembayaran sampai penutupan otomatis SO dicakup E2E `flows/konsultan-project.spec.ts` (belum dijalankan). Belum dicakup: Tolak Pembayaran (invoice, termin, SO tidak berubah), pembayaran Pending tidak mengurangi tagihan, dan role negatif.

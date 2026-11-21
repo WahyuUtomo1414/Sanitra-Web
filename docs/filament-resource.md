@@ -1,6 +1,13 @@
 # Requirement Filament Resource Sanitra
 
-**Status:** Implemented (master resources); UI kontak dan dokumen klien ditulis, migration baru belum dijalankan · **Acuan:** [database.md](database.md), [prd.md](prd.md) · **Panel:** Filament 5.9.0
+**Status:** Implemented (master dan transaksi). Semua migration sudah dijalankan · **Acuan:** [database.md](database.md), [srs.md](srs.md) · **Panel:** Filament 5.9.0
+
+> **Catatan keterbaruan (21 November 2026).** Standar umum di dokumen ini (§5–§13: struktur resource, label Indonesia, slug, kolom audit, upload) masih berlaku. Yang **sudah tidak sesuai kode**:
+> - Nama model transaksi di §2, §14–§17 memakai nama lama `TransQuotationHd`, `TransProjectHd` (pilih quotation), `TransInvoiceHd`, `TransPayment`. Nama yang dipakai kode: `TransSalesQuotationHd`, `TransSalesOrderHd`, `TransSalesTerm`, `TransSalesInvoiceHd`, `TransSalesPayment`. Sales Order adalah perantara: project dibuat dari Sales Order, bukan dari quotation.
+> - Field `status_id` dan nominal tidak diisi dari form; keduanya di-set service.
+> - Daftar resource belum memuat Sales Order dan BAST.
+>
+> Untuk resource transaksi, rujuk dulu [implementation/](implementation/full-flow.md), [task/konsultan/03-filament-resource.md](task/konsultan/03-filament-resource.md), dan [task/bast/README.md](task/bast/README.md).
 
 ## 1. Tujuan
 
@@ -730,7 +737,7 @@ Catatan:
 - `status_id` select dibatasi `MsStatus::where('type', 'quotation')`.
 - `subtotal`, `vat_amount`, `discount_total`, `grand_total` dihitung dari detail; input manual dinonaktifkan atau read-only di form.
 - Setelah status Approved/Rejected, form tidak bisa diedit.
-- Tombol Kirim Penawaran dan Download PDF pada Draft hanya tampil jika quotation memiliki minimal satu item, total `percentage` termin 100%, dan tepat satu termin DP dengan threshold 0%. Halaman View menampilkan syarat pertama yang belum terpenuhi. Service tetap memvalidasi ulang sebelum mengirim atau menyiapkan PDF.
+- Tombol Kirim Penawaran dan Download PDF pada Draft hanya tampil jika quotation memiliki minimal satu item, total `percentage` termin 100%, dan threshold antartermin unik (syarat DP dihapus 15 November 2026). Halaman View menampilkan syarat pertama yang belum terpenuhi. Service tetap memvalidasi ulang sebelum mengirim atau menyiapkan PDF.
 
 ### 14.13 TransProjectHd
 
@@ -1087,7 +1094,7 @@ Catatan:
 ## 19. Catatan Aman Testing dan Database
 
 - Jangan menjalankan `migrate:fresh`, `migrate:fresh --seed`, atau `db:wipe` pada database lokal yang berisi data kerja tanpa backup.
-- Jika ingin testing resource, gunakan database testing terpisah.
+- Testing resource hanya lewat E2E Playwright (SQLite sementara di `tests/e2e/start-server.sh`). Jangan menjalankan `php artisan test`; lihat [testing-safety.md](testing-safety.md).
 - Pastikan storage link sudah dibuat sebelum mengetes upload gambar (`php artisan storage:link`).
 - **Trait `AuditedBySoftDelete` melempar `RuntimeException` jika tidak ada user login.** Di seeder, console command, atau test, panggil `Auth::setUser($user)` sebelum menyimpan model domain. Jangan andalkan fallback user ID — fallback itu sudah dihapus.
 - Pastikan akun super admin dibuat lewat seeder sebelum panel dipakai, dan `Auth::setUser()` dipanggil sebelum seeder master lain berjalan.

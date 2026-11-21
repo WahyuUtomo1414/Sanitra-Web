@@ -1,6 +1,8 @@
 # Filament Features Sanitra
 
-**Status:** Dashboard Owner, Activity Log, dan Export Excel selesai (2026-10-04); fitur lain masih planning · **Acuan:** [filament-resource.md](filament-resource.md), [architecture.md](architecture.md) · **Panel:** Filament 5.9.0
+**Status per 21 November 2026:** Dashboard (Owner, Marketing, Finance, Teknis), Activity Log, Export Excel, PDF, dan dua notifikasi email sudah berjalan; halaman Import Master Data sudah ada (`app/Filament/Pages/ImportMasterData.php`) · **Acuan:**
+
+> **Catatan keterbaruan.** Bagian §4 (PDF) dan §5 (Notifikasi Email) di bawah adalah rencana awal. Implementasi yang berlaku ada di [implementation/printout-pdf.md](implementation/printout-pdf.md) dan [implementation/notification.md](implementation/notification.md); daftar trigger dan nama class di §5 (misalnya `QuotationApprovedNotification`, reminder H-3/H-7) tidak dibuat. §6 (Import) ditulis sebelum halamannya dibuat; cocokkan dengan kode sebelum dipakai. Klaim "model transaksi belum tersedia" di §0 dan §2.6 sudah tidak berlaku. [filament-resource.md](filament-resource.md), [architecture.md](architecture.md) · **Panel:** Filament 5.9.0
 
 Doc ini mencatat fitur tambahan di luar resource CRUD standar — export data, activity log, dsb. Setiap fitur punya section tersendiri dengan rekomendasi package, cara integrasi, dan hal yang perlu diverifikasi sebelum implementasi.
 
@@ -487,7 +489,7 @@ protected static ?int $sort = 1;  // di class widget
 
 ## 4. PDF Export
 
-**Status: Dicatat, belum dikerjakan.**
+**Status: Sudah dikerjakan** (Quotation, Invoice, Kwitansi, BAST). Lihat [implementation/printout-pdf.md](implementation/printout-pdf.md). Isi di bawah adalah rencana awal.
 
 Digunakan untuk mencetak dokumen final yang tidak boleh diedit — invoice resmi, surat penawaran, receipt pembayaran.
 
@@ -504,7 +506,7 @@ Digunakan untuk mencetak dokumen final yang tidak boleh diedit — invoice resmi
 
 ## 5. Notifikasi Email
 
-**Status: Dicatat, belum dikerjakan.**
+**Status: Sebagian dikerjakan.** Aktif: `TermReadyToBillNotification` (ke Finance) dan `ProjectCreatedNotification` (ke PPIC, Teknis, PIC). Email ke klien belum ada. Lihat [implementation/notification.md](implementation/notification.md). Isi di bawah adalah rencana awal dan tidak mengikat.
 
 Notifikasi email dikirim otomatis pada event bisnis tertentu. Implementasi memakai **Laravel Notification** (bukan Mail langsung) agar mudah diperluas ke channel lain (database, Slack) di masa depan.
 
@@ -558,7 +560,7 @@ class QuotationApprovedNotification extends Notification
 
 ## 6. Import Data Master
 
-**Status: Dicatat, belum dikerjakan.**
+**Status: Halaman ada** (`app/Filament/Pages/ImportMasterData.php`, izin `Access:ImportMasterData` untuk Admin dan super_admin). Rincian di bawah ditulis sebelum implementasi; belum dicocokkan ulang dengan kode.
 
 Memungkinkan user mengupload file Excel untuk mengisi data master secara massal — tanpa harus input satu per satu lewat form. Tersedia sebagai **satu halaman terpusat** (bukan per-resource), dengan pilihan entity yang ingin diimport, download template, dan laporan error per baris.
 

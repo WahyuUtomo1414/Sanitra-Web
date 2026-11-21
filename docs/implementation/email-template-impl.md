@@ -30,7 +30,7 @@ Layout bersama sudah dibuat sebagai Blade component `<x-emails.layout>`. Header 
 
 ## Langkah 2 — Partial Tabel Transaksi
 
-**File:** `resources/views/emails/partials/transaction-table.blade.php`
+**File:** `resources/views/components/emails/partials/transaction-table.blade.php`
 
 Komponen generik yang menerima array `$rows` berisi pasangan `[label, value]`.
 
@@ -58,7 +58,7 @@ Komponen generik yang menerima array `$rows` berisi pasangan `[label, value]`.
 
 ## Langkah 3 — Partial Tombol CTA
 
-**File:** `resources/views/emails/partials/cta-button.blade.php`
+**File:** `resources/views/components/emails/partials/cta-button.blade.php`
 
 ```blade
 @props(['url', 'label' => 'Lihat Detail'])

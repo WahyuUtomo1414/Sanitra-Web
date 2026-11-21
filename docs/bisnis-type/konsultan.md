@@ -1,6 +1,6 @@
 # Bisnis Type — Project Konsultan
 
-**Status:** Siap dikerjakan · **Tanggal:** 15 November 2026
+**Status:** Sudah diimplementasikan (paket task Konsultan selesai 15 November 2026; spec E2E belum dijalankan) · **Tanggal:** 15 November 2026
 **Acuan utama:** SRS Aplikasi Web Internal Sanitra v2.0 (10 November 2026) bagian 2.5, 3.3–3.6, 3.10–3.12, 4.1, dan ERD bagian 2
 **Task pengerjaan:** [task/konsultan/](../task/konsultan/README.md)
 
@@ -118,6 +118,8 @@ Aturan termin yang berubah di sisi quotation (berlaku untuk semua tipe project):
 | S-03 | Status Sales Order hanya `open` (Berjalan) dan `closed` (Selesai atau Ditutup, sesuai alasan penutupan). | 4.1 |
 
 ## 4. Mapping kode saat ini terhadap SRS v2.0
+
+> **Riwayat.** Kolom "Kondisi sekarang" di bagian ini menggambarkan kode **sebelum** paket Konsultan dikerjakan (pagi 15 November 2026). Semua butir **Ubah** dan **Baru** sudah dikerjakan lewat [task/konsultan/](../task/konsultan/README.md), kecuali yang ditandai "boleh ditunda" (`percentage` desimal dan `trigger_type`). Jangan memakai kolom itu sebagai gambaran kode saat ini.
 
 Keterangan status: **Sesuai** = tidak perlu diubah, **Ubah** = sudah ada tetapi perlu disesuaikan, **Baru** = belum ada.
 

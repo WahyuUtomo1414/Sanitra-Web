@@ -1,14 +1,14 @@
 # Role dan Permission Sanitra
 
-**Status:** Seeder dan pengamanan action utama sudah ditulis dan dirapihkan (hardcoded role → permission + enum `RoleName`); seeder belum dijalankan.
-**Sumber:** Analisis snapshot database server yang diberikan pada 31 Oktober 2026 (berkas dump sudah dihapus), konfigurasi, dan kode aplikasi pada tanggal tersebut.
+**Status per 21 November 2026:** `RoleSeeder` berisi enam role (super_admin, Admin, Marketing, Finance, Teknis, PPIC) dan sudah dijalankan di database lokal oleh pemilik project (terakhir 21 November, setelah `shield:generate`). Sumber kebenaran matriks adalah `database/seeders/RoleSeeder.php`; tabel di dokumen ini adalah ringkasannya.
+**Sumber awal:** Analisis snapshot database server yang diberikan pada 31 Oktober 2026 (berkas dump sudah dihapus). Bagian §2 menggambarkan snapshot itu, bukan kondisi sekarang.
 **Package terpasang:** `spatie/laravel-permission` 8.3.0, `bezhansalleh/filament-shield` 4.3.1, Filament 5.9.0
 
 ## 1. Cara kerja di aplikasi ini
 
 - Spatie menyimpan role di `roles`, permission di `permissions`, hubungan role ke permission di `role_has_permissions`, dan hubungan user ke role di `model_has_roles`. `model_has_permissions` tersedia untuk permission langsung ke user, tetapi kosong pada snapshot server.
-- Model `User` memakai trait `HasRoles`. `UserSeeder` memanggil `syncRoles()` untuk keempat akun contoh.
-- Nama role disimpan di enum `App\Enums\RoleName` (`SuperAdmin`, `Marketing`, `Finance`, `Teknis`). Seeder dan guard di Filament memakai enum ini, bukan string literal, agar rename aman.
+- Model `User` memakai trait `HasRoles`. `UserSeeder` memanggil `syncRoles()` untuk keenam akun contoh (termasuk `admin@gmail.com` dan `ppic@gmail.com` sejak 15 November 2026).
+- Nama role disimpan di enum `App\Enums\RoleName` (`SuperAdmin`, `Admin`, `Marketing`, `Finance`, `Teknis`, `Ppic`). Seeder dan guard di Filament memakai enum ini, bukan string literal, agar rename aman.
 - Filament Shield terpasang pada panel `dashboard`. Shield menghasilkan nama permission dari resource, page, dan widget. Format konfigurasi proyek adalah `Aksi:Subjek` dengan huruf Pascal, misalnya `ViewAny:TransSalesQuotationHd` dan `Create:Role`.
 - Policy resource memanggil `$authUser->can('Aksi:Subjek')`. Permission menentukan akses ke resource dan aksinya. Beberapa widget memakai pemeriksaan role langsung melalui `hasAnyRole()`.
 - `User::canAccessPanel()` saat ini selalu mengembalikan `true`; pembatasan menu dan aksi berasal dari policy/permission dan logika widget, bukan dari penolakan akses panel di method tersebut.
@@ -31,7 +31,7 @@ Daftar permission pada dump adalah snapshot. Saat menulis seeder, cocokkan lagi 
 
 ## 3. Seeder yang ada sekarang
 
-`RoleSeeder` memastikan permission sesuai §6 tersedia dan memakai `syncPermissions()` untuk Marketing, Finance, Teknis, serta `super_admin` dengan guard `web`. Dua permission khusus `super_admin` (`Close:TransSalesOrderHd` dan `Access:ImportMasterData`) ditulis dalam konstanta terpisah `SUPER_ADMIN_ONLY_PERMISSIONS` dan dibuat via `firstOrCreate()` sebelum super admin disinkronkan dengan seluruh permission `web`. `UserSeeder` mengaitkan empat user contoh ke role masing-masing lewat `syncRoles()` dengan enum `RoleName`. Seeder belum dijalankan pada database lokal atau server, sehingga snapshot lama belum mencerminkan perubahan ini.
+`RoleSeeder` memastikan permission sesuai §6 tersedia dan memakai `syncPermissions()` untuk Admin, Marketing, Finance, Teknis, PPIC, serta `super_admin` dengan guard `web`. Dua permission khusus `super_admin` (`Close:TransSalesOrderHd` dan `Override:TransProjectHd`) ditulis dalam konstanta `SUPER_ADMIN_ONLY_PERMISSIONS` dan dibuat via `firstOrCreate()` sebelum super admin disinkronkan dengan seluruh permission `web`. `Access:ImportMasterData` sekarang dipegang role Admin. `UserSeeder` mengaitkan enam user contoh ke role masing-masing lewat `syncRoles()` dengan enum `RoleName`. Seeder sudah dijalankan di database lokal; server belum diverifikasi.
 
 Shield menyediakan perintah `shield:seeder` untuk mengekspor role dan permission dari database. Mapping aplikasi ini ditulis langsung di `RoleSeeder`, sehingga tidak bergantung pada hasil ekspor snapshot server lama.
 
@@ -53,12 +53,12 @@ Tombol CRUD bawaan Filament (`CreateAction`, `ViewAction`, `EditAction`, `Delete
 | Quotation — **Revisi** | Role (enum `RoleName`), permission, dan status Sent dicek | `Revise:TransSalesQuotationHd` |
 | Quotation — **Tolak** | Role (enum `RoleName`), permission, dan status Sent dicek | `Reject:TransSalesQuotationHd` |
 | Sales Order — **Buat Invoice** | Izin dicek di tombol, halaman, dan submit | Permission standar `Create:TransSalesInvoiceHd`; tidak ada tombol Add di daftar Invoice karena invoice dibuat dari termin SO |
-| Sales Order — **Buat Project** | Tombol, route, dan file halaman sudah dihapus | Project akan dibuat manual melalui resource Project yang belum dibuat |
+| Sales Order — **Buat Project** | Tombol di halaman View SO (SO Berjalan, belum punya project) membuka halaman Create Project | `Create:TransProjectHd` (PPIC, super_admin) |
 | Sales Order — **Tutup SO** | Permission dicek via `Gate::allows()` + policy Update + status SO | `Close:TransSalesOrderHd` (custom permission, hanya diberikan ke `super_admin`) |
 | Invoice — **Batalkan Invoice** | Permission, izin Update Invoice, dan syarat status/payment dicek | `Void:TransSalesInvoiceHd` |
 | Payment — **Konfirmasi Pembayaran** | Permission dan status Pending dicek di dua lokasi | `Confirm:TransSalesPayment` |
 | Payment — **Tolak Pembayaran** | Permission dan status Pending dicek di dua lokasi | `Reject:TransSalesPayment` |
-| Halaman Import Master Data — **Mulai Import** | Halaman, submit, dan route unduh template memeriksa permission | `Access:ImportMasterData` (custom permission, hanya diberikan ke `super_admin`) |
+| Halaman Import Master Data — **Mulai Import** | Halaman, submit, dan route unduh template memeriksa permission | `Access:ImportMasterData` (custom permission, role Admin dan `super_admin`) |
 
 `Catat Pembayaran` pada Invoice memakai `CreateAction` dan sudah memeriksa `TransSalesPaymentResource::canCreate()`; izinnya adalah permission standar `Create:TransSalesPayment`. Tombol lihat dokumen dan Download PDF dapat mengikuti izin View data terkait. Export Excel perlu diputuskan terpisah: jika pengguna yang boleh melihat daftar belum tentu boleh mengunduh seluruh data, buat permission `Export` untuk aksi tersebut.
 
@@ -68,11 +68,11 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 
 | Aksi | Permission | Role |
 | --- | --- | --- |
-| Buat Project | `Create:TransProjectHd` | Super Admin, Teknis |
-| Ubah Status | `UpdateStageStatus:TransProjectHd` | Super Admin, Teknis |
-| Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Super Admin, Teknis |
-| Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, Teknis |
-| Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin atau Teknis yang menjadi PIC Project |
+| Buat dan ubah Project | `Create:TransProjectHd`, `Update:TransProjectHd` | Super Admin, PPIC |
+| Ubah Status tahap | `UpdateStageStatus:TransProjectHd` | Super Admin, PPIC, Teknis |
+| Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Super Admin, PPIC |
+| Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, PPIC, Teknis |
+| Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin, PPIC (syarat "PIC project" dihapus 15 November 2026) |
 | Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
 
 ### Izin aksi BAST
@@ -81,7 +81,7 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | --- | --- | --- |
 | Buat BAST | `Create:TransBast` | Super Admin, Teknis |
 | Ubah BAST Draft | `Update:TransBast` | Super Admin, Teknis |
-| Download PDF dan lihat dokumen | `View:TransBast` | Super Admin, Teknis, Marketing, Finance |
+| Download PDF dan lihat dokumen | `View:TransBast` | Super Admin, Teknis, PPIC, Marketing, Finance |
 | Unggah dokumen bertanda tangan | `UploadSigned:TransBast` | Super Admin, Teknis |
 | Hapus BAST Draft | `Delete:TransBast` | Super Admin, Teknis |
 
@@ -100,21 +100,28 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | Tipe Project (`MsProjectType`) dan Workflow Project (`MsProjectWorkflow`) | `ViewAny`, `View` saja | Tidak diberi akses | `ViewAny`, `View` saja |
 | Rekening Bank (`MsBankAccount`) | Tidak diberi akses | `ViewAny`, `View` saja | Tidak diberi akses |
 | Profil Saya (`UserProfileResource`) | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri |
-| Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, buat, ubah, kelola tahap dan kendala sesuai izin |
+| Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, Ubah Status tahap, Catat Kendala |
 | Dokumen BAST | Lihat dan unduh PDF | Lihat dan unduh PDF | Kelola sesuai status dan izin |
 | Dashboard | Widget Marketing | Widget Finance | Widget Teknis |
 
-**Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Access:ImportMasterData` hanya untuk `super_admin`. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.
+**Role tambahan (15 November 2026):**
+
+| Role | Cakupan |
+| --- | --- |
+| Admin | Kelola master data: Perusahaan, Karyawan, Client, Rekening Bank, Unit, Kategori Item, Item, Tipe Project, Workflow Project (`ViewAny`, `View`, `Create`, `Update`, `Delete`); lihat Status; `Access:ImportMasterData`. Tidak punya akses transaksi. |
+| PPIC | Project penuh (buat, ubah, sunting struktur tahap, Ubah Status, Catat dan Selesaikan Kendala); lihat Sales Order, BAST, Client, Tipe Project, Workflow Project; widget Teknis. |
+
+**Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Override:TransProjectHd` hanya untuk `super_admin`; `Access:ImportMasterData` untuk Admin. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.
 
 Widget yang dipakai saat ini: Marketing (`MarketingStatsWidget`, `MarketingConversionChartWidget`), Finance (`FinanceStatsWidget`, `FinanceRevenueChartWidget`, `FinanceInvoiceStatusChartWidget`), dan Teknis (`TeknisStatsWidget`). Semua widget ini saat ini memakai `canView()` berbasis role. Permission `View` widget yang mungkin dihasilkan Shield tidak otomatis menjadi pemeriksaan di method tersebut; seeder dan kode widget perlu dibuat konsisten bila nanti akses dashboard dipindahkan ke permission.
 
-**Batas mapping saat ini:** Pembuatan Project nantinya manual melalui resource Project, bukan tombol dari halaman SO. Resource dan mapping transaksi Project belum dibuat. Tombol Tutup SO belum diberikan ke Marketing, Finance, atau Teknis; sementara hanya `super_admin` yang boleh. Untuk frasa “full akses” Client dan Quotation, cakupan `Restore`/`ForceDelete` dan aksi massal perlu dipastikan sebelum seeder final; izin destruktif tersebut tidak diasumsikan otomatis dari kata “full”.
+**Batas mapping saat ini:** Tombol Tutup SO belum diberikan ke Marketing, Finance, atau Teknis; sementara hanya `super_admin` yang boleh. Untuk frasa “full akses” Client dan Quotation, cakupan `Restore`/`ForceDelete` dan aksi massal perlu dipastikan sebelum seeder final; izin destruktif tersebut tidak diasumsikan otomatis dari kata “full”.
 
 ## 7. Status pengamanan action
 
 1. [x] Edit/hapus Quotation Draft memeriksa role Marketing/super admin (via enum `RoleName`), policy `Update`/`Delete`, dan status. Tombol Kirim, Setujui, Revisi, Tolak memeriksa role serta permission khusus.
 2. [x] Buat Invoice dari SO memeriksa `Create:TransSalesInvoiceHd` pada tombol, halaman tujuan, dan method submit; izin Update catatan SO tidak lagi menjadi dasar pembuatan Invoice.
-3. [x] Tombol, route, dan file halaman `CreateOrderProject` sudah dihapus. Project baru nantinya dibuat lewat resource Project.
+3. [x] Halaman lama `CreateOrderProject` dihapus. Project dibuat lewat resource Project (`/dashboard/projects/create?order=<id>`), dibuka dari tombol Buat Project di halaman SO dan dijaga `Create:TransProjectHd`.
 4. [x] Konfirmasi/Tolak Payment di halaman Payment dan relation manager Invoice memeriksa permission khusus masing-masing. Batalkan Invoice memeriksa `Void:TransSalesInvoiceHd`. Tutup SO memakai permission `Close:TransSalesOrderHd` (bukan hardcoded role).
 5. [x] `UserProfileResource` tetap membatasi akses ke profil user login; role seeder tidak memberi `View:User` atau `Update:User` hanya untuk fitur Profil Saya.
 6. [x] Halaman Import Master Data, method import, dan route unduh template memakai permission `Access:ImportMasterData` (bukan hardcoded role).
@@ -122,11 +129,11 @@ Widget yang dipakai saat ini: Marketing (`MarketingStatsWidget`, `MarketingConve
 ## 8. Urutan Shield dan seeder
 
 1. Untuk mapping yang sudah ditulis, **tidak wajib** menjalankan `shield:generate` lagi: `RoleSeeder` memakai `firstOrCreate()` untuk semua permission yang dipakai, termasuk permission custom. Jalankan `shield:generate --all --option=permissions --panel=dashboard --no-interaction` bila ada resource/page/widget baru dan ingin permission Shield untuk entitas baru tersebut. Shield tidak perlu diinstal ulang.
-2. Jalankan `RoleSeeder` sebelum `UserSeeder`. Urutan itu sudah dipakai oleh `SanitraMasterSeeder`. `syncPermissions()` menyelaraskan izin Marketing, Finance, dan Teknis secara penuh: izin tambahan yang pernah diberikan manual kepada ketiga role tersebut akan dilepas saat seeder dijalankan ulang.
+2. Jalankan `RoleSeeder` sebelum `UserSeeder`. Urutan itu sudah dipakai oleh `SanitraMasterSeeder`. `syncPermissions()` menyelaraskan izin semua role non-super-admin secara penuh: izin tambahan yang pernah diberikan manual akan dilepas saat seeder dijalankan ulang.
 3. `super_admin.define_via_gate = false`, sehingga `RoleSeeder` menyelaraskan role super admin dengan semua permission `web` yang tersedia saat seeder berjalan. Permission baru yang dihasilkan Shield setelahnya memerlukan rerun `RoleSeeder`.
 4. Perintah `shield:seeder` adalah ekspor dari kondisi database saat dijalankan dan tidak diperlukan untuk mapping yang sudah ditulis di `RoleSeeder`.
 
-Kode seeder belum dieksekusi; database lokal dan server belum diubah. Test juga belum dijalankan sesuai aturan proyek. Konfigurasi dan route sedang di-cache di workspace ini, sehingga perubahan pada keduanya baru terlihat setelah cache aplikasi diperbarui.
+Per 21 November 2026 pemilik project sudah menjalankan `shield:generate` dan `RoleSeeder` di database lokal. Kondisi database server belum diverifikasi. Jangan biarkan `bootstrap/cache/config.php` tertinggal (lihat [testing-safety.md](testing-safety.md)).
 
 ## 9. Referensi package
 

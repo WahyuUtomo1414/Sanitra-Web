@@ -49,8 +49,8 @@ MAIL_FROM_NAME="Sanitra"
 
 | # | Class | Trigger | Penerima | Dipanggil dari |
 |---|---|---|---|---|
-| 1 | `TermReadyToBillNotification` | Termin berubah ke `ready_to_bill`, termasuk DP saat SO dibuat | Email `ms_employee.email` milik user ber-role **Finance** | `CreateSalesOrderFromQuotationService::execute()` dan `CheckTermReadyToBillService::execute()` setelah commit |
-| 2 | `ProjectCreatedNotification` | Project baru dibuat dari SO `open` | Email `ms_employee.email` milik user ber-role **Teknis** + PIC employee | `CreateProjectFromSalesOrderService::execute()` setelah commit |
+| 1 | `TermReadyToBillNotification` | Termin berubah ke `ready_to_bill` karena progress project (termasuk threshold 0% saat project dibuat) | Email `ms_employee.email` milik user ber-role **Finance** | `CheckTermReadyToBillService::execute()` setelah commit |
+| 2 | `ProjectCreatedNotification` | Project baru dibuat dari SO `open` | Email `ms_employee.email` milik user ber-role **PPIC** dan **Teknis** + PIC employee | `CreateProjectFromSalesOrderService::execute()` setelah commit |
 
 ### Prioritas: Opsional (log / informasional)
 
@@ -97,9 +97,9 @@ Schedule::command('sanitra:invoice-overdue-reminder')->dailyAt('08:00');
 
 ### Dua notifikasi wajib yang sudah terpasang
 
-- [`TermReadyToBillNotification`](../../app/Notifications/TermReadyToBillNotification.php) dan [`ProjectCreatedNotification`](../../app/Notifications/ProjectCreatedNotification.php) memakai channel `mail` sinkron dengan `MailMessage`. Template HTML Sanitra diterapkan oleh view mail bersama.
-- Pembuatan SO mendaftarkan pengiriman untuk termin DP, sedangkan `CheckTermReadyToBillService` mendaftarkannya untuk termin progress yang baru siap ditagih. Keduanya memakai [`NotifyTermReadyToBillService`](../../app/Services/SalesOrder/NotifyTermReadyToBillService.php) untuk memilih user ber-role Finance dan mengirim ke alamat employee terkait, bukan `users.email`.
-- Pembuatan Project mendaftarkan pengiriman ke alamat employee milik user ber-role Teknis dan ke email `picEmployee` melalui on-demand notification. Bila alamatnya sama, email hanya dikirim sekali.
+- [`TermReadyToBillNotification`](../../app/Notifications/TermReadyToBillNotification.php) dan [`ProjectCreatedNotification`](../../app/Notifications/ProjectCreatedNotification.php) memakai channel `mail` sinkron. `toMail()` mengembalikan Mailable turunan `App\Mail\SanitraMail` (`TermReadyToBillMail`, `ProjectCreatedMail`), bukan `MailMessage`; penerima dipasang lewat `SanitraMail::toNotifiable()`.
+- `CheckTermReadyToBillService` mendaftarkan pengiriman untuk termin yang baru siap ditagih (pembuatan SO tidak lagi memicu notifikasi sejak DP dihapus 15 November 2026). Pengiriman memakai [`NotifyTermReadyToBillService`](../../app/Services/SalesOrder/NotifyTermReadyToBillService.php) untuk memilih user ber-role Finance dan mengirim ke alamat employee terkait, bukan `users.email`.
+- Pembuatan Project mendaftarkan pengiriman ke alamat employee milik user ber-role PPIC dan Teknis dan ke email `picEmployee` melalui on-demand notification. Bila alamatnya sama, email hanya dikirim sekali.
 - Jika tidak ada alamat employee yang valid untuk role penerima, aplikasi mencatat warning di log; tidak ada fallback ke `users.email`.
 - Semua pemicu menggunakan `DB::afterCommit()`, sehingga pengiriman berlangsung setelah transaksi terluar berhasil dan dibatalkan bila transaksi di-rollback. Kegagalan pengiriman dilaporkan melalui `report()` tanpa membatalkan data bisnis yang sudah tersimpan.
 
@@ -132,8 +132,8 @@ public function handle(): void
 
 ### Wajib
 
-- [x] `TermReadyToBillNotification` — class + pengiriman ke role Finance saat DP siap pada pembuatan SO atau termin lain berubah status lewat `CheckTermReadyToBillService`; memakai `MailMessage` dan `DB::afterCommit`
-- [x] `ProjectCreatedNotification` — class + pengiriman ke role Teknis dan email PIC melalui `CreateProjectFromSalesOrderService`; alamat yang sama tidak dikirimi dua kali; memakai `MailMessage` dan `DB::afterCommit`
+- [x] `TermReadyToBillNotification` — class + pengiriman ke role Finance saat termin berubah status lewat `CheckTermReadyToBillService`; memakai `TermReadyToBillMail` dan `DB::afterCommit`
+- [x] `ProjectCreatedNotification` — class + pengiriman ke role PPIC dan Teknis serta email PIC melalui `CreateProjectFromSalesOrderService`; alamat yang sama tidak dikirimi dua kali; memakai `ProjectCreatedMail` dan `DB::afterCommit`
 
 ### Opsional
 

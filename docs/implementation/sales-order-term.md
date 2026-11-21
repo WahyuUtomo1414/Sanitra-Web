@@ -1,5 +1,7 @@
 # Implementation Checklist — Sales Order & Term
 
+> **Pembaruan 15 November 2026 (DP wajib dihapus):** Sales Order dibuat langsung berstatus `open` (Berjalan); status `draft` (Menunggu DP) dihapus dari enum dan SO lama dipindahkan lewat migration `move_draft_sales_orders_to_open`. Semua termin disalin berstatus `pending`; termin threshold 0% menjadi `ready_to_bill` saat project dibuat. Project dibuat dari SO `open` tanpa menunggu pembayaran apa pun. Butir di bawah yang menyebut DP atau SO `draft` sudah disesuaikan.
+
 **Scope:** Entitas Sales Order (`trans_sales_order_hd`, `trans_sales_order_dt`) dan Term (`trans_sales_term`), termasuk pembentukan SO otomatis saat Quotation Approved (BR-17) dan transisi status termin (BR-04).
 
 **Acuan:** [bisnis-flow/sales-order-term.md](../bisnis-flow/sales-order-term.md), [filament-resource.md](../filament-resource.md), [filament-lifecycle-hook.md](../filament-lifecycle-hook.md), [database.md](../database.md) §4.15–4.17
@@ -18,7 +20,7 @@
 - [x] Trait `AuditedBySoftDelete` + `SoftDeletes` pada ketiga model
 - [x] Enum case `AutoCodePrefix::TransSalesOrderHd = 'SO'`
 - [x] Enum `StatusType::Order` (tipe `order_payment` dihapus)
-- [x] Enum `OrderStatus` (`draft`, `open`, `closed`) + 3 row aktif di `ms_status` tipe `order`
+- [x] Enum `OrderStatus` (`open`, `closed`) + 2 row aktif di `ms_status` tipe `order` (`draft` dihapus 15 November 2026)
 - [x] Enum `OrderCloseReason` (`completed`, `manual`) — bukan tipe ms_status, disimpan di kolom `close_reason`
 - [x] Enum `TermStatus` (`draft`, `pending`, `ready_to_bill`, `invoiced`, `paid`) + 5 row aktif di `ms_status` tipe `term`
 
@@ -31,23 +33,23 @@ Dipanggil dari `ApproveQuotationService` dalam satu `DB::transaction` (BR-17).
 - [x] Guard: quotation status = `sent`; FK unique → lempar `DomainException` kalau SO sudah ada
 - [x] Copy field finansial dari HD quotation → HD SO; generate `code` via `GenerateCodeService::next(AutoCodePrefix::TransSalesOrderHd)`
 - [x] Copy semua `trans_sales_quotation_dt` → `trans_sales_order_dt` (dengan `quotation_dt_id` pointer)
-- [x] Update `trans_sales_term`: set `order_hd_id` dan pertahankan `amount` yang sudah dihitung serta disimpan selama quotation; termin `progress_threshold = 0` → `ready_to_bill`, selain itu → `pending`
-- [x] Set `status_id` SO = `draft`; Project belum dibuat sampai SO berstatus `open`
+- [x] Update `trans_sales_term`: set `order_hd_id` dan pertahankan `amount` yang sudah dihitung serta disimpan selama quotation; semua termin → `pending`
+- [x] Set `status_id` SO = `open` (Berjalan)
 
 ### 2.2 `app/Services/SalesOrder/CheckTermReadyToBillService`
 
-Dipanggil saat progress project berubah (BR-04). Fase project belum diimplementasikan; service tetap didesain supaya siap dipanggil.
+Dipanggil oleh service project saat progress berubah, dan sekali dengan progress 0 saat project dibuat (`CreateProjectFromSalesOrderService`).
 
 - [x] Loop termin SO status `pending` → kalau `progress_percentage ≥ progress_threshold` dan termin belum berada di invoice aktif, update ke `ready_to_bill`
-- [ ] Trigger `TermReadyToBillNotification` ke Finance (di luar transaction)
+- [x] Trigger `TermReadyToBillNotification` ke Finance lewat `NotifyTermReadyToBillService` di `DB::afterCommit`
 
 ### 2.3 ~~`app/Services/SalesOrder/RecalculateOrderPaymentStatusService`~~ (DIHAPUS)
 
-Service ini sudah dihapus. Status pembayaran SO tidak lagi disimpan sebagai kolom; dihitung via `paymentSummary()` pada model. `ConfirmPaymentService` sekarang menangani transisi SO `draft` → `open` secara langsung setelah termin DP lunas.
+Service ini sudah dihapus. Status pembayaran SO tidak lagi disimpan sebagai kolom; dihitung via `paymentSummary()` pada model. Penutupan SO otomatis dilakukan `CompleteProjectService` (dipanggil `ConfirmPaymentService`) saat progress 100% dan semua termin Lunas.
 
 ### 2.4 `app/Services/SalesOrder/CloseOrderService`
 
-- [x] Guard: SO status `draft` atau `open`
+- [x] Guard: SO status `open`
 - [x] Guard: tidak ada invoice dengan status `unpaid`
 - [x] Jika SO punya project berstatus `on_progress` → project diubah ke `cancelled`
 - [x] Set SO `status_id = closed`, `close_reason`, `close_notes`
@@ -72,30 +74,19 @@ Group: **Penjualan**. Read-mostly — SO dibuat otomatis, tidak ada `CreateActio
 
 ### 3.2 Custom Action di Sales Order
 
-- [x] `BuatInvoiceAction` → arahkan ke custom page pembuatan invoice (lihat [invoice.md](invoice.md) §3.1); visible saat ada termin `ready_to_bill`
-- [x] `BuatProjectAction` → arahkan ke form Create Project; visible hanya jika SO berstatus `open` dan belum punya Project; SO tidak berubah status saat Project dibuat (tetap `open`)
-- [x] `TutupSOAction` → modal select alasan (`completed`/`manual`) + textarea catatan; visible saat SO `draft`/`open` dan user punya izin update; panggil `CloseOrderService`
+- [x] `BuatInvoiceAction` → arahkan ke custom page pembuatan invoice (lihat [invoice.md](invoice.md) §3.1); visible saat ada termin `ready_to_bill`. Service menolak bila SO sudah tidak `open` (18 November 2026)
+- [x] `BuatProjectAction` → arahkan ke form Create Project; visible hanya jika SO berstatus `open`, belum punya Project, dan pengguna punya izin `Create:TransProjectHd` (PPIC, super_admin); SO tidak berubah status saat Project dibuat
+- [x] `TutupSOAction` → modal select alasan + textarea catatan; visible saat SO `open` dan pengguna punya izin `Close:TransSalesOrderHd` (super_admin saja); panggil `CloseOrderService`
 
-> SO menjadi `open` otomatis setelah DP Paid (via `ConfirmPaymentService`). Project berstatus `on_progress` langsung setelah dibuat. SO status tidak berubah saat Project dibuat.
+> Project berstatus `on_progress` langsung setelah dibuat. SO menjadi Selesai otomatis saat project 100% dan semua termin Lunas.
 
-Policy Shield untuk Sales Order dan Invoice sudah dibuat. Akses menu/aksi memerlukan permission resource terkait pada role pengguna; permission dan role belum diubah pada database.
+Policy Shield untuk Sales Order dan Invoice sudah dibuat, dan permission per role sudah dijalankan lewat `RoleSeeder` (terakhir 21 November 2026).
 
 ## 4. Notification
 
-- [ ] `TermReadyToBillNotification` — ke Finance tiap kali termin berpindah ke `ready_to_bill` (termasuk termin DP yang otomatis Ready to Bill saat SO dibuat)
+- [x] `TermReadyToBillNotification` — ke Finance tiap kali termin berpindah ke `ready_to_bill` karena progress project
 - [ ] (Opsional) `SalesOrderCreatedNotification` — ke Marketing sebagai konfirmasi
 
 ## 5. Test
 
-- [x] `TransactionSchemaTest::test_transaction_tables_and_relationships_support_the_sales_flow` — relasi SO ↔ Items ↔ Terms ↔ Project ↔ Invoice
-- [x] `TransactionSchemaTest::test_transaction_sample_seeder_creates_an_idempotent_dp_flow` — seeder sampel sudah menghasilkan 1 SO + termin terikat `order_hd_id` dengan status `invoiced`
-- [ ] Feature test **Approve → SO otomatis**: item disalin, termin bind ke `order_hd_id`, `amount` terhitung (BR-02), status termin set, SO status = `draft`
-- [ ] Feature test **Quotation tanpa DP ditolak saat Send**; SO selalu mempunyai satu termin DP threshold 0%
-- [ ] Feature test **DP Paid → SO otomatis open**: `ConfirmPaymentService` mengubah SO `draft` → `open`
-- [ ] Feature test **CloseOrderService**: ditolak jika ada invoice unpaid; project `on_progress` ikut `cancelled`
-- [ ] Unit test guard `CreateSalesOrderFromQuotationService` menolak duplikat SO (FK unique)
-- [ ] Unit test `CheckTermReadyToBillService` menolak termin yang sedang ada di invoice aktif
-
-> Catatan: `TransactionSchemaTest` yang ada hanya memverifikasi schema, relasi, dan seeder. Flow end-to-end Approve → SO terbentuk oleh service masih belum ada.
-
-Pemeriksaan pada 15 Oktober 2026 dibatasi pada lint PHP, kompilasi Blade, dan pendaftaran route. Test pada §5 tidak dibuat atau dijalankan.
+Test PHPUnit dihapus 15 November 2026. Cakupan sekarang lewat E2E: `flows/quotation-to-so.spec.ts` (SO otomatis, satu SO per quotation, termin Menunggu) dan `flows/konsultan-project.spec.ts` (Ready to Bill, penutupan otomatis, Tutup SO manual). Keduanya belum dijalankan; lihat [../testing/playwright-strategy.md](../testing/playwright-strategy.md).

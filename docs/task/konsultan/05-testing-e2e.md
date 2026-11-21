@@ -4,7 +4,9 @@
 
 **Acuan:** [testing/playwright-strategy.md](../../testing/playwright-strategy.md), [testing/resource-testing-strategy.md](../../testing/resource-testing-strategy.md), [testing/business-flow-strategy.md](../../testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md).
 
-> **Bagian 1–3 ditulis sekarang. Bagian 4 (menjalankan test) hanya dikerjakan setelah pemilik project memerintahkan.** Jangan jalankan `npm run test:e2e`, `npx playwright`, `php artisan test`, atau `phpunit` sebelum itu.
+> **Status per 21 November 2026:** bagian 1–3 sudah ditulis, bagian 4 belum pernah dijalankan, jadi selector di spec Konsultan dan `quotation-to-so` belum terverifikasi. Bagian 4 hanya dikerjakan setelah pemilik project memerintahkan. Jangan pernah menjalankan `php artisan test` atau `phpunit`.
+>
+> **Pembaruan role (15 November 2026):** alur project di spec dijalankan dengan akun **PPIC** (buat project, sunting struktur tahap, selesaikan kendala). Teknis hanya Ubah Status tahap dan Catat Kendala. Penyebutan "Teknis membuat project" di §2 dan §3.1 adalah teks awal sebelum role PPIC ada.
 
 ## Cara menulis spec tanpa menjalankannya
 
@@ -24,7 +26,7 @@
 ## 2. Spec resource — `tests/e2e/resources/trans-project-hd.spec.ts`
 
 - [x] super_admin: melihat daftar, tombol Buat tersedia.
-- [x] Teknis: melihat daftar, tombol Buat tersedia.
+- [x] PPIC: melihat daftar, tombol Buat tersedia. (Teks awal menyebut Teknis; Teknis sekarang tidak punya tombol Buat.)
 - [x] Marketing dan Finance: melihat daftar; tidak ada tombol Buat, Ubah Status, Sunting Struktur Tahap, Catat Kendala.
 - [x] Create: pilihan Sales Order hanya berisi yang Berjalan dan belum punya project.
 - [x] Create: tanggal selesai sebelum tanggal mulai ditolak.
@@ -35,8 +37,8 @@
 ### 3.1 Alur utama
 
 - [x] Marketing membuat quotation Konsultan dengan dua termin (misalnya 40% threshold 20, 60% threshold 100), mengirim, dan menyetujui → Sales Order Berjalan.
-- [x] Teknis membuat project dari Sales Order.
-- [x] Teknis menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan. Pesan penolakan dari service muncul sebagai notifikasi di halaman, bukan di dalam modal.
+- [x] PPIC membuat project dari Sales Order.
+- [x] PPIC menyunting struktur tahap: tambah satu tahap dan ubah bobot. Total bukan 100 ditolak; total 100 tersimpan. Pesan penolakan dari service muncul sebagai notifikasi di halaman, bukan di dalam modal.
 - [x] Ubah status satu tahap ke Selesai → progress bertambah sebesar bobotnya; log monitoring bertambah satu baris.
 - [x] Progress mencapai 20% → termin pertama Siap Ditagih.
 - [x] Finance membuat invoice → termin Sudah Ditagih; tahap yang Selesai terkunci; tombol Sunting Struktur Tahap hilang.

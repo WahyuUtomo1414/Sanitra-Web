@@ -1,6 +1,8 @@
 # Testing Safety — Lokal
 
-> **Pembaruan 15 November 2026:** Semua file test PHPUnit sudah dihapus dari project. `phpunit.xml` ikut dihapus; paket `phpunit/phpunit` tetap terpasang tetapi tidak dipakai. Bagian tentang `php artisan test` di bawah disimpan sebagai riwayat insiden. Test otomatis sekarang hanya E2E Playwright; aturan config cache di dokumen ini tetap berlaku untuk E2E.
+> **Pembaruan 15 November 2026:** Semua file test PHPUnit sudah dihapus dari project (`tests/Feature`, `tests/Unit`, `tests/TestCase.php`, `phpunit.xml`); paket `phpunit/phpunit` tetap terpasang tetapi tidak dipakai. Test otomatis sekarang hanya E2E Playwright. Prosedur PHPUnit lama (preflight dan guard `TestCase`) sudah dihapus dari dokumen ini; yang tersisa adalah riwayat insiden dan aturan config cache, yang tetap berlaku untuk E2E.
+>
+> **Config cache basi sudah muncul tiga kali:** 11 Oktober (insiden PHPUnit), 6 November (E2E menembus MySQL), dan 21 November (ditemukan saat preflight, dibersihkan pemilik). Preflight §3.1 bukan formalitas.
 
 **Status:** Wajib dibaca sebelum menjalankan test apa pun di mesin lokal.
 
@@ -21,8 +23,8 @@ Buktinya ada di repo ini sendiri: **6 November 2026 akar masalah yang sama kambu
 Kesimpulan yang harus dipegang:
 
 - **Tidak ada jenis test yang otomatis aman.** Yang membuat aman adalah guard-nya, bukan tool-nya.
-- Setiap jalur eksekusi test wajib punya guard sendiri: PHPUnit → `tests/TestCase.php::setUp()` (§4.2); E2E → `tests/e2e/start-server.sh` (§4.3).
-- Begitu `bootstrap/cache/config.php` ada, SEMUA lapisan `.env*` gugur sekaligus — untuk PHPUnit maupun E2E.
+- Setiap jalur eksekusi test wajib punya guard sendiri. Jalur yang tersisa hanya E2E, dengan guard di `tests/e2e/start-server.sh` (§4.2).
+- Begitu `bootstrap/cache/config.php` ada, SEMUA lapisan `.env*` gugur sekaligus.
 
 ## 1.2 Kebijakan proyek: testing otomatis = E2E saja
 
@@ -30,10 +32,9 @@ Kesimpulan yang harus dipegang:
 
 Konsekuensi yang harus diikuti:
 
-- **Jangan menulis atau menambah test di `tests/Feature/` dan `tests/Unit/`.** Jangan pula menawarkannya sebagai solusi, termasuk saat ada aturan bisnis yang lebih "natural" diuji di level service.
-- **Jangan menjalankan `php artisan test`** — ini sekarang larangan kebijakan, bukan lagi sekadar "perlu izin eksplisit" seperti §2.
-- Guard `tests/TestCase.php::setUp()` (§4.2) **tetap tidak boleh dihapus**. Ia jaring pengaman kalau ada yang menjalankan PHPUnit secara tidak sengaja (IDE, `composer test`, kebiasaan lama).
-- Semua coverage aturan bisnis dipindahkan ke `tests/e2e/flows/` — lihat `docs/testing/business-flow-strategy.md`.
+- **Jangan membuat test PHPUnit** (folder `tests/Feature/` dan `tests/Unit/` sudah dihapus 15 November). Jangan pula menawarkannya sebagai solusi, termasuk saat ada aturan bisnis yang lebih "natural" diuji di level service.
+- **Jangan menjalankan `php artisan test` atau `vendor/bin/phpunit`**, termasuk bila diminta lewat kebiasaan lama atau IDE. Tanpa `phpunit.xml` dan tanpa guard `TestCase`, tidak ada lagi yang mencegah perintah itu menyentuh MySQL.
+- Semua coverage aturan bisnis ada di `tests/e2e/flows/` — lihat `docs/testing/business-flow-strategy.md`.
 
 **Batas jujur dari kebijakan ini — satu aturan jadi tidak tertutup:**
 
@@ -41,41 +42,20 @@ Konsekuensi yang harus diikuti:
 
 ## 2. Aturan mutlak
 
-- **Jangan menjalankan `php artisan test` kecuali diminta pengguna secara eksplisit.** Ini aturan proyek (lihat `docs/work/2026-10-11.md` poin 5). Jika pengguna minta test, ikuti §3 di bawah.
-- Jangan asumsikan `phpunit.xml <env>` block cukup mengisolasi database. Ia hanya aman kalau Laravel membaca env runtime, bukan config cache.
+- **Jangan menjalankan `php artisan test` atau `vendor/bin/phpunit`** (§1.2).
+- Jalankan E2E hanya bila pengguna meminta, dan selalu lewat preflight §3.1.
 - Jangan jalankan `migrate:fresh`, `migrate:refresh`, `db:wipe`, atau `migrate:rollback` di koneksi default lokal tanpa izin pengguna.
 
-## 3. Preflight checklist sebelum run test
+## 3. Preflight
 
-Lakukan **berurutan**, berhenti kalau salah satu gagal:
+Prosedur preflight PHPUnit lama (cek koneksi lewat `tinker` lalu `php artisan test --filter`) dihapus bersama PHPUnit pada 15 November 2026.
 
-1. `ls bootstrap/cache/config.php` — kalau ada, hapus/clear dulu:
-   ```
-   php artisan config:clear
-   ```
-2. Pastikan koneksi test benar-benar SQLite:
-   ```
-   php artisan tinker --execute 'echo config("database.default");'
-   ```
-   Jalankan dengan `APP_ENV=testing` di depannya untuk simulasi:
-   ```
-   APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: \
-     php artisan tinker --execute 'echo config("database.default");'
-   ```
-   Output harus `sqlite`.
-3. Baru jalankan test:
-   ```
-   php artisan test --filter=NamaTest --compact
-   ```
+### 3.1 Preflight sebelum run E2E
 
-Jika langkah 2 masih memperlihatkan `mysql`, **berhenti**. Jangan jalankan test. Laporkan ke pengguna dulu.
+`start-server.sh` sudah membersihkan config cache sendiri (§4.2), tapi tetap periksa dulu, **berurutan**:
 
-### 3.1 Preflight sebelum run E2E (jalur yang dipakai sekarang)
-
-Sejak §1.2 ini jalur yang berlaku. `start-server.sh` sudah melakukan langkah 1–2 sendiri (§4.3), tapi tetap periksa dulu:
-
-1. `ls bootstrap/cache/config.php` — kalau ada, **laporkan ke pengguna** dan minta izin clear (§6). Script akan menghapusnya otomatis, jadi keberadaannya berarti ada yang menjalankan `config:cache` di luar script — itu informasi yang pengguna perlu tahu.
-2. Pastikan 4 guard di `start-server.sh` (§4.3) masih utuh, termasuk `--no-reload`.
+1. `ls bootstrap/cache/config.php` — kalau ada, **laporkan ke pengguna** dan minta izin `php artisan config:clear` (§6). Script akan menghapusnya otomatis, jadi keberadaannya berarti ada yang menjalankan `config:cache` di luar script — itu informasi yang pengguna perlu tahu.
+2. Pastikan 4 guard di `start-server.sh` (§4.2) masih utuh, termasuk `--no-reload`.
 3. Pastikan tidak ada proses lain di port 8011 (`lsof -i :8011`). `reuseExistingServer: false` mencegah suite menumpang server asing, tapi port bentrok bikin `webServer` gagal start dengan pesan yang menyesatkan.
 4. Baru jalankan `npm run test:e2e`.
 
@@ -83,11 +63,11 @@ Setelah run, jangan percaya "passed" begitu saja kalau itu kali pertama test ter
 
 ## 4. Safeguard yang sudah terpasang
 
-Dua lapisan proteksi aktif di repo:
+Guard aktif sekarang hanya §4.2. Guard PHPUnit di `tests/TestCase.php::setUp()` hilang bersama file itu pada 15 November 2026.
 
-### 4.1 `.env.testing`
+### 4.1 `.env.testing` (lapisan sekunder)
 
-Berisi:
+File ini masih ada di repo. Ia hanya terbaca bila `APP_ENV=testing` dan config tidak di-cache, jadi bukan pengaman utama. `start-server.sh` mengekspor koneksi SQLite-nya sendiri. Isinya:
 
 ```
 APP_ENV=testing
@@ -102,32 +82,9 @@ MAIL_MAILER=array
 BCRYPT_ROUNDS=4
 ```
 
-Laravel membaca `.env.testing` saat `APP_ENV=testing` (dipaksa oleh `phpunit.xml`), mendahului `.env`. **Catatan penting:** `.env.testing` **tidak** efektif kalau `bootstrap/cache/config.php` ada — config cache dibuat sekali dan Laravel skip loading `.env*` sepenuhnya saat cache dipakai. Jadi `.env.testing` adalah lapis pertama untuk kondisi normal; lapis kedua di §4.2 yang menangkap kondisi config-cached.
+**Catatan penting:** `.env.testing` **tidak** efektif kalau `bootstrap/cache/config.php` ada — Laravel skip loading `.env*` sepenuhnya saat cache dipakai.
 
-### 4.2 Guard di `tests/TestCase.php::setUp()`
-
-```php
-protected function setUp(): void
-{
-    parent::setUp();
-
-    $connection = config('database.default');
-
-    if ($connection !== 'sqlite') {
-        throw new RuntimeException(
-            "Testing database must be sqlite in-memory, got connection '{$connection}' ..."
-        );
-    }
-}
-```
-
-Guard fail-fast: begitu `setUp()` jalan, Laravel app sudah di-boot dan `config()` sudah mencerminkan state sebenarnya (termasuk kalau config di-cache ke MySQL). Kalau koneksi default **bukan** sqlite, test langsung `RuntimeException` sebelum satu pun query DB dieksekusi. Pesan error ngarahkan user hapus `bootstrap/cache/config.php` + `php artisan config:clear`.
-
-Jangan hapus atau skip guard ini. Kalau ada test yang memang perlu DB non-sqlite (misal integrasi khusus), buat `TestCase` turunan tersendiri dan konfirmasi dulu ke pengguna.
-
-Catatan: sejak §1.2, PHPUnit tidak dipakai lagi di proyek ini. Guard ini **tetap dipertahankan** sebagai jaring pengaman kalau ada yang menjalankannya tidak sengaja.
-
-### 4.3 Guard di `tests/e2e/start-server.sh` — lapisan untuk E2E
+### 4.2 Guard di `tests/e2e/start-server.sh` — lapisan untuk E2E
 
 Karena E2E sekarang satu-satunya jalur testing (§1.2), **script inilah satu-satunya hal yang berdiri antara `php artisan migrate` di dalamnya dan MySQL aplikasi.** Empat baris berikut adalah guard, bukan setup biasa — jangan diubah atau dihapus tanpa izin pengguna:
 
@@ -148,13 +105,12 @@ Kalau isolation check gagal, jangan diakali — laporkan ke pengguna sesuai §6.
    ```
    php artisan db:seed --class=SanitraMasterSeeder
    ```
-4. Verifikasi: `php artisan tinker --execute 'echo \App\Models\MsStatus::where("active", true)->count();'` harus `31`.
+4. Verifikasi: `php artisan tinker --execute 'echo \App\Models\MsStatus::where("active", true)->count();'` harus sama dengan jumlah case di sembilan enum yang didaftarkan `StatusSeeder` (per 21 November 2026: 29 status untuk 9 tipe). Angka `31` di catatan lama berasal dari sebelum refactor status.
 5. Data transaksi manual (quotation/SO/invoice/payment yang dibuat lewat UI) tidak bisa dipulihkan dari seeder. User perlu input ulang. Upload file di `storage/app/public/*` dan `storage/app/private/*` biasanya aman karena di luar database.
 
 ## 6. Yang HARUS DILAPORKAN ke pengguna
 
-- Setiap kali hendak menjalankan `php artisan test`, konfirmasi dulu dengan user.
+- Setiap kali ada permintaan atau dorongan menjalankan `php artisan test` atau `phpunit`: tolak dan jelaskan §1.2.
 - Setiap kali menemukan `bootstrap/cache/config.php`, informasikan user dan tanyakan apakah boleh di-clear sebelum lanjut.
-- Setiap kali `config('database.default')` tidak `sqlite` di preflight, hentikan proses dan tanya user.
-- Setiap kali isolation check di `tests/e2e/start-server.sh` gagal (§4.3), atau salah satu guard di script itu ternyata sudah berubah/hilang.
+- Setiap kali isolation check di `tests/e2e/start-server.sh` gagal (§4.2), atau salah satu guard di script itu ternyata sudah berubah/hilang.
 - Setiap kali muncul kebutuhan yang terasa "lebih pas" diuji pakai feature/unit test. Jangan diam-diam membuatnya — §1.2 melarang; sampaikan batasannya ke pengguna dan biarkan pengguna yang memutuskan.
