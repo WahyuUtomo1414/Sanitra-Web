@@ -11,6 +11,10 @@ import { submitCreate } from './quotation-helpers';
  * Panel kalender punya select bulan (nilai 0–11) dan input tahun.
  */
 export async function chooseFullDate(container: Page | Locator, label: string, date: Date): Promise<void> {
+  // Tunggu request Livewire sebelumnya (mis. bobot live onBlur) selesai; bila tidak, responsnya menimpa
+  // tanggal yang baru dipilih dengan nilai lama dari server.
+  const page = 'page' in container ? container.page() : container;
+  await page.waitForLoadState('networkidle');
   const target = await container.locator('label', { hasText: label }).first().getAttribute('for');
   const input = container.locator(`[id="${target}"]`);
   const picker = input.locator('..').locator('..');

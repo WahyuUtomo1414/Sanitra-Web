@@ -57,6 +57,8 @@ test.describe('Kurva S project Konstruksi', () => {
       await rowWith(page, 'Mobilisasi').getByRole('button', { name: 'Centang Selesai' }).click();
       const dialog = visibleDialog(page);
       await chooseFullDate(dialog, 'Tanggal Selesai', addDays(start, 11));
+      // Tutup panel kalender agar tidak menutupi tombol submit.
+      await dialog.getByRole('heading').first().click();
       await dialog.locator('button[type="submit"]').click();
       await expect(dialog).toBeHidden();
 
@@ -80,6 +82,8 @@ test.describe('Kurva S project Konstruksi', () => {
       expect(download.suggestedFilename()).toMatch(/^Kurva-S-PRO-.+\.pdf$/);
       const path = await download.path();
       expect((await stat(path)).size).toBeGreaterThan(0);
+      // Simpan contoh PDF di folder hasil test ini agar grafiknya bisa dibuka manual.
+      await download.saveAs(test.info().outputPath('Kurva-S-contoh.pdf'));
     } finally {
       await marketing.context().close();
       await ppic.context().close();

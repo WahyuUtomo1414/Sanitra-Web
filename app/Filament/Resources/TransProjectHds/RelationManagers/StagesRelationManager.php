@@ -165,7 +165,9 @@ class StagesRelationManager extends RelationManager
                     ->schema([
                         DatePicker::make('completed_date')->label('Tanggal Selesai')->native(false)->required()
                             ->default(fn (): string => today()->toDateString())
-                            ->maxDate(fn (): string => today()->toDateString())
+                            // Akhir hari, bukan tanggal saja: state cast Filament mengisi jam saat ini pada nilai
+                            // bawaan Y-m-d, sehingga aturan before_or_equal:{tanggal} menolak "hari ini".
+                            ->maxDate(fn (): string => today()->endOfDay()->toDateTimeString())
                             ->helperText('Tanggal pekerjaan selesai. Tidak boleh di masa depan.'),
                         Textarea::make('notes')->label('Catatan'),
                     ])
@@ -198,7 +200,7 @@ class StagesRelationManager extends RelationManager
                                 }),
                             DatePicker::make('completed_date')->label('Tanggal Selesai')->native(false)->required()
                                 ->default(fn (): string => today()->toDateString())
-                                ->maxDate(fn (): string => today()->toDateString())
+                                ->maxDate(fn (): string => today()->endOfDay()->toDateTimeString())
                                 ->visible(fn (Get $get): bool => $get('status') === ProjectStageStatus::Completed->value),
                             Textarea::make('reason')->label('Alasan')->required(),
                         ]

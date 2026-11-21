@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { selectOption } from '../resources/master-resource';
-import { approvedOrder, checkStage, openTab, rolePage, rowWith, uncheckStage } from './project-helpers';
+import { approvedOrder, checkStage, openTab, rolePage, rowWith, submitAndReloadStages, uncheckStage } from './project-helpers';
 import { createConstructionProject } from './planning-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
 
@@ -89,7 +89,8 @@ async function payInvoice(page: Page, invoice: { url: string; code: string }): P
 test.describe('Project Konstruksi', () => {
   // Sesi `page` = Teknis (pencentang tahap). PPIC, Finance, dan super_admin lewat rolePage().
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
-  test.describe.configure({ timeout: 180_000 });
+  // 300 detik: setiap test kini menyusun dan memfinalisasi planning (22 tanggal) sebelum mencentang tahap.
+  test.describe.configure({ timeout: 300_000 });
 
   test('workflow tersalin, centang dengan tanggal, batal centang wajib alasan', async ({ page, browser }) => {
     const marketing = await rolePage(browser, 'marketing');
@@ -142,7 +143,9 @@ test.describe('Project Konstruksi', () => {
         const picker = input.locator('..').locator('..');
         await expect(picker.getByRole('grid').getByRole('option', { name: String(tomorrow.getDate()), exact: true }))
           .toHaveClass(/fi-disabled/);
-        await dialog.getByRole('button', { name: 'Batal' }).click();
+        // Panel kalender menutupi tombol modal; tutup dulu dengan klik judul modal.
+        await dialog.getByRole('heading').first().click();
+        await dialog.getByRole('button', { name: 'Batal', exact: true }).click();
         await expect(dialog).toBeHidden();
       }
 
@@ -153,8 +156,7 @@ test.describe('Project Konstruksi', () => {
       await submitModal(page);
       await expect(uncheckDialog.getByRole('textbox', { name: 'Alasan' })).toBeVisible();
       await uncheckDialog.getByRole('textbox', { name: 'Alasan' }).fill('Bedeng belum selesai dibangun.');
-      await submitModal(page);
-      await expect(uncheckDialog).toBeHidden();
+      await submitAndReloadStages(page, uncheckDialog);
       await expectSummary(page, 5, 1);
       await openTab(page, 'Log Monitoring');
       await expect(rowWith(page, 'Bedeng belum selesai dibangun.')).toContainText('10% → 5%');
@@ -242,7 +244,10 @@ test.describe('Project Konstruksi', () => {
       await rowWith(ppic, 'Hujan deras menghentikan galian.').getByRole('button', { name: 'Selesaikan', exact: true }).click();
       await visibleDialog(ppic).getByRole('textbox', { name: 'Catatan Penyelesaian' }).fill('Galian dilanjutkan setelah hujan reda.');
       await submitModal(ppic);
-      await expect(visibleDialog(ppic)).toBeHidden();
+      // Pembungkus .fi-modal bisa dilaporkan hidden walau modal masih terbuka (lihat konsultan-project.spec.ts);
+      // tunggu status kendala benar-benar tersimpan sebelum membuka halaman Teknis.
+      await openTab(ppic, 'Kendala');
+      await expect(rowWith(ppic, 'Hujan deras menghentikan galian.')).toContainText('Terselesaikan');
 
       await page.goto(project);
       await expect(page.getByText('Project terkendala. Selesaikan kendala untuk melanjutkan.')).toBeHidden();

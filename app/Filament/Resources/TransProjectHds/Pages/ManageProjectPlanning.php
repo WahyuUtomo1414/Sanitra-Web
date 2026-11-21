@@ -108,7 +108,9 @@ class ManageProjectPlanning extends Page
     {
         $project = $this->project();
         $start = $project->start_date->toDateString();
-        $end = $project->end_date->toDateString();
+        // Akhir hari: nilai tersimpan diisi jam saat ini oleh state cast Filament, jadi batas tanggal saja
+        // akan menolak tahap yang berakhir tepat di tanggal selesai project.
+        $end = $project->end_date->copy()->endOfDay()->toDateTimeString();
 
         return $schema->statePath('data')->disabled(fn (): bool => $this->isFinal())->components([
             Textarea::make('notes')->label('Catatan planning')->rows(2)->columnSpanFull(),
