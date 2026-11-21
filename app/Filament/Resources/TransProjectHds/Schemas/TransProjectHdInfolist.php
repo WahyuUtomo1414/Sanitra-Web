@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransProjectHds\Schemas;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\TransProjectHd;
@@ -23,6 +24,9 @@ class TransProjectHdInfolist
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.legal_name')->label('Perusahaan'),
                 TextEntry::make('projectType.name')->label('Tipe Project'),
+                TextEntry::make('projectType.category')->label('Kategori')
+                    ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '—')
+                    ->placeholder('—'),
                 TextEntry::make('picEmployee.name')->label('PIC'),
                 TextEntry::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
                 TextEntry::make('end_date')->label('Tanggal Selesai')->date('d M Y'),

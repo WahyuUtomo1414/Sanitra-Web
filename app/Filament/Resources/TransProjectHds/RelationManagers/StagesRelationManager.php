@@ -6,8 +6,10 @@ use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectDt;
+use App\Services\Project\CheckConstructionStageService;
 use App\Services\Project\ManageProjectStagesService;
 use App\Services\Project\OverrideLockedStageService;
+use App\Services\Project\UncheckConstructionStageService;
 use App\Services\Project\UpdateProjectStageStatusService;
 use App\Traits\NotifiesServiceErrors;
 use Closure;
@@ -27,6 +29,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 
@@ -47,25 +50,46 @@ class StagesRelationManager extends RelationManager
     {
         return $table->defaultSort('sequence')
             ->paginated(false)
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['status', 'checkedBy']))
             ->reorderable('sequence', fn (): bool => $this->canManageStructure)
             ->authorizeReorder(fn (): bool => Gate::allows('ManageStages:TransProjectHd'))
             ->reorderRecordsTriggerAction(fn (Action $action, bool $isReordering): Action => $action
                 ->button()
                 ->label($isReordering ? 'Selesai Mengatur Urutan' : 'Atur Urutan Tahap'))
-            ->description(fn (): string => sprintf(
-                'Total bobot %d%% · Progress %d%%',
-                $this->getOwnerRecord()->stages()->sum('progress_weight'),
-                $this->getOwnerRecord()->progress_percentage,
-            ))->columns([
+            ->description(fn (): string => $this->isConstruction()
+                ? $this->checklistSummary()
+                : sprintf(
+                    'Total bobot %d%% · Progress %d%%',
+                    $this->getOwnerRecord()->stages()->sum('progress_weight'),
+                    $this->getOwnerRecord()->progress_percentage,
+                ))
+            ->recordClasses(fn (TransProjectDt $record): array => $this->isConstruction() && $record->isChecked() ? ['sanitra-stage-checked'] : [])
+            ->columns([
                 TextColumn::make('sequence')->label('Urutan'),
                 TextColumn::make('work_name')->label('Nama Tahap'),
                 TextColumn::make('work_detail')->label('Detail Pekerjaan')->bulleted()->limitList(3)->expandableLimitedList()->wrap(),
                 TextColumn::make('progress_weight')->label('Bobot')->suffix('%'),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ProjectStageStatus::from($state)->label())
-                    ->color(fn (string $state): string => ProjectStageStatus::from($state)->color()),
-                TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
-                TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y'),
+                    ->color(fn (string $state): string => ProjectStageStatus::from($state)->color())
+                    ->visible(fn (): bool => ! $this->isConstruction()),
+                IconColumn::make('checked')->label('Selesai')
+                    ->state(fn (TransProjectDt $record): bool => $record->isChecked())
+                    ->boolean()
+                    ->trueIcon('heroicon-o-check-circle')->trueColor('success')
+                    ->falseIcon('heroicon-o-minus-circle')->falseColor('gray')
+                    ->visible(fn (): bool => $this->isConstruction()),
+                TextColumn::make('checked_at')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
+                    ->visible(fn (): bool => $this->isConstruction()),
+                TextColumn::make('checkedBy.name')->label('Dicentang Oleh')->placeholder('—')
+                    ->visible(fn (): bool => $this->isConstruction()),
+                TextColumn::make('planned_period')->label('Rencana')
+                    ->state(fn (TransProjectDt $record): ?string => $this->plannedPeriod($record))->placeholder('—')
+                    ->visible(fn (): bool => $this->isConstruction()),
+                TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y')
+                    ->visible(fn (): bool => ! $this->isConstruction()),
+                TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y')
+                    ->visible(fn (): bool => ! $this->isConstruction()),
                 IconColumn::make('locked')->label('Terkunci')->state(fn (TransProjectDt $record): bool => $record->isLocked())
                     ->icon(fn (bool $state): ?string => $state ? 'heroicon-o-lock-closed' : null),
             ])->headerActions([
@@ -89,47 +113,76 @@ class StagesRelationManager extends RelationManager
                     ->action(fn (array $data, Action $action) => $this->runAction($action, 'ManageStages:TransProjectHd',
                         fn () => app(ManageProjectStagesService::class)->execute($this->getOwnerRecord(), $data['stages']))),
             ])->recordActions([
-            ViewAction::make()->label('Detail')->schema([
-                TextEntry::make('work_name')->label('Nama Tahap'),
-                TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
-                TextEntry::make('notes')->label('Catatan')->placeholder('—'),
-            ]),
-            Action::make('editStage')->label('Ubah Tahap')->icon('heroicon-o-pencil-square')
-                ->authorize('ManageStages:TransProjectHd')
-                ->visible(fn (TransProjectDt $record): bool => $this->canManageStructure && ! $record->isLocked())
-                ->modalHeading('Ubah Tahap')
-                ->modalSubmitActionLabel('Simpan')
-                ->fillForm(fn (TransProjectDt $record): array => $this->stageFormData($record))
-                ->schema([
+                ViewAction::make()->label('Detail')->schema([
+                    TextEntry::make('work_name')->label('Nama Tahap'),
+                    TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
+                    TextEntry::make('checked_at')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
+                        ->visible(fn (): bool => $this->isConstruction()),
+                    TextEntry::make('checkedBy.name')->label('Dicentang Oleh')->placeholder('—')
+                        ->visible(fn (): bool => $this->isConstruction()),
+                    TextEntry::make('planned_period')->label('Rencana Mulai – Selesai')
+                        ->state(fn (TransProjectDt $record): ?string => $this->plannedPeriod($record))->placeholder('—')
+                        ->visible(fn (): bool => $this->isConstruction()),
+                    TextEntry::make('notes')->label('Catatan')->placeholder('—'),
+                ]),
+                Action::make('editStage')->label('Ubah Tahap')->icon('heroicon-o-pencil-square')
+                    ->authorize('ManageStages:TransProjectHd')
+                    ->visible(fn (TransProjectDt $record): bool => $this->canManageStructure && ! $record->isLocked())
+                    ->modalHeading('Ubah Tahap')
+                    ->modalSubmitActionLabel('Simpan')
+                    ->fillForm(fn (TransProjectDt $record): array => $this->stageFormData($record))
+                    ->schema([
                         TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
                         $this->workDetailField(),
                         Grid::make(2)->schema([
                             DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
                             DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
                         ]),
-                ])
-                ->successNotificationTitle('Tahap berhasil diperbarui.')
-                ->action(function (TransProjectDt $record, array $data, Action $action): void {
-                    Gate::authorize('ManageStages:TransProjectHd');
+                    ])
+                    ->successNotificationTitle('Tahap berhasil diperbarui.')
+                    ->action(function (TransProjectDt $record, array $data, Action $action): void {
+                        Gate::authorize('ManageStages:TransProjectHd');
 
-                    $this->runServiceAction(
-                        $action,
-                        fn () => app(ManageProjectStagesService::class)->updateStage($this->getOwnerRecord(), $record, $data),
-                    );
-                }),
-            Action::make('updateStageStatus')->label('Ubah Status')
-                ->authorize('UpdateStageStatus:TransProjectHd')
-                ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && ! $record->isLocked())
-                ->schema([$this->statusField(), Textarea::make('notes')->label('Catatan')])
-                ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',
-                    fn () => app(UpdateProjectStageStatusService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['notes'] ?? null))),
-            Action::make('override')->label('Override')->color('warning')
-                ->authorize('Override:TransProjectHd')
-                ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && $record->isLocked())
-                ->schema([$this->statusField(), Textarea::make('reason')->label('Alasan')->required()])
-                ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'Override:TransProjectHd',
-                    fn () => app(OverrideLockedStageService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['reason']))),
-        ]);
+                        $this->runServiceAction(
+                            $action,
+                            fn () => app(ManageProjectStagesService::class)->updateStage($this->getOwnerRecord(), $record, $data),
+                        );
+                    }),
+                Action::make('checkStage')->label('Centang Selesai')->icon('heroicon-o-check-circle')->color('success')
+                    ->authorize('UpdateStageStatus:TransProjectHd')
+                    ->visible(fn (TransProjectDt $record): bool => $this->isConstruction() && $this->isRunning() && ! $record->isLocked() && ! $record->isChecked())
+                    ->modalHeading(fn (TransProjectDt $record): string => 'Centang Selesai · '.$record->work_name)
+                    ->modalSubmitActionLabel('Centang Selesai')
+                    ->schema([
+                        DatePicker::make('completed_date')->label('Tanggal Selesai')->native(false)->required()
+                            ->default(fn (): string => today()->toDateString())
+                            ->maxDate(fn (): string => today()->toDateString())
+                            ->helperText('Tanggal pekerjaan selesai. Tidak boleh di masa depan.'),
+                        Textarea::make('notes')->label('Catatan'),
+                    ])
+                    ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',
+                        fn () => app(CheckConstructionStageService::class)->execute($record, $data['completed_date'] ?? null, $data['notes'] ?? null))),
+                Action::make('uncheckStage')->label('Batal Centang')->icon('heroicon-o-x-circle')->color('gray')
+                    ->authorize('UpdateStageStatus:TransProjectHd')
+                    ->visible(fn (TransProjectDt $record): bool => $this->isConstruction() && $this->isRunning() && ! $record->isLocked() && $record->isChecked())
+                    ->modalHeading(fn (TransProjectDt $record): string => 'Batal Centang · '.$record->work_name)
+                    ->modalSubmitActionLabel('Batal Centang')
+                    ->schema([Textarea::make('reason')->label('Alasan')->required()])
+                    ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',
+                        fn () => app(UncheckConstructionStageService::class)->execute($record, (string) ($data['reason'] ?? '')))),
+                Action::make('updateStageStatus')->label('Ubah Status')
+                    ->authorize('UpdateStageStatus:TransProjectHd')
+                    ->visible(fn (TransProjectDt $record): bool => ! $this->isConstruction() && $this->isRunning() && ! $record->isLocked())
+                    ->schema([$this->statusField(), Textarea::make('notes')->label('Catatan')])
+                    ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',
+                        fn () => app(UpdateProjectStageStatusService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['notes'] ?? null))),
+                Action::make('override')->label('Override')->color('warning')
+                    ->authorize('Override:TransProjectHd')
+                    ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && $record->isLocked())
+                    ->schema(fn (): array => [$this->statusField(checklistOnly: $this->isConstruction()), Textarea::make('reason')->label('Alasan')->required()])
+                    ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'Override:TransProjectHd',
+                        fn () => app(OverrideLockedStageService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['reason']))),
+            ]);
     }
 
     /** @param array<int, int|string> $order */
@@ -175,10 +228,48 @@ class StagesRelationManager extends RelationManager
         ];
     }
 
-    private function statusField(): Select
+    /**
+     * Konstruksi hanya mengenal belum selesai dan selesai (override tahap terkunci, KS-06).
+     */
+    private function statusField(bool $checklistOnly = false): Select
     {
-        return Select::make('status')->label('Status')->required()->options(collect(ProjectStageStatus::cases())
-            ->mapWithKeys(fn (ProjectStageStatus $status): array => [$status->value => $status->label()])->all());
+        $options = $checklistOnly
+            ? [ProjectStageStatus::Draft->value => 'Belum selesai', ProjectStageStatus::Completed->value => 'Selesai']
+            : collect(ProjectStageStatus::cases())
+                ->mapWithKeys(fn (ProjectStageStatus $status): array => [$status->value => $status->label()])->all();
+
+        return Select::make('status')->label('Status')->required()->options($options);
+    }
+
+    private function isConstruction(): bool
+    {
+        return $this->getOwnerRecord()->isConstruction();
+    }
+
+    private function checklistSummary(): string
+    {
+        $stages = $this->getOwnerRecord()->stages();
+        $checkedCount = (clone $stages)->whereHas('status', fn (Builder $query): Builder => $query->where('code', ProjectStageStatus::Completed->value))->count();
+
+        return sprintf(
+            'Progress %d%% · %d dari %d tahap selesai',
+            $this->getOwnerRecord()->progress_percentage,
+            $checkedCount,
+            $stages->count(),
+        );
+    }
+
+    private function plannedPeriod(TransProjectDt $stage): ?string
+    {
+        $start = $stage->start_date;
+        $end = $stage->end_date;
+
+        return match (true) {
+            $start !== null && $end !== null => $start->translatedFormat('d M').' – '.$end->translatedFormat('d M Y'),
+            $start !== null => $start->translatedFormat('d M Y'),
+            $end !== null => $end->translatedFormat('d M Y'),
+            default => null,
+        };
     }
 
     private function runAction(Action $action, string $permission, Closure $callback): void

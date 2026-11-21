@@ -14,9 +14,9 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 | --- | --- |
 | Urutan, Nama, Detail, Bobot, **Status** (badge), Mulai, Selesai, Terkunci | Urutan, Nama, Detail, Bobot, **Selesai** (ikon centang hijau / lingkaran abu), **Tanggal Selesai** (`checked_at`), **Dicentang Oleh**, Rencana Mulai–Selesai (satu kolom, `d M` – `d M Y`), Terkunci |
 
-- [ ] Kolom Status disembunyikan untuk Konstruksi; kolom checklist disembunyikan untuk Konsultan (`->visible(fn () => ...)`).
-- [ ] Baris tahap yang dicentang diberi latar lembut (`->recordClasses()`) agar progress terlihat sekilas. Pakai kelas Filament/Tailwind yang ada, jangan hardcode warna (lihat [filament-custom.md](../../filament-custom.md)).
-- [ ] Di atas tabel (heading/description relation manager): `Progress 45% · 5 dari 11 tahap selesai`.
+- [x] Kolom Status disembunyikan untuk Konstruksi; kolom checklist disembunyikan untuk Konsultan (`->visible(fn () => ...)`).
+- [x] Baris tahap yang dicentang diberi latar lembut (`->recordClasses()`) agar progress terlihat sekilas. Pakai kelas Filament/Tailwind yang ada, jangan hardcode warna (lihat [filament-custom.md](../../filament-custom.md)).
+- [x] Di atas tabel (heading/description relation manager): `Progress 45% · 5 dari 11 tahap selesai`.
 
 ### 1.2 Aksi baris
 
@@ -27,9 +27,10 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 | **Override** | Tahap terkunci, project `on_progress`, izin `Override:TransProjectHd` | Konstruksi: `Select` hanya *Belum selesai* / *Selesai*; `Textarea reason` wajib | `OverrideLockedStageService` |
 | **Detail** | Selalu | Tambah entri Tanggal Selesai, Dicentang Oleh, Rencana Mulai/Selesai untuk Konstruksi | – |
 
-- [ ] **Ubah Status** disembunyikan untuk Konstruksi (service juga menolak).
+- [x] **Ubah Status** disembunyikan untuk Konstruksi (service juga menolak).
 - [ ] **Sunting Struktur Tahap**, **Ubah Tahap**, dan **Atur Urutan Tahap** untuk Konstruksi hanya tampil bila project **tidak** punya planning final (KS-08, KS-13).
-- [ ] Semua aksi memakai `NotifiesServiceErrors` dan menahan modal bila service menolak.
+  Lingkup lanjutan, tidak dikerjakan: syarat planning final milik paket B. Pada paket A ketiga aksi berlaku sama dengan Konsultan (selama belum ada termin ditagih).
+- [x] Semua aksi memakai `NotifiesServiceErrors` dan menahan modal bila service menolak.
 
 ### 1.3 Sketsa
 
@@ -48,11 +49,11 @@ Tahap Pelaksanaan                      Progress 45% · 5 dari 11 tahap selesai
 
 File: `Pages/ViewTransProjectHd.php`.
 
-- [ ] [B] Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
-- [ ] [C] Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
-- [ ] [B] Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
-- [ ] [B] Relation manager Tahap untuk project tanpa tahap menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
-- [ ] [A] Infolist: tampilkan kategori tipe project.
+- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Aksi header **Planning** (ikon `heroicon-o-calendar-days`): tampil bila Konstruksi dan flag aktif; mengarah ke halaman Planning. Badge label: `Planning (Draft)` / `Planning (Final)`.
+- [ ] [C] (lingkup lanjutan, tidak dikerjakan) Aksi header **Kurva S** (ikon `heroicon-o-chart-bar`): tampil bila flag aktif dan `hasFinalPlanning()`; mengarah ke halaman Kurva S.
+- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Subjudul halaman bila Konstruksi dengan planning Draft: `'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'` (sejajar dengan subjudul Terkendala yang sudah ada).
+- [ ] [B] (lingkup lanjutan, tidak dikerjakan) Relation manager Tahap untuk project tanpa tahap menampilkan empty state: `'Belum ada tahap pelaksanaan'` dengan deskripsi `'Finalisasi planning untuk membuat tahap.'` dan tombol ke halaman Planning.
+- [x] [A] Infolist: tampilkan kategori tipe project.
 
 ## 3. Halaman kustom Planning [B]
 
@@ -105,22 +106,24 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 
 ## 4. Form Create Project [B]
 
+> Lingkup lanjutan, tidak dikerjakan (paket B).
+
 - [ ] Saat Sales Order Konstruksi dipilih dan flag aktif, tampilkan teks bantuan: `'Tahap pelaksanaan dibuat setelah planning difinalisasi.'`.
 - [ ] Setelah create untuk Konstruksi + flag, redirect ke halaman Planning (bukan View), karena itu langkah berikutnya.
 
 ## 5. Master Tipe Project [A]
 
-- [ ] Form, tabel, infolist `MsProjectType`: field kategori (lihat [00-prasyarat.md](00-prasyarat.md) §1).
+- [x] Form, tabel, infolist `MsProjectType`: field kategori (lihat [00-prasyarat.md](00-prasyarat.md) §1). Dikerjakan di commit task 00.
 
 ## 6. Kendala project pada Konstruksi [A]
 
 `RelationManagers/IssuesRelationManager.php` dan service kendala (`OpenProjectIssueService`, `ResolveProjectIssueService`) dipakai apa adanya. Yang perlu dipastikan:
 
-- [ ] Tab **Kendala** tampil untuk project Konstruksi, dengan aksi Catat Kendala (Teknis, PPIC) dan Selesaikan (PPIC, super_admin).
-- [ ] Pilihan **Tahap terkait** di form Catat Kendala berisi tahap pelaksanaan project Konstruksi (label `"{urutan}. {nama}"`).
-- [ ] Saat project Terkendala, aksi Centang Selesai dan Batal Centang tersembunyi (selain ditolak service), dan subjudul Terkendala yang sudah ada tampil.
-- [ ] Kolom **Tahap terkait** di tabel kendala dan log monitoring level project tampil benar untuk Konstruksi.
-- [ ] Tidak menambahkan status tahap Terkendala untuk Konstruksi; kendala selalu di level project ([bisnis-type/konstruksi.md §3.8](../../bisnis-type/konstruksi.md)).
+- [x] Tab **Kendala** tampil untuk project Konstruksi, dengan aksi Catat Kendala (Teknis, PPIC) dan Selesaikan (PPIC, super_admin).
+- [x] Pilihan **Tahap terkait** di form Catat Kendala berisi tahap pelaksanaan project Konstruksi (label `"{urutan}. {nama}"`).
+- [x] Saat project Terkendala, aksi Centang Selesai dan Batal Centang tersembunyi (selain ditolak service), dan subjudul Terkendala yang sudah ada tampil.
+- [x] Kolom **Tahap terkait** di tabel kendala dan log monitoring level project tampil benar untuk Konstruksi.
+- [x] Tidak menambahkan status tahap Terkendala untuk Konstruksi; kendala selalu di level project ([bisnis-type/konstruksi.md §3.8](../../bisnis-type/konstruksi.md)).
 
 ## Verifikasi
 

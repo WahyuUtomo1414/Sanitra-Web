@@ -306,4 +306,13 @@
     .fi-link.fi-color-primary {
         color: var(--sanitra-primary-600) !important;
     }
+
+    /* Tahap project Konstruksi yang sudah dicentang (StagesRelationManager::recordClasses). */
+    .fi-ta-record.sanitra-stage-checked {
+        background-color: color-mix(in srgb, var(--success-50) 70%, transparent);
+    }
+
+    html.fi.dark .fi-ta-record.sanitra-stage-checked {
+        background-color: color-mix(in srgb, var(--success-500) 10%, transparent);
+    }
 </style>
