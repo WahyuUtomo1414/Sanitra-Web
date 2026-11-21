@@ -2,7 +2,7 @@
 
 **Acuan bisnis:** [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md) · **Pola yang ditiru:** paket [konsultan/](../konsultan/README.md)
 
-**Status:** Paket A dikerjakan di branch `feat/kontruksi`. Paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
+**Status:** Paket A dikerjakan di branch `feat/kontruksi`. Paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Spec E2E Konstruksi (alur dasar, Planning, Kurva S) lulus 22 November 2026, dua run penuh berturut-turut hijau.
 
 Paket ini menambah tipe project Konstruksi di atas kode Konsultan. Hampir semua mesin Konsultan dipakai ulang (progress, Ready to Bill, invoice, kunci tahap, kendala project, penutupan otomatis); yang baru adalah checklist tahap.
 

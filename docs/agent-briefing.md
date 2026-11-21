@@ -80,9 +80,9 @@ Bagian ini tidak ikut ditempel otomatis; salin hanya bila relevan untuk tugasnya
 
 | Hal | Kondisi |
 | --- | --- |
-| Paket Konsultan | Selesai. Migration dan seeder sudah dijalankan. Spec E2E ditulis, belum pernah dijalankan. |
-| BAST | Satu tabel `trans_bast`. Migration, `StatusSeeder`, permission Shield, dan `RoleSeeder` sudah dijalankan (21 Nov); izin `TransBast` sesuai `task/bast/README.md` §7. Spec E2E `flows/bast.spec.ts` lulus 2 test di project Teknis (21 Nov). Aturan B-01, B-05, dan hapus Draft belum dicakup spec. |
-| Konstruksi | Paket A (centang tahap, kendala, alur kerja tipe project), B (Planning), dan C (Kurva S) dikerjakan di branch `feat/kontruksi-planning`. Planning dan Kurva S masuk kontrak (Penawaran Tambahan ditandatangani dan dibayar) dan selalu aktif untuk project Konstruksi; tidak ada feature flag. Migration dan seeder belum dijalankan di MySQL lokal. |
+| Paket Konsultan | Selesai. Migration dan seeder sudah dijalankan. Spec E2E lulus 22 Nov (2x run penuh, 84 passed / 90 skipped / 0 failed). |
+| BAST | Satu tabel `trans_bast`. Migration, `StatusSeeder`, permission Shield, dan `RoleSeeder` sudah dijalankan (21 Nov); izin `TransBast` sesuai `task/bast/README.md` §7. Spec E2E `flows/bast.spec.ts` lulus 2 test di project Teknis (21 dan 22 Nov). Aturan B-01, B-05, dan hapus Draft belum dicakup spec. |
+| Konstruksi | Paket A (centang tahap, kendala, alur kerja tipe project), B (Planning), dan C (Kurva S) dikerjakan di branch `feat/kontruksi-planning`. Planning dan Kurva S masuk kontrak (Penawaran Tambahan ditandatangani dan dibayar) dan selalu aktif untuk project Konstruksi; tidak ada feature flag. Migration dan seeder belum dijalankan di MySQL lokal. Spec E2E `konstruksi-project`, `konstruksi-planning`, `konstruksi-s-curve` lulus 22 Nov. |
 | Support Service | Masuk kontrak (Penawaran Tambahan), belum dikerjakan; menunggu template Lembar Kerja Harian dan Laporan Pemeliharaan. |
 | Printout | Quotation, invoice, kwitansi, dan BAST sudah memakai layout baru. Nama penanda tangan kosong sampai PIC master Perusahaan diisi. |
 | Email | Notifikasi internal berfungsi (penerima dipasang lewat `SanitraMail::toNotifiable()`). Email ke klien belum ada. |

@@ -1,6 +1,6 @@
 # Bisnis Type — Project Konstruksi
 
-**Status:** Paket A dikerjakan di branch `feat/kontruksi`; paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag · **Tanggal:** 21 November 2026
+**Status:** Paket A dikerjakan di branch `feat/kontruksi`; paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. E2E lulus 22 November 2026 · **Tanggal:** 22 November 2026
 **Acuan utama:** SRS Aplikasi Web Internal Sanitra v2.0 (10 November 2026) bagian 3.7 (3.7.1–3.7.4), 3.9, 3.14, 4.1, ERD bagian 2 dan 3; Penawaran Tambahan SQ/2026/11/0001
 **Bahan pendukung:** `Berkas/UML/Sanitra_UML_Konstruksi.pdf` (draft pra-SRS v2.0), sketsa klien `Berkas/Draft/Work flow konstruksi_261109_120300.pdf`, catatan meeting [work/2026-11-09.md](../work/2026-11-09.md)
 **Task pengerjaan:** [task/konstruksi/](../task/konstruksi/README.md)

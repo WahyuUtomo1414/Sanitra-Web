@@ -2,13 +2,13 @@
 
 Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu paket kerja.
 
-**Status per 21 November 2026**
+**Status per 22 November 2026**
 
 | Paket | Kondisi |
 | --- | --- |
-| Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) sudah ditulis, **belum pernah dijalankan**. |
+| Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) lulus 22 November (2x run penuh). |
 | BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Spesifikasinya di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus 2 test di project Teknis. |
-| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan, spec E2E belum dijalankan. Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
+| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan di MySQL lokal; spec E2E lulus di server E2E 22 November (2x run penuh). Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
 | Support Service | Masuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), belum dikerjakan; menunggu template Lembar Kerja Harian dan Laporan Pemeliharaan. Belum ada paket task. |
 
 | Folder | Isi |

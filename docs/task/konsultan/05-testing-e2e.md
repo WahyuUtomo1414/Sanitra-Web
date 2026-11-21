@@ -65,20 +65,21 @@
 
 Di setiap langkah, assert status entitas terkait, nilai progress, dan efek samping otomatis, bukan hanya status akhir.
 
-## 4. Menjalankan test — MENUNGGU PERINTAH
+## 4. Menjalankan test — selesai 22 November 2026
 
 Preflight (lihat `testing-safety.md` §3.1):
 
-- [ ] `ls bootstrap/cache/config.php` tidak menemukan file. Bila ada, jalankan `php artisan config:clear`.
-- [ ] `playwright.config.ts` memakai `workers: 1` dan menjalankan `tests/e2e/start-server.sh` (port 8011, SQLite sementara, `--no-reload`).
-- [ ] Jalankan `npm run test:e2e`.
-- [ ] Periksa `storage/logs/laravel.log`: tidak ada baris `Connection: mysql` yang berasal dari proses test.
+- [x] `ls bootstrap/cache/config.php` tidak menemukan file. Bila ada, jalankan `php artisan config:clear`.
+  Hasil 22 November: `konsultan-project.spec.ts` 4/4 lulus tanpa perubahan spec; run penuh 84 passed / 90 skipped / 0 failed dua kali berturut-turut.
+- [x] `playwright.config.ts` memakai `workers: 1` dan menjalankan `tests/e2e/start-server.sh` (port 8011, SQLite sementara, `--no-reload`).
+- [x] Jalankan `npm run test:e2e`.
+- [x] Periksa `storage/logs/laravel.log`: tidak ada baris `Connection: mysql` yang berasal dari proses test.
 
 Setelah dijalankan:
 
-- [ ] Perbaiki spec atau kode yang gagal, lalu jalankan ulang sampai dua kali berturut-turut lulus.
-- [ ] Catat jumlah passed, skipped, failed di `docs/work/YYYY-MM-DD.md`.
-- [ ] Perbarui roadmap di `docs/testing/playwright-strategy.md` §2.3–2.4.
+- [x] Perbaiki spec atau kode yang gagal, lalu jalankan ulang sampai dua kali berturut-turut lulus.
+- [x] Catat jumlah passed, skipped, failed di `docs/work/YYYY-MM-DD.md`.
+- [x] Perbarui roadmap di `docs/testing/playwright-strategy.md` §2.3–2.4.
 
 ## Selesai bila
 

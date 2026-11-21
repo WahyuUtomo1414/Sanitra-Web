@@ -55,12 +55,12 @@ Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari tes
 
 Catatan 06b (21 November 2026): spec `konstruksi-planning.spec.ts` dan `konstruksi-s-curve.spec.ts` beserta helper `planning-helpers.ts` (`chooseFullDate` memilih bulan dan tahun lewat select bulan dan input tahun kalender Filament) ditulis, **belum dijalankan**, selector belum diverifikasi di browser. Setelah flag dihapus, kedua spec tidak lagi memakai `test.skip` berdasarkan env, dan spec paket A sudah disesuaikan (lihat §1).
 
-## 5. Menjalankan test — MENUNGGU PERINTAH
+## 5. Menjalankan test — selesai 22 November 2026
 
-- [ ] Preflight [testing-safety.md](../../testing-safety.md) §3.1 (config cache, guard `start-server.sh`, port 8011).
-- [ ] `npm run test:e2e`; jalankan ulang sampai dua kali berturut-turut lulus.
-- [ ] Cek `storage/logs/laravel.log` tidak memuat `Connection: mysql` dari proses test.
-- [ ] Catat hasil di `docs/work/YYYY-MM-DD.md` dan perbarui tabel status di `docs/testing/playwright-strategy.md`.
+- [x] Preflight [testing-safety.md](../../testing-safety.md) §3.1 (config cache, guard `start-server.sh`, port 8011).
+- [x] `npm run test:e2e`; jalankan ulang sampai dua kali berturut-turut lulus.
+- [x] Cek `storage/logs/laravel.log` tidak memuat `Connection: mysql` dari proses test.
+- [x] Catat hasil di `docs/work/YYYY-MM-DD.md` dan perbarui tabel status di `docs/testing/playwright-strategy.md`.
 
 ## Selesai bila
 
