@@ -4,7 +4,7 @@
     Project berikut telah dibuat dan siap dikerjakan. Harap cek detail dan mulai persiapan teknis.
   </p>
 
-  @if (\App\Support\Features::constructionPlanning() && $project->isConstruction())
+  @if ($project->isConstruction())
     <p style="color:#374151;margin:0 0 4px;font-size:14px;line-height:1.6;">
       Langkah berikutnya: susun dan finalisasi planning.
     </p>

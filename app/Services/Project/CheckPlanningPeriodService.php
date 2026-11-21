@@ -4,7 +4,6 @@ namespace App\Services\Project;
 
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
-use App\Support\Features;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -15,7 +14,7 @@ class CheckPlanningPeriodService
 {
     public function execute(TransProjectHd $project, string $startDate, string $endDate): void
     {
-        if (! Features::constructionPlanning() || ! $project->isConstruction()) {
+        if (! $project->isConstruction()) {
             return;
         }
 

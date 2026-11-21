@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { approvedOrder, openTab, rolePage, rowWith } from './project-helpers';
-import { addDays, createPlanningProject, finalizePlanning, planningFlagOn, planningItem, savePlanning, chooseFullDate } from './planning-helpers';
+import { addDays, createPlanningProject, finalizePlanning, planningItem, savePlanning, chooseFullDate } from './planning-helpers';
 
 // Task konstruksi 06 §3 (paket B). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN.
-// Butuh: migration planning, StatusSeeder, shield:generate + RoleSeeder (ManagePlanning), dan server E2E dengan
-// SANITRA_FEATURE_CONSTRUCTION_PLANNING=true. Tanpa flag, seluruh spec dilewati.
+// Butuh: migration planning, StatusSeeder, shield:generate + RoleSeeder (ManagePlanning).
 
 const STAGES = ['Mobilisasi', 'Persiapan', 'Galian Tanah', 'Bekisting & Pembesian', 'Coring', 'Instalasi MEP',
   'Finishing', 'Test & Commissioning', 'BAST I', 'Masa Pemeliharaan', 'BAST II'];
@@ -13,7 +12,6 @@ const TERMS: [string, string, string][] = [['Termin Awal', '40', '10'], ['Peluna
 test.describe('Planning project Konstruksi', () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== 'chromium-teknis');
-    test.skip(!planningFlagOn, 'Flag SANITRA_FEATURE_CONSTRUCTION_PLANNING tidak menyala di server E2E.');
   });
   test.describe.configure({ timeout: 240_000 });
 

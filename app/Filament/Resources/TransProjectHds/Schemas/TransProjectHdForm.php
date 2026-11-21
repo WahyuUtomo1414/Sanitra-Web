@@ -6,7 +6,6 @@ use App\Enums\Status\OrderStatus;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\TransSalesOrderHd;
-use App\Support\Features;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -39,8 +38,7 @@ class TransProjectHdForm
                 TextInput::make('order_client')->label('Klien')->disabled()->dehydrated(false),
                 TextInput::make('order_company')->label('Perusahaan')->disabled()->dehydrated(false),
                 TextInput::make('order_type')->label('Tipe Project')->disabled()->dehydrated(false)
-                    ->helperText(fn (Get $get): ?string => Features::constructionPlanning()
-                        && TransSalesOrderHd::query()->find($get('order_hd_id'))?->projectType?->isConstruction()
+                    ->helperText(fn (Get $get): ?string => TransSalesOrderHd::query()->find($get('order_hd_id'))?->projectType?->isConstruction()
                         ? 'Tahap pelaksanaan dibuat setelah planning difinalisasi.'
                         : null),
             ]),

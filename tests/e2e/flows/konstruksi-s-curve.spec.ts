@@ -1,11 +1,11 @@
 import { stat } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { approvedOrder, rolePage, rowWith } from './project-helpers';
-import { addDays, chooseFullDate, createPlanningProject, finalizePlanning, planningFlagOn, planningItem, savePlanning } from './planning-helpers';
+import { addDays, chooseFullDate, createPlanningProject, finalizePlanning, planningItem, savePlanning } from './planning-helpers';
 import { visibleDialog } from './quotation-helpers';
 
 // Task konstruksi 06 §4 (paket C). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN.
-// Prasyarat sama dengan konstruksi-planning.spec.ts (flag menyala di server E2E).
+// Prasyarat sama dengan konstruksi-planning.spec.ts.
 // Tanggal seluruhnya di masa lalu agar hasil tidak bergantung hari test: periode 4 minggu yang berakhir
 // lebih dari 4 minggu lalu. Contoh bisnis-type/konstruksi.md §4: tahap A bobot 40 (hari 1–14) dan
 // B bobot 60 (hari 8–28); A dicentang di minggu ke-2.
@@ -21,7 +21,6 @@ function weekRow(page: Page, label: string) {
 test.describe('Kurva S project Konstruksi', () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== 'chromium-teknis');
-    test.skip(!planningFlagOn, 'Flag SANITRA_FEATURE_CONSTRUCTION_PLANNING tidak menyala di server E2E.');
   });
   test.describe.configure({ timeout: 240_000 });
 

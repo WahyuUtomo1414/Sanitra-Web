@@ -9,7 +9,6 @@ use App\Models\TransProjectPlanningDt;
 use App\Services\Project\BuildProjectSCurveService;
 use App\Services\Project\ProjectSCurvePdfDataService;
 use App\Services\Project\SCurve\SCurveResult;
-use App\Support\Features;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -25,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Halaman Kurva S project Konstruksi (paket C). Hanya untuk project dengan planning final
- * dan flag planning aktif; selain itu 403.
+ * (KS-16); selain itu 403.
  */
 class ProjectSCurve extends Page
 {
@@ -39,8 +38,7 @@ class ProjectSCurve extends Page
     {
         $record = $parameters['record'] ?? null;
 
-        return Features::constructionPlanning()
-            && $record instanceof TransProjectHd
+        return $record instanceof TransProjectHd
             && $record->isConstruction()
             && TransProjectHdResource::canView($record)
             && $record->hasFinalPlanning();

@@ -11,7 +11,6 @@ use App\Services\Project\ManageProjectStagesService;
 use App\Services\Project\OverrideLockedStageService;
 use App\Services\Project\UncheckConstructionStageService;
 use App\Services\Project\UpdateProjectStageStatusService;
-use App\Support\Features;
 use App\Traits\NotifiesServiceErrors;
 use Closure;
 use DomainException;
@@ -249,11 +248,11 @@ class StagesRelationManager extends RelationManager
 
     /**
      * Paket B: project Konstruksi berplanning (Draft atau Final) tidak menyunting struktur tahap
-     * di sini (KS-13, KS-15). Selalu false bila flag mati.
+     * di sini (KS-13, KS-15). Project Konstruksi lama tanpa planning tetap mengikuti KS-08.
      */
     private function hasPlanning(): bool
     {
-        return Features::constructionPlanning() && $this->isConstruction() && $this->getOwnerRecord()->planning()->exists();
+        return $this->isConstruction() && $this->getOwnerRecord()->planning()->exists();
     }
 
     /** @return array<string, mixed> */

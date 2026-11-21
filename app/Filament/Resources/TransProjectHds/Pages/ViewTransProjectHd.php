@@ -7,7 +7,6 @@ use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectPlanningHd;
-use App\Support\Features;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -46,11 +45,11 @@ class ViewTransProjectHd extends ViewRecord
     }
 
     /**
-     * Planning project Konstruksi (paket B). Null bila flag mati, bukan Konstruksi, atau belum ada.
+     * Planning project Konstruksi (paket B). Null bila bukan Konstruksi atau belum ada.
      */
     private function planning(): ?TransProjectPlanningHd
     {
-        if (! Features::constructionPlanning() || ! $this->record->isConstruction()) {
+        if (! $this->record->isConstruction()) {
             return null;
         }
 

@@ -4,10 +4,7 @@ import { selectOption } from '../resources/master-resource';
 import { submitCreate } from './quotation-helpers';
 
 // Helper paket B/C (Planning dan Kurva S Konstruksi). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN;
-// selector belum diverifikasi di browser.
-
-/** Spec planning hanya berarti bila server E2E berjalan dengan flag planning menyala. */
-export const planningFlagOn = process.env.SANITRA_FEATURE_CONSTRUCTION_PLANNING === 'true';
+// selector belum diverifikasi di browser. Setiap project Konstruksi lewat planning.
 
 /**
  * Pilih tanggal lengkap (bulan dan tahun mana pun) pada DatePicker Filament non-native.
@@ -30,7 +27,7 @@ export function addDays(date: Date, days: number): Date {
 }
 
 /**
- * PPIC membuat project dari SO Konstruksi saat flag aktif: tanpa tahap, lalu diarahkan ke halaman Planning.
+ * PPIC membuat project dari SO Konstruksi: tanpa tahap, lalu diarahkan ke halaman Planning.
  */
 export async function createPlanningProject(page: Page, orderUrl: string, start: Date, end: Date): Promise<string> {
   await page.goto(orderUrl);
@@ -62,4 +59,28 @@ export async function finalizePlanning(page: Page): Promise<void> {
   const dialog = page.locator('.fi-modal.fi-modal-open');
   await dialog.getByRole('button', { name: /Konfirmasi|Confirm/ }).click();
   await expect(page).toHaveURL(/\/projects\/\d+$/);
+}
+
+/**
+ * Project Konstruksi siap dicentang: planning dari workflow dilengkapi tanggal (5–25 bulan berjalan)
+ * lalu difinalisasi, sehingga tahap pelaksanaan terbentuk. Dipakai spec alur dasar (paket A).
+ */
+export async function createConstructionProject(page: Page, orderUrl: string): Promise<string> {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), 5);
+  const end = new Date(today.getFullYear(), today.getMonth(), 25);
+  const project = await createPlanningProject(page, orderUrl, start, end);
+
+  const items = page.locator('.fi-fo-repeater-item');
+  const count = await items.count();
+  for (let index = 0; index < count; index++) {
+    await chooseFullDate(items.nth(index), 'Mulai', start);
+    await chooseFullDate(items.nth(index), 'Selesai', end);
+  }
+  await savePlanning(page);
+  await expect(page.getByText('Siap difinalisasi')).toBeVisible();
+  await finalizePlanning(page);
+  await expect(page).toHaveURL(project);
+
+  return project;
 }

@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Notifications\ProjectCreatedNotification;
 use App\Services\SalesOrder\CheckTermReadyToBillService;
 use App\Services\Shared\GenerateCodeService;
-use App\Support\Features;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -90,9 +89,8 @@ class CreateProjectFromSalesOrderService
                     ->firstOrFail()->id,
             ]);
 
-            // KS-09: dengan flag planning, project Konstruksi menunggu planning final
-            // sebelum punya tahap. Tanpa flag, perilaku alur dasar (paket A).
-            if ($project->isConstruction() && Features::constructionPlanning()) {
+            // KS-09: project Konstruksi menunggu planning final sebelum punya tahap.
+            if ($project->isConstruction()) {
                 $this->createPlanning->execute($project, $workflows);
             } else {
                 $this->createStages->execute($project, $workflows);

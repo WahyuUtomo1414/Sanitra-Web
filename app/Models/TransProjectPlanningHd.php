@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Planning (baseline) project Konstruksi, paket B. Hanya dipakai bila
- * Features::constructionPlanning() aktif.
+ * Planning (baseline) project Konstruksi, paket B. Setiap project Konstruksi baru
+ * dibuat dengan planning versi 1 Draft.
  */
 class TransProjectPlanningHd extends Model
 {

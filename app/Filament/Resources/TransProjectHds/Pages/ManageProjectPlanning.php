@@ -10,7 +10,6 @@ use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
 use App\Services\Project\FinalizeProjectPlanningService;
 use App\Services\Project\SaveProjectPlanningService;
-use App\Support\Features;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Actions\Action;
@@ -34,8 +33,8 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Halaman Planning project Konstruksi (paket B). Hanya bisa dibuka bila flag
- * planning aktif; selain itu 403.
+ * Halaman Planning project Konstruksi (paket B). Project selain Konstruksi → 403;
+ * project Konstruksi tanpa planning (dibuat sebelum paket B) → 404.
  */
 class ManageProjectPlanning extends Page
 {
@@ -52,8 +51,7 @@ class ManageProjectPlanning extends Page
     {
         $record = $parameters['record'] ?? null;
 
-        return Features::constructionPlanning()
-            && $record instanceof TransProjectHd
+        return $record instanceof TransProjectHd
             && $record->isConstruction()
             && TransProjectHdResource::canView($record);
     }

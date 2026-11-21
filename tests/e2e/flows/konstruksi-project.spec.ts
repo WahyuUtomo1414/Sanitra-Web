@@ -1,11 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { selectOption } from '../resources/master-resource';
-import { approvedOrder, checkStage, createProject, openTab, rolePage, rowWith, uncheckStage } from './project-helpers';
+import { approvedOrder, checkStage, openTab, rolePage, rowWith, uncheckStage } from './project-helpers';
+import { createConstructionProject } from './planning-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
 
 // Ditulis 21 November 2026 (task konstruksi 06, paket A). BELUM PERNAH DIJALANKAN: migration kategori
-// tipe project dan kolom checklist serta ProjectSeeder (tipe Konstruksi) harus dijalankan dulu. Selector belum
-// diverifikasi di browser.
+// tipe project, kolom checklist, dan tabel planning serta ProjectSeeder (tipe Konstruksi) harus dijalankan dulu.
+// Selector belum diverifikasi di browser. Sejak Planning menjadi bagian kontrak, project Konstruksi dibuat
+// lewat planning yang difinalisasi lebih dulu (createConstructionProject).
 
 // Bobot workflow Konstruksi dari ProjectSeeder: Mobilisasi 5, Persiapan 5, lalu sembilan tahap berikutnya.
 const STAGES = ['Mobilisasi', 'Persiapan', 'Galian Tanah', 'Bekisting & Pembesian', 'Coring', 'Instalasi MEP',
@@ -95,7 +97,7 @@ test.describe('Project Konstruksi', () => {
 
     try {
       const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
-      const project = await createProject(ppic, order.url);
+      const project = await createConstructionProject(ppic, order.url);
       await openTab(ppic, 'Tahap');
       for (const stage of STAGES) {
         await expect(rowWith(ppic, stage)).toBeVisible();
@@ -169,7 +171,7 @@ test.describe('Project Konstruksi', () => {
 
     try {
       const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
-      const project = await createProject(ppic, order.url);
+      const project = await createConstructionProject(ppic, order.url);
       await page.goto(project);
       await openTab(page, 'Tahap');
       await checkStage(page, 'Mobilisasi');
@@ -222,7 +224,7 @@ test.describe('Project Konstruksi', () => {
 
     try {
       const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
-      const project = await createProject(ppic, order.url);
+      const project = await createConstructionProject(ppic, order.url);
 
       await page.goto(project);
       await openTab(page, 'Kendala');
@@ -258,7 +260,7 @@ test.describe('Project Konstruksi', () => {
 
     try {
       const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
-      const project = await createProject(ppic, order.url);
+      const project = await createConstructionProject(ppic, order.url);
       await page.goto(project);
 
       for (const stage of STAGES.slice(0, 2)) {
