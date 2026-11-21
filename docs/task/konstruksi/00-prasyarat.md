@@ -37,14 +37,14 @@ Beberapa tipe boleh berbagi satu alur dengan workflow berbeda. Full/Half Service
 
 > Dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
-- [ ] `config/sanitra.php`: tambah
+- [x] `config/sanitra.php`: tambah
   ```php
   'features' => [
       'construction_planning' => (bool) env('SANITRA_FEATURE_CONSTRUCTION_PLANNING', false),
   ],
   ```
-- [ ] `.env.example`: tambah `SANITRA_FEATURE_CONSTRUCTION_PLANNING=false`. Jangan menyentuh `.env`.
-- [ ] Satu helper agar tidak tersebar: `App\Support\Features::constructionPlanning(): bool`. Semua kode paket B dan C memanggil helper ini.
+- [x] `.env.example`: tambah `SANITRA_FEATURE_CONSTRUCTION_PLANNING=false`. Jangan menyentuh `.env`.
+- [x] Satu helper agar tidak tersebar: `App\Support\Features::constructionPlanning(): bool`. Semua kode paket B dan C memanggil helper ini.
 
 ## Verifikasi
 
