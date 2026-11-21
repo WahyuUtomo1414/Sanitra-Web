@@ -8,24 +8,27 @@
 
 ## 1. Persiapan
 
-- [ ] `project-helpers.ts`: parameter tipe project pada helper pembuat quotation/SO (`approvedOrder(page, { projectType: 'Konstruksi' })`), tanpa mengubah perilaku bawaan Konsultan.
-- [ ] Helper baru: `checkStage(page, stageName, date?)`, `uncheckStage(page, stageName, reason)`.
-- [ ] [B][C] Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
+- [x] `project-helpers.ts`: parameter tipe project (dan skema termin) pada helper pembuat quotation/SO (`approvedOrder(page, { projectType: 'Konstruksi' })`), tanpa mengubah perilaku bawaan Konsultan.
+- [x] Helper baru: `checkStage(page, stageName, date?)`, `uncheckStage(page, stageName, reason)`.
+- [ ] [B][C] (lingkup lanjutan, tidak dikerjakan; `start-server.sh` tidak diubah) Flag di server E2E: `tests/e2e/start-server.sh` perlu `export SANITRA_FEATURE_CONSTRUCTION_PLANNING=true`. Script ini dijaga ketat ([testing-safety.md](../../testing-safety.md) §4.2): **minta izin pemilik project dulu**, tambahkan baris di luar empat guard, lalu verifikasi env benar-benar sampai ke proses server (`ps eww -p <pid>`), karena `artisan serve` pernah membuang env custom. Dengan flag menyala di E2E, spec paket A tetap harus lulus (project Konstruksi lewat planning dulu), jadi spec A memakai helper yang memfinalisasi planning bila flag aktif.
 
 ## 2. Spec alur dasar — `tests/e2e/flows/konstruksi-project.spec.ts` [A]
 
 Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage()`.
 
-- [ ] Quotation Konstruksi disetujui → SO Berjalan → PPIC buat project → 11 tahap Konstruksi tersalin, progress 0%.
-- [ ] Teknis: kolom Status dan tombol Ubah Status tidak ada; tombol Centang Selesai ada.
-- [ ] Centang tahap 1 dengan tanggal bawaan → ikon centang, Tanggal Selesai = hari ini, Dicentang Oleh = Teknis, progress bertambah sebesar bobot, log monitoring bertambah.
-- [ ] Centang tahap 2 dengan tanggal kemarin → Tanggal Selesai = kemarin. Tanggal besok tidak bisa dipilih.
-- [ ] Batal centang tanpa alasan ditolak; dengan alasan → progress turun, log mencatat alasan.
-- [ ] Progress mencapai threshold termin → Siap Ditagih → Finance buat invoice → tahap dicentang terkunci, tombol Batal Centang hilang; super_admin Override ke "Belum selesai" dengan alasan → log Override.
-- [ ] Teknis catat kendala → project Terkendala, tombol Centang hilang → PPIC selesaikan → tombol kembali.
-- [ ] Semua tahap dicentang + semua termin Lunas → project Selesai, SO Selesai.
+- [x] Quotation Konstruksi disetujui → SO Berjalan → PPIC buat project → 11 tahap Konstruksi tersalin, progress 0%.
+- [x] Teknis: kolom Status dan tombol Ubah Status tidak ada; tombol Centang Selesai ada.
+- [x] Centang tahap 1 dengan tanggal bawaan → ikon centang, Tanggal Selesai = hari ini, Dicentang Oleh = Teknis, progress bertambah sebesar bobot, log monitoring bertambah.
+- [x] Centang tahap 2 dengan tanggal kemarin → Tanggal Selesai = kemarin. Tanggal besok tidak bisa dipilih.
+  Kalender membuka bulan berjalan: bila hari ini tanggal 1, spec memakai tanggal bawaan untuk tahap 2; bila hari ini tanggal terakhir bulan, cek tanggal besok dilewati.
+- [x] Batal centang tanpa alasan ditolak; dengan alasan → progress turun, log mencatat alasan.
+- [x] Progress mencapai threshold termin → Siap Ditagih → Finance buat invoice → tahap dicentang terkunci, tombol Batal Centang hilang; super_admin Override ke "Belum selesai" dengan alasan → log Override.
+- [x] Teknis catat kendala → project Terkendala, tombol Centang hilang → PPIC selesaikan → tombol kembali.
+- [x] Semua tahap dicentang + semua termin Lunas → project Selesai, SO Selesai.
 
 ## 3. Spec planning — `tests/e2e/flows/konstruksi-planning.spec.ts` [B]
+
+> Lingkup lanjutan, tidak dikerjakan.
 
 - [ ] Project Konstruksi baru → redirect ke halaman Planning; status Draft, 11 baris dari workflow, tanpa tahap pelaksanaan di halaman project.
 - [ ] Tombol Finalisasi tidak ada selama daftar masalah berisi "belum punya tanggal".
@@ -36,6 +39,8 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 - [ ] Marketing dan Finance dapat membuka halaman Planning tetapi tanpa tombol Simpan dan Finalisasi; Teknis idem.
 
 ## 4. Spec Kurva S — `tests/e2e/flows/konstruksi-s-curve.spec.ts` [C]
+
+> Lingkup lanjutan, tidak dikerjakan.
 
 Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
 

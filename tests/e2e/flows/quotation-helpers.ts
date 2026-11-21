@@ -43,7 +43,11 @@ export async function addTerm(page: Page, name: string, percentage: string, thre
   await expect(row.getByRole('cell', { name: percentage + '%', exact: true })).toBeVisible();
 }
 
-export async function createDraftQuotation(page: Page, terms: [string, string, string][] = [['Termin Awal', '40', '20'], ['Pelunasan', '60', '100']]) {
+export async function createDraftQuotation(
+  page: Page,
+  terms: [string, string, string][] = [['Termin Awal', '40', '20'], ['Pelunasan', '60', '100']],
+  projectType = 'Konsultan',
+) {
   const suffix = randomUUID();
   const clientName = 'Klien E2E Quotation ' + suffix;
 
@@ -59,7 +63,7 @@ export async function createDraftQuotation(page: Page, terms: [string, string, s
 
   await expect(clientDialog).toBeHidden();
   await expect(page.getByRole('combobox', { name: /^Klien\*?$/ }).getByText(clientName, { exact: true })).toBeVisible();
-  await selectOption(page, 'Tipe Proyek', 'Konsultan');
+  await selectOption(page, 'Tipe Proyek', projectType);
   await submitCreate(page);
   await expect(page).toHaveURL(/\/dashboard\/quotations\/[^/]+\/edit$/);
 

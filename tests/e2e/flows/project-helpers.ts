@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { ROLES, type RoleKey } from '../fixtures/roles';
 import { selectOption } from '../resources/master-resource';
-import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate } from './quotation-helpers';
+import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
 
 export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
   const context = await browser.newContext({
@@ -12,8 +12,16 @@ export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
   return context.newPage();
 }
 
-export async function approvedOrder(marketing: Page): Promise<{ code: string; url: string }> {
-  const quotation = await createDraftQuotation(marketing);
+type OrderOptions = {
+  projectType?: string;
+  terms?: [string, string, string][];
+};
+
+/**
+ * Bawaan: quotation Konsultan dengan termin 40% (threshold 20) dan 60% (threshold 100), seperti sebelumnya.
+ */
+export async function approvedOrder(marketing: Page, options: OrderOptions = {}): Promise<{ code: string; url: string }> {
+  const quotation = await createDraftQuotation(marketing, options.terms, options.projectType);
   await sendQuotation(marketing);
   await confirmAction(marketing, 'Setujui Penawaran', 'Ya, setujui');
   const row = await searchOrders(marketing, quotation.code);
@@ -78,6 +86,34 @@ export async function openTab(page: Page, name: string): Promise<void> {
       await page.reload();
     }
   }
+}
+
+/**
+ * Project Konstruksi: centang tahap. `day` = angka hari di bulan berjalan pada kalender; kosong = bawaan hari ini.
+ */
+export async function checkStage(page: Page, stageName: string, day?: string): Promise<void> {
+  await rowWith(page, stageName).getByRole('button', { name: 'Centang Selesai' }).click();
+  const dialog = visibleDialog(page);
+  if (day !== undefined) {
+    await chooseDate(dialog, 'Tanggal Selesai', day);
+  }
+  const submit = dialog.locator('button[type="submit"]');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * Project Konstruksi: batal centang dengan alasan.
+ */
+export async function uncheckStage(page: Page, stageName: string, reason: string): Promise<void> {
+  await rowWith(page, stageName).getByRole('button', { name: 'Batal Centang' }).click();
+  const dialog = visibleDialog(page);
+  await dialog.getByRole('textbox', { name: 'Alasan' }).fill(reason);
+  const submit = dialog.locator('button[type="submit"]');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect(dialog).toBeHidden();
 }
 
 export function rowWith(page: Page, value: string): Locator {
