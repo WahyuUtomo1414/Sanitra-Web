@@ -27,13 +27,20 @@ class OverrideLockedStageService
             ProjectMutation::ensureRunning($project);
             $stage = $project->stages()->lockForUpdate()->findOrFail($stage->id);
 
+            $isConstruction = $project->isConstruction();
             if (! $stage->isLocked()) {
-                throw new DomainException('Tahap tidak terkunci; gunakan Ubah Status.');
+                throw new DomainException($isConstruction
+                    ? 'Tahap tidak terkunci; gunakan Centang Selesai atau Batal Centang.'
+                    : 'Tahap tidak terkunci; gunakan Ubah Status.');
             }
 
             $reason = trim($reason);
             if ($reason === '') {
                 throw ValidationException::withMessages(['reason' => 'Alasan override wajib diisi.']);
+            }
+
+            if ($isConstruction && ! in_array($newStatus, [ProjectStageStatus::Draft, ProjectStageStatus::Completed], true)) {
+                throw ValidationException::withMessages(['status' => 'Tahap Konstruksi hanya dapat diubah antara belum selesai dan selesai.']);
             }
 
             $before = $stage->status_id;
@@ -42,7 +49,14 @@ class OverrideLockedStageService
                 throw new DomainException('Pilih status tahap yang berbeda.');
             }
 
-            $stage->update(['status_id' => $after, 'notes' => $reason]);
+            $attributes = ['status_id' => $after, 'notes' => $reason];
+            if ($isConstruction) {
+                $isCompleted = $newStatus === ProjectStageStatus::Completed;
+                $attributes['checked_at'] = $isCompleted ? now()->toDateString() : null;
+                $attributes['checked_by'] = $isCompleted ? auth()->id() : null;
+            }
+
+            $stage->update($attributes);
             $progress = $this->recalculate->execute($project);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Override, $before, $after, $progress, $reason);
             $this->checkTerms->execute($order, $progress['after']);

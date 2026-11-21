@@ -22,6 +22,11 @@ class UpdateProjectStageStatusService
     {
         return DB::transaction(function () use ($stage, $newStatus, $notes): TransProjectDt {
             [$order, $project] = ProjectMutation::lockProject($stage->project);
+
+            if ($project->isConstruction()) {
+                throw new DomainException('Project Konstruksi memakai centang tahap, bukan ubah status.');
+            }
+
             ProjectMutation::ensureRunning($project);
             $stage = $project->stages()->lockForUpdate()->findOrFail($stage->id);
 

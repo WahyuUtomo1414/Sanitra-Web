@@ -28,29 +28,31 @@ Kurva S ada di [04-kurva-s.md](04-kurva-s.md).
 
 ### 2.1 `CheckConstructionStageService::execute(TransProjectDt $stage, ?string $completedDate, ?string $notes): TransProjectDt`
 
-- [ ] Validasi input: `completed_date` nullable `date`, `before_or_equal:today`; `notes` nullable `string`.
-- [ ] Dalam transaksi: `lockProject`; `ProjectMutation::ensureRunning($project)` (menolak Terkendala, Selesai, Dibatalkan — KS-07).
-- [ ] Guard: `$project->isConstruction()`, bila bukan → `DomainException('Centang tahap hanya untuk project Konstruksi.')`.
-- [ ] Lock tahap; guard `isLocked()` → `'Tahap sudah ditagih dan terkunci.'`; guard sudah dicentang → `'Tahap sudah dicentang.'`.
-- [ ] Update: `status_id` → `completed`, `checked_at` = `completed_date` atau hari ini, `checked_by` = `auth()->id()`, `notes` bila diisi.
-- [ ] `RecalculateProjectProgressService` → `ProjectMutation::record(..., ProjectMonitoringLogType::Status, before, after, progress, notes)` → `CheckTermReadyToBillService` → `CompleteProjectService`.
+- [x] Validasi input: `completed_date` nullable `date`, `before_or_equal:today`; `notes` nullable `string`.
+- [x] Dalam transaksi: `lockProject`; `ProjectMutation::ensureRunning($project)` (menolak Terkendala, Selesai, Dibatalkan — KS-07).
+- [x] Guard: `$project->isConstruction()`, bila bukan → `DomainException('Centang tahap hanya untuk project Konstruksi.')`.
+- [x] Lock tahap; guard `isLocked()` → `'Tahap sudah ditagih dan terkunci.'`; guard sudah dicentang → `'Tahap sudah dicentang.'`.
+- [x] Update: `status_id` → `completed`, `checked_at` = `completed_date` atau hari ini, `checked_by` = `auth()->id()`, `notes` bila diisi.
+- [x] `RecalculateProjectProgressService` → `ProjectMutation::record(..., ProjectMonitoringLogType::Status, before, after, progress, notes)` → `CheckTermReadyToBillService` → `CompleteProjectService`.
 
 ### 2.2 `UncheckConstructionStageService::execute(TransProjectDt $stage, string $reason): TransProjectDt`
 
-- [ ] `reason` wajib (trim), else `ValidationException::withMessages(['reason' => 'Alasan batal centang wajib diisi.'])` (KS-04).
-- [ ] Guard sama dengan 2.1 (Konstruksi, running, tidak terkunci); guard belum dicentang → `'Tahap belum dicentang.'`.
-- [ ] Update: `status_id` → `draft`, `checked_at` dan `checked_by` → null, `notes` = alasan.
-- [ ] Recalc → log `Status` dengan alasan → `CheckTermReadyToBillService` → `CompleteProjectService` (bisa mengembalikan project Selesai ke Berjalan; perilaku ini sudah ada).
-- [ ] Termin yang sudah Siap Ditagih tidak mundur (perilaku `CheckTermReadyToBillService` sekarang).
+- [x] `reason` wajib (trim), else `ValidationException::withMessages(['reason' => 'Alasan batal centang wajib diisi.'])` (KS-04).
+- [x] Guard sama dengan 2.1 (Konstruksi, running, tidak terkunci); guard belum dicentang → `'Tahap belum dicentang.'`.
+- [x] Update: `status_id` → `draft`, `checked_at` dan `checked_by` → null, `notes` = alasan.
+- [x] Recalc → log `Status` dengan alasan → `CheckTermReadyToBillService` → `CompleteProjectService` (bisa mengembalikan project Selesai ke Berjalan; perilaku ini sudah ada).
+- [x] Termin yang sudah Siap Ditagih tidak mundur (perilaku `CheckTermReadyToBillService` sekarang).
 
 ### 2.3 Penyesuaian service Konsultan
 
-- [ ] `UpdateProjectStageStatusService`: di awal transaksi, bila `$project->isConstruction()` → `DomainException('Project Konstruksi memakai centang tahap, bukan ubah status.')` (KS-02).
-- [ ] `OverrideLockedStageService`: bila Konstruksi, `newStatus` hanya `Draft` atau `Completed`; isi `checked_at` (hari ini) dan `checked_by` saat ke `Completed`, kosongkan saat ke `Draft`. Konsultan tidak berubah.
+- [x] `UpdateProjectStageStatusService`: di awal transaksi, bila `$project->isConstruction()` → `DomainException('Project Konstruksi memakai centang tahap, bukan ubah status.')` (KS-02).
+- [x] `OverrideLockedStageService`: bila Konstruksi, `newStatus` hanya `Draft` atau `Completed`; isi `checked_at` (hari ini) dan `checked_by` saat ke `Completed`, kosongkan saat ke `Draft`. Konsultan tidak berubah.
 
 ## 3. Planning [B]
 
 Semua bagian ini hanya aktif bila `Features::constructionPlanning()` benar.
+
+> **Lingkup lanjutan, tidak dikerjakan** (paket B, keputusan 21 November 2026). Item di bagian 3 sengaja tidak dicentang.
 
 ### 3.1 `CreateProjectFromSalesOrderService` (ubah)
 
