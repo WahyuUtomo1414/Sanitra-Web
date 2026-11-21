@@ -27,6 +27,8 @@ class TransBastResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Project';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationLabel = 'BAST';
 
     protected static ?string $modelLabel = 'BAST';

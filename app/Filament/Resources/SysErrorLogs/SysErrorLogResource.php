@@ -22,6 +22,8 @@ class SysErrorLogResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sistem';
 
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $navigationLabel = 'Log Error';
 
     protected static ?string $modelLabel = 'Log Error';

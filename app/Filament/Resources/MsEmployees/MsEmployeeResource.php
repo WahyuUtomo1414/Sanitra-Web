@@ -25,7 +25,9 @@ class MsEmployeeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-identification';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Perusahaan';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $navigationLabel = 'Karyawan';
 
