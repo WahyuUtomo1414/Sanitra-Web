@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectCategory;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,15 @@ class MsProjectType extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return [
+            'active' => 'boolean',
+            'category' => ProjectCategory::class,
+        ];
+    }
+
+    public function isConstruction(): bool
+    {
+        return $this->category === ProjectCategory::Konstruksi;
     }
 
     public function company(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsProjectTypes\Schemas;
 
+use App\Enums\ProjectCategory;
 use App\Models\MsCompany;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -28,6 +29,12 @@ class MsProjectTypeForm
                         ->label('Nama Tipe Project')
                         ->required()
                         ->maxLength(128),
+
+                    Select::make('category')
+                        ->label('Kategori')
+                        ->options(ProjectCategory::options())
+                        ->helperText('Menentukan alur project: Konsultan memakai status tahap, Konstruksi memakai centang tahap.')
+                        ->required(),
                 ]),
 
             Section::make('Relasi')

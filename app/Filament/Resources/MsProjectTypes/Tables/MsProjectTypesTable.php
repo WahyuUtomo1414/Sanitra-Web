@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsProjectTypes\Tables;
 
+use App\Enums\ProjectCategory;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -30,6 +31,12 @@ class MsProjectTypesTable
                 TextColumn::make('name')
                     ->label('Nama')
                     ->searchable()
+                    ->sortable(),
+                TextColumn::make('category')
+                    ->label('Kategori')
+                    ->badge()
+                    ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '-')
+                    ->placeholder('-')
                     ->sortable(),
                 TextColumn::make('company.name')
                     ->label('Perusahaan')

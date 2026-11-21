@@ -1,4 +1,4 @@
-import { registerMasterResourceTests } from './master-resource';
+import { registerMasterResourceTests, selectOption } from './master-resource';
 
 registerMasterResourceTests({
   slug: 'project-types',
@@ -8,5 +8,7 @@ registerMasterResourceTests({
   codeIsAutomatic: true,
   fillCreate: async (page, name) => {
     await page.getByRole('textbox', { name: 'Nama Tipe Project' }).fill(name);
+    // Kategori wajib sejak paket Konstruksi (task konstruksi 00).
+    await selectOption(page, 'Kategori', 'Konsultan');
   },
 });

@@ -224,12 +224,13 @@ Tabel memakai `MasterTableColumns` dan index gabungan (`ref_type`, `ref_id`). Pa
 
 Jenis project yang menjadi dasar workflow tahap. Model: `MsProjectType`.
 
-`ProjectSeeder` saat ini hanya mengisi tipe **Konsultan** dengan 10 tahap workflow, dan menonaktifkan tipe lama. Tipe Konstruksi dan Support Service (nama sesuai SRS v2.0; seeder awal memakai "Kontraktor" dan "Service dan Maintenance") ditambahkan saat paketnya dikerjakan.
+`ProjectSeeder` mengisi tipe **Konsultan** (10 tahap) dan **Konstruksi** (11 tahap, bobot awal dari sketsa klien, total 100), lalu menghapus tipe lama. Tipe Support Service ditambahkan saat paketnya dikerjakan; nama lama "Kontraktor" dan "Service dan Maintenance" tetap di daftar usang seeder.
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `code` | varchar(50) | tidak | Kode tipe project. |
-| `name` | varchar(128) | tidak | Nama tipe project. |
+| `name` | varchar(128) | tidak | Nama tipe project. Bebas diubah; logika tidak membaca nama. |
+| `category` | varchar(32) | ya | Kategori perilaku, enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`. Wajib di form untuk data baru. Migration `add_category_to_ms_project_type_table` mengisi `konsultan` untuk tipe bernama Konsultan. Kode bercabang lewat `MsProjectType::isConstruction()` / `TransProjectHd::isConstruction()`. |
 | `company_id` | bigint unsigned | ya | FK ke `ms_company.id`. |
 
 ### 4.6 `ms_project_workflow`

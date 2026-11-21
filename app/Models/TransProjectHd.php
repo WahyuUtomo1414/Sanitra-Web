@@ -52,6 +52,14 @@ class TransProjectHd extends Model
         return $this->belongsTo(MsProjectType::class, 'project_type_id');
     }
 
+    /**
+     * Project Konstruksi memakai checklist tahap. Ditentukan dari kategori tipe project, bukan namanya.
+     */
+    public function isConstruction(): bool
+    {
+        return (bool) $this->projectType?->isConstruction();
+    }
+
     public function picEmployee(): BelongsTo
     {
         return $this->belongsTo(MsEmployee::class, 'pic_employee_id');
