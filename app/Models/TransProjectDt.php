@@ -61,6 +61,11 @@ class TransProjectDt extends Model
         return $this->belongsTo(TransProjectHd::class, 'project_hd_id');
     }
 
+    public function planningStage(): BelongsTo
+    {
+        return $this->belongsTo(TransProjectPlanningDt::class, 'planning_dt_id');
+    }
+
     public function workflow(): BelongsTo
     {
         return $this->belongsTo(MsProjectWorkflow::class, 'project_workflow_id');

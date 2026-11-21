@@ -20,8 +20,8 @@
 
 ## 2. Kolom asal planning di `trans_project_dt` [B]
 
-- [ ] Migration `add_planning_dt_id_to_trans_project_dt_table`: `planning_dt_id` FK → `trans_project_planning_dt`, nullable, tanpa aksi `onDelete` (planning final tidak pernah dihapus). Jalankan setelah tabel planning dibuat (urutan timestamp).
-- [ ] `TransProjectDt`: relasi `planningStage(): BelongsTo`.
+- [x] Migration `add_planning_dt_id_to_trans_project_dt_table`: `planning_dt_id` FK → `trans_project_planning_dt`, nullable, tanpa aksi `onDelete` (planning final tidak pernah dihapus). Jalankan setelah tabel planning dibuat (urutan timestamp).
+- [x] `TransProjectDt`: relasi `planningStage(): BelongsTo`.
 
 Kolom paket A dan B sengaja dipisah ke dua migration supaya paket A bisa dirilis tanpa tabel planning.
 
@@ -29,7 +29,7 @@ Kolom paket A dan B sengaja dipisah ke dua migration supaya paket A bisa dirilis
 
 > Paket B: dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
-- [ ] `create_trans_project_planning_hd_table` (trait `TransactionTableColumns`, termasuk `status_id`):
+- [x] `create_trans_project_planning_hd_table` (trait `TransactionTableColumns`, termasuk `status_id`):
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Kolom paket A dan B sengaja dipisah ke dua migration supaya paket A bisa dirilis
 
 Unique `(project_hd_id, version)`.
 
-- [ ] `create_trans_project_planning_dt_table` (trait kolom audit tanpa status):
+- [x] `create_trans_project_planning_dt_table` (trait kolom audit tanpa status):
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -65,28 +65,30 @@ Periksa pola kolom audit di migration `trans_project_dt` untuk memilih trait yan
 
 > Paket B: dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
-- [ ] [B] `app/Enums/StatusType.php`: tambah `case Planning = 'planning';`.
-- [ ] [B] `app/Enums/Status/PlanningStatus.php` mengikuti pola `ProjectIssueStatus`: `Draft = 'draft'` (label `'Draft'`, warna `'gray'`), `Final = 'final'` (label `'Final'`, warna `'success'`).
-- [ ] [B] `database/seeders/StatusSeeder.php`: daftarkan `PlanningStatus::class`. Jumlah status aktif menjadi 31 untuk 10 tipe; perbarui angka di `docs/database.md` §4.12 dan `docs/testing-safety.md` §5.
-- [ ] [B] `app/Enums/ProjectMonitoringLogType.php`: tambah `Planning = 'planning'` (label `'Finalisasi Planning'`).
+- [x] [B] `app/Enums/StatusType.php`: tambah `case Planning = 'planning';`.
+- [x] [B] `app/Enums/Status/PlanningStatus.php` mengikuti pola `ProjectIssueStatus`: `Draft = 'draft'` (label `'Draft'`, warna `'gray'`), `Final = 'final'` (label `'Final'`, warna `'success'`).
+- [x] [B] `database/seeders/StatusSeeder.php`: daftarkan `PlanningStatus::class`. Jumlah status aktif menjadi 31 untuk 10 tipe; perbarui angka di `docs/database.md` §4.12 dan `docs/testing-safety.md` §5.
+  Angka di `docs/bisnis-flow/full-flow.md` dan `docs/implementation/` (29 status) belum diubah karena flag mati dan seeder belum dijalankan.
+- [x] [B] `app/Enums/ProjectMonitoringLogType.php`: tambah `Planning = 'planning'` (label `'Finalisasi Planning'`).
 
 ## 5. Model [B]
 
 > Paket B: dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` mati bawaan, dinyalakan setelah quotation baru disetujui.
 
-- [ ] `TransProjectPlanningHd` (`--factory`): trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table`, `$guarded = ['id']`; cast `finalized_at` datetime; relasi `project()`, `stages()` (HasMany ke DT, urut `sequence`), `status()`, `finalizedBy()`; helper `isFinal(): bool`, `totalWeight(): int`.
-- [ ] `TransProjectPlanningDt` (`--factory`): cast `work_detail` array, `start_date`/`end_date` date, `progress_weight` integer; relasi `planning()`, `workflow()`, `executionStage()` (HasOne ke `TransProjectDt` lewat `planning_dt_id`); helper `durationDays(): int`.
-- [ ] `TransProjectHd`: relasi `planning(): HasOne` (versi terbaru) dan helper `hasFinalPlanning(): bool`.
-- [ ] Log aktivitas: pakai trait `LogsMasterActivity` bila model transaksi lain memakainya (cek `TransSalesQuotationHd`).
+- [x] `TransProjectPlanningHd` (`--factory`): trait `AuditedBySoftDelete`, `HasFactory`, `SoftDeletes`; `$table`, `$guarded = ['id']`; cast `finalized_at` datetime; relasi `project()`, `stages()` (HasMany ke DT, urut `sequence`), `status()`, `finalizedBy()`; helper `isFinal(): bool`, `totalWeight(): int`.
+- [x] `TransProjectPlanningDt` (`--factory`): cast `work_detail` array, `start_date`/`end_date` date, `progress_weight` integer; relasi `planning()`, `workflow()`, `executionStage()` (HasOne ke `TransProjectDt` lewat `planning_dt_id`); helper `durationDays(): int`.
+- [x] `TransProjectHd`: relasi `planning(): HasOne` (versi terbaru) dan helper `hasFinalPlanning(): bool`.
+- [x] Log aktivitas: pakai trait `LogsMasterActivity` bila model transaksi lain memakainya (cek `TransSalesQuotationHd`).
+  Tidak dipasang: `TransSalesQuotationHd` memakainya, tetapi model project (`TransProjectHd`, `TransProjectDt`, `TransProjectIssue`) tidak; planning mengikuti model project. Jejak finalisasi dicatat di log monitoring `planning`.
 
 ## 6. Factory [A][B]
 
 - [x] `TransProjectDtFactory`: state `checked()` (status `completed`, `checked_at`, `checked_by`).
-- [ ] Factory planning HD/DT (paket B, di balik flag): planning Draft dengan tahap yang total bobotnya 100 dan tanggal di dalam periode project.
+- [x] Factory planning HD/DT (paket B, di balik flag): planning Draft dengan tahap yang total bobotnya 100 dan tanggal di dalam periode project.
 
 ## 7. Dokumentasi
 
-- [ ] `docs/database.md`: §4.19 (`trans_project_dt` kolom baru) **sudah diperbarui untuk paket A**; bagian baru `trans_project_planning_hd` dan `trans_project_planning_dt`, §4.12 status `planning` (paket B, di balik flag).
+- [x] `docs/database.md`: §4.19 (`trans_project_dt` kolom baru) **sudah diperbarui untuk paket A**; bagian baru `trans_project_planning_hd` dan `trans_project_planning_dt`, §4.12 status `planning` (paket B, di balik flag).
 
 ## Verifikasi
 

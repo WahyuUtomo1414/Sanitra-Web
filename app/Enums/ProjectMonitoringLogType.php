@@ -7,6 +7,7 @@ enum ProjectMonitoringLogType: string
     case Status = 'status';
     case Override = 'override';
     case Rework = 'rework';
+    case Planning = 'planning';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum ProjectMonitoringLogType: string
             self::Status => 'Perubahan Status',
             self::Override => 'Override',
             self::Rework => 'Pekerjaan Ulang',
+            self::Planning => 'Finalisasi Planning',
         };
     }
 }

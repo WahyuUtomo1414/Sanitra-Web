@@ -15,7 +15,7 @@ Perubahan penting dari ERD awal (SRS v1.0 → v1.3):
 - `trans_sales_term` memiliki FK `quotation_hd_id` (wajib, lokasi penyusunan) dan `order_hd_id` (nullable awalnya, diisi saat SO dibuat).
 - `trans_project_hd` sekarang punya FK `order_hd_id` (bukan langsung `quotation_hd_id`).
 - `trans_sales_invoice_hd.project_hd_id` **nullable**. Alasan awalnya invoice DP sebelum project ada; sejak DP dihapus (15 November 2026) termin hanya bisa ditagih setelah project dibuat, jadi dalam alur sekarang kolom ini selalu terisi.
-- `ms_status` mendefinisikan 29 status untuk 9 tipe: tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
+- `ms_status` mendefinisikan 31 status untuk 10 tipe (29 untuk 9 tipe sebelum paket Planning Konstruksi): tipe `order_payment` dihapus; `order` disederhanakan menjadi 2 status (`open`, `closed`); `invoice` tidak lagi punya `partial`; `project` tidak lagi punya `open`.
 
 Nama tabel autentikasi memakai `users` bawaan Laravel (bukan `user` seperti pada ERD). Nama kolom dinormalkan dari typo ERD: `employee_id`, `address`, `progress_weight`, `progress_before`, `progress_after`. Perubahan ini harus dibawa kembali ke ERD agar seragam. Semua model dan migration (master, infrastruktur, transaksi) sudah dibuat dan dijalankan.
 
@@ -313,12 +313,12 @@ Status proses per tipe entitas. Model: `MsStatus`.
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
-| `type` | varchar(128) | tidak | Tipe entitas: `quotation`, `order`, `project`, `project_dt`, `term`, `invoice`, `payment`. |
+| `type` | varchar(128) | tidak | Tipe entitas: `quotation`, `order`, `project`, `project_dt`, `project_issue`, `term`, `invoice`, `payment`, `bast`, `planning`. |
 | `code` | varchar(128) | tidak | Kode status stabil untuk logika aplikasi. |
 | `name` | varchar(128) | tidak | Label status. |
 | `description` | text | ya | Keterangan. |
 
-Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **29 status** untuk **9 tipe** entitas (dihitung ulang 21 November 2026 dari enum; angka 30 sebelumnya keliru). Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
+Kombinasi (`type`, `code`) unik. Implementasi saat ini berisi **31 status** untuk **10 tipe** entitas setelah paket Planning Konstruksi menambah tipe `planning` (`draft`, `final`); sebelumnya 29 status untuk 9 tipe (dihitung ulang 21 November 2026 dari enum; angka 30 sebelumnya keliru). Status `planning` diisi `StatusSeeder` walau flag planning mati. Tipe `order_payment` dihapus; status SO disederhanakan; `invoice.partial` dan `project.open` dihapus.
 
 Daftar lengkap:
 
@@ -353,6 +353,8 @@ Daftar lengkap:
 | payment | rejected | Rejected | — |
 | bast | draft | Draft | Dokumen sedang diisi dan dapat diubah |
 | bast | signed | Ditandatangani | File bertanda tangan sudah tersimpan |
+| planning | draft | Draft | Planning Konstruksi masih disusun PPIC (paket B) |
+| planning | final | Final | Baseline; tahap pelaksanaan sudah dibuat |
 
 **Catatan:** `Overdue` pada invoice adalah hasil perhitungan (`due_date < today()` dan status `unpaid`), bukan status tersimpan. Status pembayaran SO tidak disimpan di kolom terpisah — dihitung via `paymentSummary()` pada model.
 
@@ -498,7 +500,7 @@ Snapshot tahap project yang dibuat dari master workflow. Model: `TransProjectDt`
 
 Saat status tahap `blocked` (label **Terkendala**), `notes` wajib berisi penjelasan kendala.
 
-Pada project Konstruksi tidak ada kolom `is_checked`: tahap dicentang = status `completed`, belum dicentang = `draft` (keputusan teknis no. 2, [bisnis-type/konstruksi.md](bisnis-type/konstruksi.md) §6). Migration: `2026_11_21_171941_add_checklist_columns_to_trans_project_dt_table`. Kolom `planning_dt_id` (paket B) belum dibuat.
+Pada project Konstruksi tidak ada kolom `is_checked`: tahap dicentang = status `completed`, belum dicentang = `draft` (keputusan teknis no. 2, [bisnis-type/konstruksi.md](bisnis-type/konstruksi.md) §6). Migration: `2026_11_21_171941_add_checklist_columns_to_trans_project_dt_table`. Kolom `planning_dt_id` (paket B, migration `2026_11_21_232026_add_planning_dt_id_to_trans_project_dt_table`): FK nullable ke `trans_project_planning_dt.id`, terisi bila tahap dibuat dari planning final.
 
 ### 4.20 `trans_project_monitoring`
 
@@ -510,7 +512,7 @@ Log perubahan status dan progress di level project atau tahap. Model: `TransProj
 | `project_dt_id` | bigint unsigned | ya | FK ke `trans_project_dt.id`. Kosong untuk log di level project. |
 | `status_before_id` | bigint unsigned | tidak | FK ke `ms_status.id` sebelum perubahan. |
 | `status_after_id` | bigint unsigned | tidak | FK ke `ms_status.id` setelah perubahan. |
-| `log_type` | varchar(50) | tidak | Nilai enum: `status`, `override`, `rework`. |
+| `log_type` | varchar(50) | tidak | Nilai enum: `status`, `override`, `rework`, `planning` (finalisasi planning, level project). |
 | `progress_before` | integer | tidak | Progress sebelumnya. |
 | `progress_after` | integer | tidak | Progress sesudahnya. |
 | `notes` | text | ya | Alasan atau keterangan. |
@@ -533,6 +535,35 @@ Kendala project. Model: `TransProjectIssue`. Memakai kolom audit transaksi dan i
 | `status_id` | bigint unsigned | tidak | FK status tipe `project_issue`. |
 
 Lampiran memakai `ms_document` dengan alias `project_issue`.
+
+### 4.20b `trans_project_planning_hd`
+
+Planning (baseline) project Konstruksi, paket B. Model: `TransProjectPlanningHd`. Dipakai hanya bila flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` aktif. Migration `2026_11_21_232024_create_trans_project_planning_hd_table`, kolom audit transaksi dengan `status_id`.
+
+| Kolom | Tipe | Null | Keterangan |
+| --- | --- | --- | --- |
+| `project_hd_id` | bigint unsigned | tidak | FK project Konstruksi. |
+| `version` | smallint unsigned | tidak | Nomor baseline, bawaan 1. Unique `(project_hd_id, version)`. Revisi versi 2 dst. belum ada (KS-14). |
+| `finalized_at` | datetime | ya | Waktu finalisasi. |
+| `finalized_by` | bigint unsigned | ya | FK `users`, pengguna yang memfinalisasi. |
+| `notes` | text | ya | Catatan planning. |
+| `status_id` | bigint unsigned | tidak | FK status tipe `planning` (`draft`, `final`). |
+
+### 4.20c `trans_project_planning_dt`
+
+Tahap planning. Model: `TransProjectPlanningDt`. Migration `2026_11_21_232025_create_trans_project_planning_dt_table`, kolom audit tanpa status.
+
+| Kolom | Tipe | Null | Keterangan |
+| --- | --- | --- | --- |
+| `planning_hd_id` | bigint unsigned | tidak | FK planning. |
+| `project_workflow_id` | bigint unsigned | ya | FK `ms_project_workflow`; kosong untuk tahap tambahan. |
+| `sequence` | smallint unsigned | tidak | Unique `(planning_hd_id, sequence)`. |
+| `work_name` | varchar(128) | tidak | Nama tahap. |
+| `work_detail` | json | ya | Daftar poin detail pekerjaan. |
+| `progress_weight` | tinyint unsigned | tidak | Bobot 1–100; total 100 saat finalisasi. |
+| `start_date` | date | ya | Wajib saat finalisasi; boleh kosong selama Draft. |
+| `end_date` | date | ya | Idem; ≥ `start_date`, di dalam periode project. |
+| `notes` | text | ya | Catatan tahap. |
 
 ### 4.21 `trans_sales_invoice_hd`
 
