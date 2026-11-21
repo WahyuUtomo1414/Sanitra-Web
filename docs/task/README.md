@@ -2,12 +2,12 @@
 
 Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu paket kerja. Kedua paket dikerjakan satu agent secara berurutan: Konsultan dulu, lalu BAST.
 
-**Status per 18 November 2026**
+**Status per 21 November 2026**
 
 | Paket | Kondisi |
 | --- | --- |
 | Konsultan | Selesai ditulis dan di-commit (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Migration dan seeder sudah dijalankan. Spec E2E sudah ditulis, belum pernah dijalankan. |
-| BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Tidak lagi memakai file task; spesifikasinya ada di [bast/README.md](bast/README.md). Migration `create_trans_bast_table` belum dijalankan. |
+| BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Tidak lagi memakai file task; spesifikasinya ada di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus di project Teknis. |
 
 Bagian "Prompt untuk agent pelaksana" di bawah adalah riwayat prompt yang sudah dipakai untuk pengerjaan awal, bukan instruksi yang berlaku sekarang.
 

@@ -74,7 +74,7 @@ Satu tabel, tanpa header-detail. Migration: `2026_11_15_081901_create_trans_bast
 | Tab di project | `TransProjectHds/RelationManagers/BastsRelationManager` (daftar saja) |
 | PDF | `resources/views/pdf/bast.blade.php` |
 | Policy | `App\Policies\TransBastPolicy` |
-| Spec E2E | `tests/e2e/flows/bast.spec.ts` (belum dijalankan) |
+| Spec E2E | `tests/e2e/flows/bast.spec.ts` (lulus di project Teknis, 18 dan 21 November) |
 
 ## 7. Izin
 
@@ -97,6 +97,8 @@ Semua izin memakai subjek `TransBast`. Izin lama (`TransBastHd`, `MsBastItem`, `
 
 ## 9. Perintah setelah perubahan ini (dijalankan pemilik project)
 
+Sudah dijalankan 21 November 2026. Disimpan sebagai acuan bila database disiapkan ulang.
+
 ```sh
 php artisan migrate
 php artisan db:seed --class=StatusSeeder
@@ -107,4 +109,4 @@ php artisan db:seed --class=RoleSeeder
 ## 10. Belum dikerjakan
 
 - BAST untuk kontrak Support Service dan laporan harian Support Service.
-- Spec E2E belum pernah dijalankan.
+- Spec E2E hanya mencakup akses menu per role dan alur buat, cetak, unggah bertanda tangan, lalu terkunci. Belum dicakup: B-01 (project Dibatalkan ditolak), B-05 (periode selesai sebelum mulai), dan hapus BAST Draft.

@@ -2,7 +2,7 @@
 
 Satu sumber briefing untuk agent apa pun yang diminta membantu di project ini (Claude, ChatGPT, Codex, atau lainnya). Tempel isinya sebagai pesan pertama, lalu tempel satu tugas di bawahnya. Saat berganti agent, cukup salin ulang dari file ini.
 
-**Terakhir diperbarui:** 18 November 2026. Bagian 3 (status) cepat basi; perbarui tiap ada perubahan besar.
+**Terakhir diperbarui:** 21 November 2026. Bagian 3 (status) cepat basi; perbarui tiap ada perubahan besar.
 
 ## 1. Cara pakai
 
@@ -73,14 +73,14 @@ FORMAT JAWABAN
 Setelah membaca ini, balas hanya dengan "Siap" dan satu kalimat tentang apa yang kamu pahami, lalu tunggu tugas.
 ```
 
-## 3. Status terkini (per 18 November 2026)
+## 3. Status terkini (per 21 November 2026)
 
 Bagian ini tidak ikut ditempel otomatis; salin hanya bila relevan untuk tugasnya.
 
 | Hal | Kondisi |
 | --- | --- |
 | Paket Konsultan | Selesai. Migration dan seeder sudah dijalankan. Spec E2E ditulis, belum pernah dijalankan. |
-| BAST | Satu tabel `trans_bast`. Migration `2026_11_15_081901_create_trans_bast_table` **belum dijalankan**; izin `TransBast` belum dibuat. Menu BAST error sampai itu dijalankan. |
+| BAST | Satu tabel `trans_bast`. Migration, `StatusSeeder`, permission Shield, dan `RoleSeeder` sudah dijalankan (21 Nov); izin `TransBast` sesuai `task/bast/README.md` §7. Spec E2E `flows/bast.spec.ts` lulus 2 test di project Teknis (21 Nov). Aturan B-01, B-05, dan hapus Draft belum dicakup spec. |
 | Printout | Quotation, invoice, kwitansi, dan BAST sudah memakai layout baru. Nama penanda tangan kosong sampai PIC master Perusahaan diisi. |
 | Email | Notifikasi internal berfungsi (penerima dipasang lewat `SanitraMail::toNotifiable()`). Email ke klien belum ada. |
 | Terbuka | Halaman Create dan Edit (BAST, Project, Pembayaran, Invoice) sudah menampilkan `ValidationException` dan `DomainException` lewat `notifyServiceError()` (18 Nov, belum diuji di browser; pemicunya hanya race). Invoice kini ditolak bila Sales Order sudah tidak Berjalan. Tampilan DPP untuk PPN Include di form quotation belum diputuskan; status centang per poin `work_detail` ditunda sampai tipe Konstruksi. |
