@@ -330,4 +330,67 @@
     .sanitra-scurve-table tr.has-issue td:first-child { color: var(--warning-700); }
     .sanitra-scurve-table .is-negative { color: var(--danger-600); }
     .sanitra-scurve-table .is-positive { color: var(--success-700); }
+
+    /*
+     * Tombol preset "+N hari" di panel kalender (App\Filament\Forms\Components\DatePickerWithPresets).
+     * Panel Filament memakai space-y-3; preset ditaruh di kolom kiri, kalender di kolom kanan.
+     * Layar sempit: preset pindah ke atas kalender dalam satu baris yang boleh turun.
+     */
+    .fi-fo-date-time-picker-panel.sanitra-date-presets-panel {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 1rem;
+        align-items: start;
+    }
+    .sanitra-date-presets-panel > * { grid-column: 2; }
+    .sanitra-date-presets-panel > .sanitra-date-presets {
+        grid-column: 1;
+        grid-row: span 3;
+        margin-block-end: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding-right: 1rem;
+        border-right: 1px solid var(--gray-200);
+    }
+    .sanitra-date-presets-caption {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--gray-500);
+        margin-bottom: 0.25rem;
+        white-space: nowrap;
+    }
+    .sanitra-date-preset {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.375rem;
+        text-align: left;
+        white-space: nowrap;
+        color: var(--gray-700);
+        transition: background-color 75ms, color 75ms;
+    }
+    .sanitra-date-preset:hover,
+    .sanitra-date-preset:focus-visible {
+        background-color: var(--primary-50);
+        color: var(--primary-700);
+        outline: none;
+    }
+    @media (max-width: 40rem) {
+        .fi-fo-date-time-picker-panel.sanitra-date-presets-panel { grid-template-columns: minmax(0, 1fr); }
+        .sanitra-date-presets-panel > *,
+        .sanitra-date-presets-panel > .sanitra-date-presets { grid-column: 1; }
+        .sanitra-date-presets-panel > .sanitra-date-presets {
+            grid-row: auto;
+            margin-block-end: 0.75rem;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            padding-right: 0;
+            padding-bottom: 0.75rem;
+            border-right: 0;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        .sanitra-date-presets-caption { width: 100%; margin-bottom: 0; }
+    }
 </style>

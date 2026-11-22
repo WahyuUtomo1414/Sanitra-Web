@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransSalesOrderHds\Pages;
 
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
+use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Filament\Resources\TransSalesInvoiceHds\TransSalesInvoiceHdResource;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\MsBankAccount;
@@ -87,7 +88,8 @@ class CreateOrderInvoice extends Page
             Section::make('Informasi Invoice')->columnSpanFull()->columns(2)->schema([
                 DatePicker::make('transaction_date')->label('Tanggal Invoice')->required()->native(false)
                     ->minDate($this->order->transaction_date?->toDateString()),
-                DatePicker::make('due_date')->label('Jatuh Tempo')->required()->afterOrEqual('transaction_date')->native(false),
+                DatePickerWithPresets::make('due_date')->label('Jatuh Tempo')->required()->afterOrEqual('transaction_date')
+                    ->presetRelativeTo('transaction_date', 'Tanggal Invoice'),
                 Select::make('bank_account_id')->label('Rekening Tujuan')
                     ->options(fn () => MsBankAccount::query()->where('active', true)->orderBy('name')->get()
                         ->mapWithKeys(fn (MsBankAccount $account): array => [

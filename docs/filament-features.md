@@ -642,3 +642,22 @@ Validasi duplikat hanya untuk kolom yang unique secara bisnis. Kolom `code` tida
 | 6 | **Notifikasi Email** | Model transaksi + Spatie Permission selesai |
 
 Fitur 1–4 bisa dikerjakan sekarang tanpa menunggu transaksi. Fitur 5–6 tunggu setelah layer transaksi selesai.
+
+---
+
+## 8. Preset Tanggal (Jatuh Tempo)
+
+Ditambahkan 22 November 2026. Komponen `App\Filament\Forms\Components\DatePickerWithPresets` adalah turunan `DatePicker`. Saat panel kalender dibuka, di sisi kiri muncul tombol **3 hari, 7 hari, 14 hari, 30 hari**. Di layar sempit, tombol pindah ke atas kalender. Klik tombol akan mengisi tanggal = tanggal dasar + N hari, lalu panel tertutup.
+
+```php
+DatePickerWithPresets::make('due_date')->label('Jatuh Tempo')->required()->afterOrEqual('transaction_date')
+    ->presetRelativeTo('transaction_date', 'Tanggal Invoice'); // tanpa presetRelativeTo = dari hari ini
+    // ->presetDays([7, 14, 30, 60]) untuk mengganti daftar hari
+```
+
+- **Tanggal dasar:** field lain di form yang sama (state path sejajar). Bila field itu kosong, dipakai hari ini (tanggal lokal browser).
+- **Dipasang di:** Jatuh Tempo pada Buat Invoice dari SO (`CreateOrderInvoice`) dan Edit Invoice (`TransSalesInvoiceHdForm`; Tanggal Invoice di form ini ikut `native(false)`). Field tanggal lain sengaja tidak memakai preset karena isinya tanggal kejadian, bukan tenggat.
+- **Cara kerja:** HTML DatePicker Filament dirender seperti biasa, lalu blok preset disisipkan setelah tag pembuka `.fi-fo-date-time-picker-panel`. Tombol memanggil `focusedDate`/`selectDate()` milik komponen Alpine Filament, sehingga input, kalender, `minDate`/`maxDate`, dan state Livewire tetap sinkron. Tanggal dirakit dari Y-m-d lokal (tidak memakai `toISOString()`), jadi tidak bergeser hari karena zona waktu.
+- **CSS:** `resources/views/filament/hooks/admin-theme.blade.php` (kelas `sanitra-date-preset*`). Inline karena staging tidak punya Node.
+- **Upgrade Filament:** disusun terhadap v5.9.0. Bila markup panel berubah dan penanda tidak ditemukan, field tetap tampil normal tanpa preset (tidak error). Setelah upgrade, buka form invoice dan pastikan tombol preset masih tampil.
+- **E2E:** `tests/e2e/flows/invoice-due-date-presets.spec.ts`, belum dijalankan.
