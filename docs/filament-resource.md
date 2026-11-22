@@ -348,10 +348,10 @@ Diperbarui 22 November 2026. Prinsip: **transaksi harian di atas, data referensi
 | 2 | `Project` | Project (1), BAST (2); Support Service menyusul di sini | – |
 | 3 | `Keuangan` | Invoice (1), Pembayaran (2) | – |
 | 4 | `Master Data` | Klien (1), Perusahaan (2), Karyawan (3), Rekening Bank (4), Item (5), Kategori Item (6), Unit (7), Tipe Project (8), Workflow Project (9), Import Master Data (99) | ✓ |
-| 5 | `Pengguna` | Pengguna (1), Profil Saya (99) | – |
+| 5 | `Pengguna` | Pengguna (1), Role & Izin (2, resource Filament Shield; diatur lewat `FilamentShieldPlugin::make()->navigationGroup()` di panel provider), Profil Saya (99) | – |
 | 6 | `Sistem` | Status (1), Activity Log (2), Log Error (3) | ✓ |
 
-Resource baru wajib memakai salah satu nama grup di atas (string harus sama persis) dan mengisi `$navigationSort`. Grup baru ditambahkan ke `navigationGroups()` di posisi yang sesuai.
+Resource baru wajib memakai salah satu nama grup di atas (string harus sama persis) dan mengisi `$navigationSort`. Grup baru ditambahkan ke `navigationGroups()` di posisi yang sesuai. Grup yang tidak terdaftar di `navigationGroups()` tampil paling atas; ini juga berlaku untuk resource bawaan plugin, jadi atur grupnya lewat API plugin.
 
 ## 9. Label, Slug, dan Icon Resource
 

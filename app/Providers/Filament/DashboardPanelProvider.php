@@ -75,7 +75,12 @@ class DashboardPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->plugins([
-                FilamentShieldPlugin::make(),
+                // Bawaan plugin memakai grup "Filament Shield" yang tidak terdaftar di navigationGroups(),
+                // sehingga tampil paling atas. Disatukan ke grup Pengguna.
+                FilamentShieldPlugin::make()
+                    ->navigationGroup('Pengguna')
+                    ->navigationLabel('Role & Izin')
+                    ->navigationSort(2),
             ])
             ->authMiddleware([
                 Authenticate::class,
