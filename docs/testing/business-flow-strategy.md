@@ -49,7 +49,7 @@ Status 22 November: butir 2, 4, 5, 6, 9, 10 (bagian K-01), dan sebagian 7 (dua t
 
 1. ~~Jalankan `quotation-to-so` dan `konsultan/alur-project` sekali, lalu stabilkan sampai dua kali hijau berturut-turut.~~ Selesai 22 November (2x run penuh hijau).
 2. **Role negatif:** Finance/Teknis/PPIC mencoba Kirim, Setujui, atau Tolak Quotation; Marketing dan Teknis membuka URL Invoice/Payment harus 403; Marketing/Finance tidak bisa Buat Project, Catat Kendala, atau Sunting Struktur.
-3. **BAST:** B-01 (project Dibatalkan), B-02 (tahap milik project lain), B-05 (periode terbalik), hapus Draft, BAST terkunci tidak bisa Ubah/Hapus/Unggah ulang, banyak BAST per project (B-09), B-10 (status project/SO/termin tidak berubah). Lihat [`../task/bast/README.md`](../task/bast/README.md) §10.
+3. **BAST:** B-01 (project Dibatalkan), B-02 (tahap milik project lain), B-05 (periode terbalik), hapus Draft, BAST terkunci tidak bisa Ubah/Hapus/Unggah ulang, banyak BAST per project (B-09), B-10 (status project/SO/termin tidak berubah). Lihat [`../task/bast/README.md`](../task/bast/README.md) §10. — **Dicakup 22 November** di `flows/konsultan/bast-negatif.spec.ts` (B-01, B-02, B-05, hapus Draft, terkunci, B-09, B-10). B-03 dan B-04 tidak diuji khusus: klien terkunci di form dan pilihan pihak menyerahkan hanya karyawan aktif, sehingga input salah tidak bisa dibuat dari UI.
 4. **BR-01 saat Kirim:** total termin bukan 100% atau tanpa item → tombol Kirim hilang dan pesan muncul.
 5. **BR-11 penuh:** tombol item/termin hilang saat Dikirim dan `goto(edit)` menghasilkan 403.
 6. **Payment:** Tolak Pembayaran (invoice/termin/SO tidak berubah), Pending tidak mengurangi tagihan.

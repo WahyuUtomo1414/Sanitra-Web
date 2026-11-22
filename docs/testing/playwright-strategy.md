@@ -9,8 +9,10 @@
 | Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | Lulus (22 Nov, 2x run penuh) |
 | Flow Quotation → SO (§2.4) | `flows/umum/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
 | Flow Konsultan (§2.4) | `flows/konsultan/alur-project.spec.ts` (4 test), `bast.spec.ts` (2) | Lulus (22 Nov, 2x run penuh) |
-| Flow Konsultan, kasus tambahan (§2.4) | `flows/konsultan/alur-positif.spec.ts` (2), `alur-negatif.spec.ts` (5), `akses-role.spec.ts` (1) | Lulus (22 Nov, run pertama dan run penuh) |
+| Flow Konsultan, kasus tambahan (§2.4) | `flows/konsultan/alur-positif.spec.ts` (2), `alur-negatif.spec.ts` (5), `akses-role.spec.ts` (1), `bast-negatif.spec.ts` (6) | Lulus (22 Nov, run pertama dan run penuh) |
 | Flow Konstruksi (§2.4) | `flows/konstruksi/alur-project.spec.ts` (4 test), `planning.spec.ts` (4), `kurva-s.spec.ts` (3), `bast.spec.ts` (1) | Lulus (22 Nov, 2x run penuh) |
+
+Run penuh setelah `konsultan/bast-negatif.spec.ts` ditambahkan dan bug tombol Ubah di daftar BAST diperbaiki (22 November): **104 passed, 150 skipped, 0 failed** (13,3 menit). Folder Konsultan saja: 26 passed (20 test + 6 setup), 0 failed (6,4 menit). Spec preset jatuh tempo yang sebelumnya flaky ikut hijau.
 
 Run penuh setelah spec dipecah per tipe project dan 8 test Konsultan ditambahkan (22 November): 97 passed, 132 skipped, 1 failed (14,1 menit). Yang gagal hanya `umum/invoice-due-date-presets.spec.ts` (timeout; panel relation manager tertahan "Loading..."), yang lulus saat dijalankan sendiri (29 detik): flaky di run penuh, bukan akibat pemindahan folder. Delapan test Konsultan baru lulus di run tersendiri dan di run penuh. Spec preset lalu distabilkan: menunggu tombol Ubah Status tahap (muat ulang sekali bila panel tertahan) dan termin Siap Ditagih sebelum Finance membuka Buat Invoice; lulus 3x berturut-turut (`--repeat-each=3`). Di run yang sama `konsultan/alur-positif.spec.ts` (ditambah cek modal Detail Tahap) lulus 3x.
 
@@ -82,6 +84,7 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
         alur-negatif.spec.ts
         akses-role.spec.ts
         bast.spec.ts
+        bast-negatif.spec.ts
       konstruksi/
         alur-project.spec.ts
         planning.spec.ts
@@ -187,6 +190,7 @@ Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/<tipe
 | `flows/konsultan/alur-positif.spec.ts` | 2 test (Marketing): label tipe "Konsultan" tanpa "(Konsultan)", PDF quotation, project tanpa Planning/Kurva S/Centang, Sedang Dikerjakan tidak menambah progress (K-03); termin threshold 0 Siap Ditagih saat project dibuat, dua threshold terlampaui sekaligus (K-11), satu invoice dua termin, PDF invoice, kwitansi | Lulus 22 Nov |
 | `flows/konsultan/alur-negatif.spec.ts` | 5 test (Marketing): Kirim hilang bila termin ≠ 100% atau tanpa item (BR-01); quotation Dikirim terkunci, edit 403 (BR-11); pembayaran ditolak (alasan wajib) tidak mengubah invoice/termin/SO, Pending mengunci batal invoice dan pembayaran kedua, Tutup SO ditolak selama invoice Belum Dibayar, invoice Lunas tidak bisa dibatalkan; Terkendala membekukan Ubah Status dan Override tetapi invoice tetap bisa dibuat (K-18), Teknis tidak bisa menyelesaikan kendala; satu SO satu project (K-01), tahap Terkendala wajib catatan dan tidak menambah progress | Lulus 22 Nov |
 | `flows/konsultan/akses-role.spec.ts` | 1 test (Marketing + PPIC/Teknis/Finance): tombol quotation, SO, project, kendala, invoice, dan pembayaran per role; URL tanpa izin 403; pembanding role yang berhak | Lulus 22 Nov |
+| `flows/konsultan/bast-negatif.spec.ts` | 6 test (Teknis + PPIC/Marketing/Finance/super_admin): B-01 project Terkendala boleh, Dibatalkan ditolak (tombol hilang, tidak ada di pilihan Project, URL `?project=` ditolak); B-02 tahap project lain tidak muncul; B-05 periode selesai sebelum mulai ditolak; B-06–B-10 dua BAST satu project, hapus Draft, Ditandatangani tanpa Ubah/Hapus/Unggah, edit 403, PDF tetap terunduh, status project/tahap/termin/SO tidak berubah; tombol Ubah di daftar BAST hanya untuk Draft; Marketing/Finance hanya melihat | Lulus 22 Nov (2x berturut-turut, lalu run folder Konsultan) |
 
 **Pelajaran run Konstruksi 22 November** (semua bersumber dari timing/selector, kecuali satu bug aplikasi):
 
