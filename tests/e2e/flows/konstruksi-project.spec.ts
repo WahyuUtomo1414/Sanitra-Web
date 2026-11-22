@@ -4,10 +4,8 @@ import { approvedOrder, checkStage, openTab, rolePage, rowWith, submitAndReloadS
 import { createConstructionProject } from './planning-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
 
-// Ditulis 21 November 2026 (task konstruksi 06, paket A). BELUM PERNAH DIJALANKAN: migration kategori
-// tipe project, kolom checklist, dan tabel planning serta ProjectSeeder (tipe Konstruksi) harus dijalankan dulu.
-// Selector belum diverifikasi di browser. Sejak Planning menjadi bagian kontrak, project Konstruksi dibuat
-// lewat planning yang difinalisasi lebih dulu (createConstructionProject).
+// Task konstruksi 06, paket A. Lulus 22 November 2026 (run penuh 2x). Sejak Planning menjadi bagian kontrak,
+// project Konstruksi dibuat lewat planning yang difinalisasi lebih dulu (createConstructionProject).
 
 // Bobot workflow Konstruksi dari ProjectSeeder: Mobilisasi 5, Persiapan 5, lalu sembilan tahap berikutnya.
 const STAGES = ['Mobilisasi', 'Persiapan', 'Galian Tanah', 'Bekisting & Pembesian', 'Coring', 'Instalasi MEP',

@@ -1,10 +1,11 @@
 import { stat } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { approvedOrder, rolePage, rowWith } from './project-helpers';
-import { addDays, chooseFullDate, createPlanningProject, finalizePlanning, planningItem, savePlanning } from './planning-helpers';
+import { approvedOrder, openTab, rolePage, rowWith } from './project-helpers';
+import { addDays, chooseFullDate, createConstructionProject, createPlanningProject, finalizePlanning, planningItem, savePlanning } from './planning-helpers';
+import { selectOption } from '../resources/master-resource';
 import { visibleDialog } from './quotation-helpers';
 
-// Task konstruksi 06 §4 (paket C). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN.
+// Task konstruksi 06 §4 (paket C). Lulus 22 November 2026 (run penuh 2x).
 // Prasyarat sama dengan konstruksi-planning.spec.ts.
 // Tanggal seluruhnya di masa lalu agar hasil tidak bergantung hari test: periode 4 minggu yang berakhir
 // lebih dari 4 minggu lalu. Contoh bisnis-type/konstruksi.md §4: tahap A bobot 40 (hari 1–14) dan
@@ -104,6 +105,62 @@ test.describe('Kurva S project Konstruksi', () => {
       await expect(ppic.getByRole('link', { name: 'Kurva S' })).toHaveCount(0);
       const response = await ppic.goto(project + '/kurva-s');
       expect(response?.status()).toBe(403);
+    } finally {
+      await marketing.context().close();
+      await ppic.context().close();
+    }
+  });
+
+  test('periode kendala ditandai di tabel minggu dan daftar kendala', async ({ page, browser }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+
+    try {
+      const order = await approvedOrder(marketing, { projectType: 'Konstruksi', terms: TERMS });
+      const project = await createConstructionProject(ppic, order.url);
+
+      // Teknis mencatat kendala hari ini pada Galian Tanah.
+      await page.goto(project);
+      await openTab(page, 'Kendala');
+      await page.getByRole('button', { name: 'Catat Kendala' }).click();
+      const dialog = visibleDialog(page);
+      await selectOption(page, 'Tahap Terkait', '3. Galian Tanah');
+      await dialog.getByRole('textbox', { name: 'Uraian Kendala' }).fill('Material besi terlambat datang.');
+      await dialog.locator('button[type="submit"]').click();
+      await expect(page.getByText('Project terkendala. Selesaikan kendala untuk melanjutkan.')).toBeVisible();
+
+      // Minggu berjalan diberi penanda kendala; angka tidak berubah karena kendala hanya penanda.
+      await page.goto(project + '/kurva-s');
+      const currentWeek = page.locator('.sanitra-scurve-table tbody tr.is-current');
+      await expect(currentWeek).toHaveCount(1);
+      await expect(currentWeek).toHaveClass(/has-issue/);
+      await expect(currentWeek).toContainText('Terkendala');
+      await expect(page.getByText('Kendala project (penanda; tidak mengubah angka)')).toBeVisible();
+      const issueRow = page.locator('.sanitra-scurve-table tbody tr').filter({ hasText: 'Material besi terlambat datang.' });
+      await expect(issueRow).toContainText('Masih terbuka');
+      await expect(issueRow).toContainText('Galian Tanah');
+      await expect(issueRow).toContainText('1 hari');
+      // Minggu tanpa kendala (M1, tanggal 5–11 bulan dasar) tidak ditandai, kecuali minggu itu adalah minggu berjalan.
+      // Minggu berjalan selalu ada: constructionPeriod memakai bulan lalu bila hari ini tanggal 1–4.
+      const firstWeek = weekRow(page, 'M1');
+      if (!(await firstWeek.evaluate((row) => row.classList.contains('is-current')))) {
+        await expect(firstWeek).not.toHaveClass(/has-issue/);
+        await expect(firstWeek).not.toContainText('Terkendala');
+      }
+
+      // PPIC menyelesaikan kendala: daftar menampilkan tanggal selesai, bukan "Masih terbuka".
+      await ppic.goto(project);
+      await openTab(ppic, 'Kendala');
+      await rowWith(ppic, 'Material besi terlambat datang.').getByRole('button', { name: 'Selesaikan', exact: true }).click();
+      await visibleDialog(ppic).getByRole('textbox', { name: 'Catatan Penyelesaian' }).fill('Besi sudah tiba.');
+      await visibleDialog(ppic).locator('button[type="submit"]').click();
+      await openTab(ppic, 'Kendala');
+      await expect(rowWith(ppic, 'Material besi terlambat datang.')).toContainText('Terselesaikan');
+
+      await page.goto(project + '/kurva-s');
+      const resolvedRow = page.locator('.sanitra-scurve-table tbody tr').filter({ hasText: 'Material besi terlambat datang.' });
+      await expect(resolvedRow).not.toContainText('Masih terbuka');
+      await expect(page.locator('.sanitra-scurve-table tbody tr.is-current')).toHaveClass(/has-issue/);
     } finally {
       await marketing.context().close();
       await ppic.context().close();

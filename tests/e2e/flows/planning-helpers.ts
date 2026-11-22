@@ -3,8 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { selectOption } from '../resources/master-resource';
 import { submitCreate } from './quotation-helpers';
 
-// Helper paket B/C (Planning dan Kurva S Konstruksi). Ditulis 21 November 2026, BELUM PERNAH DIJALANKAN;
-// selector belum diverifikasi di browser. Setiap project Konstruksi lewat planning.
+// Helper paket B/C (Planning dan Kurva S Konstruksi). Lulus 22 November 2026 (run penuh 2x).
+// Setiap project Konstruksi lewat planning.
 
 /**
  * Pilih tanggal lengkap (bulan dan tahun mana pun) pada DatePicker Filament non-native.
@@ -66,13 +66,27 @@ export async function finalizePlanning(page: Page): Promise<void> {
 }
 
 /**
- * Project Konstruksi siap dicentang: planning dari workflow dilengkapi tanggal (5–25 bulan berjalan)
+ * Periode project Konstruksi untuk spec: tanggal 5–25 dalam satu bulan dasar, supaya hari yang dipilih lewat
+ * chooseDate ("10", "1") selalu berada di bulan yang dibuka kalender. Bulan dasar = bulan berjalan, kecuali
+ * hari ini tanggal 1–4: hari ini akan berada sebelum tanggal mulai sehingga Kurva S tidak punya minggu
+ * berjalan (rentang hanya diperpanjang sampai hari ini bila project sudah lewat tanggal selesai). Saat itu
+ * dipakai bulan sebelumnya: project terlambat, dan Kurva S diperpanjang sampai hari ini.
+ */
+export function constructionPeriod(today: Date = new Date()): { start: Date; end: Date } {
+  const month = today.getDate() < 5 ? today.getMonth() - 1 : today.getMonth();
+
+  return {
+    start: new Date(today.getFullYear(), month, 5),
+    end: new Date(today.getFullYear(), month, 25),
+  };
+}
+
+/**
+ * Project Konstruksi siap dicentang: planning dari workflow dilengkapi tanggal (constructionPeriod)
  * lalu difinalisasi, sehingga tahap pelaksanaan terbentuk. Dipakai spec alur dasar (paket A).
  */
 export async function createConstructionProject(page: Page, orderUrl: string): Promise<string> {
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), 5);
-  const end = new Date(today.getFullYear(), today.getMonth(), 25);
+  const { start, end } = constructionPeriod();
   const project = await createPlanningProject(page, orderUrl, start, end);
 
   const items = page.locator('.fi-fo-repeater-item');
