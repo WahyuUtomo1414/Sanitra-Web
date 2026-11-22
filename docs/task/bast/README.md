@@ -109,4 +109,5 @@ php artisan db:seed --class=RoleSeeder
 ## 10. Belum dikerjakan
 
 - BAST untuk kontrak Support Service dan laporan harian Support Service.
-- Spec E2E hanya mencakup akses menu per role dan alur buat, cetak, unggah bertanda tangan, lalu terkunci. Belum dicakup: B-01 (project Dibatalkan ditolak), B-05 (periode selesai sebelum mulai), dan hapus BAST Draft.
+- E2E (22 November 2026): `flows/konsultan/bast.spec.ts` (alur positif) dan `flows/konsultan/bast-negatif.spec.ts` mencakup B-01, B-02, B-05, B-06, B-07, B-08, B-09, B-10, serta akses Marketing/Finance. Belum diuji E2E: B-03 dan B-04 di level service (form tidak memungkinkan klien manual atau karyawan nonaktif), serta guard service B-01/B-02 lewat request yang dimanipulasi (yang teruji adalah pencegahan di UI dan penolakan simpan lewat URL `?project=`).
+- Bug ditemukan E2E 22 November 2026 dan sudah diperbaiki: tombol Ubah di daftar BAST tampil untuk BAST Ditandatangani (`TransBastsTable` kini memakai `TransBastResource::canEdit`).
