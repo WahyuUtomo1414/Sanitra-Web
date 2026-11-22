@@ -31,7 +31,7 @@ class DashboardPanelProvider extends PanelProvider
             ->path('dashboard')
             ->login(Login::class)
             ->brandName(config('app.name'))
-            ->brandLogo(asset('assets/logo.png'))
+            ->brandLogo(asset('assets/logo-sanitra-group.png'))
             ->brandLogoHeight('2rem')
             ->favicon(asset('assets/favicon.png'))
             ->darkMode(false)

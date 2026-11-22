@@ -73,9 +73,11 @@
         }
     }
 
+    /* Logo Sanitra Group melebar (±5:1): tinggi dikecilkan dan lebar dibatasi agar muat di kolom sidebar. */
     .fi-logo {
-        height: 3.15rem !important;
-        max-height: 3.25rem !important;
+        height: 2.25rem !important;
+        max-height: 2.25rem !important;
+        max-width: 100% !important;
         width: auto !important;
         object-fit: contain;
         margin-inline-start: 0 !important;

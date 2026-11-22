@@ -107,6 +107,7 @@
         .fi-auth-brand-logo-wrap img {
             height: 3rem;
             max-height: 3.25rem;
+            max-width: 100%;
             width: auto;
             object-fit: contain;
         }
@@ -214,7 +215,7 @@
             <div class="fi-auth-form-container">
                 <!-- Brand Logo Sanitra -->
                 <div class="fi-auth-brand-logo-wrap">
-                    <img src="{{ asset('assets/logo.png') }}" alt="PT Sanitra Sapta Utama" />
+                    <img src="{{ asset('assets/logo-sanitra-group.png') }}" alt="Sanitra Group" />
                 </div>
 
                 <!-- Form Login Filament -->
