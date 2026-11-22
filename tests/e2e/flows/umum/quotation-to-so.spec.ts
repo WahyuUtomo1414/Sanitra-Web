@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { confirmAction, createDraftQuotation, itemName, orderCodePattern, searchOrders, sendQuotation, submitCreate, unitName, visibleDialog } from './quotation-helpers';
+import { confirmAction, createDraftQuotation, itemName, orderCodePattern, searchOrders, sendQuotation, submitCreate, unitName, visibleDialog } from '../helpers/quotation-helpers';
 
 async function expectNoOrder(page: Page, quotationCode: string): Promise<void> {
   const rows = await searchOrders(page, quotationCode);

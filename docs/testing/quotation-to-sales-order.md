@@ -1,18 +1,18 @@
 # Test E2E — Quotation sampai Sales Order
 
-**Status per 21 November 2026:** spec `tests/e2e/flows/quotation-to-so.spec.ts` ada, 3 test. Versi pertama (model DP) hijau 8 November. Spec ditulis ulang 15 November saat DP wajib dihapus, dan versi sekarang **belum pernah dijalankan**.
+**Status per 21 November 2026:** spec `tests/e2e/flows/umum/quotation-to-so.spec.ts` ada, 3 test. Versi pertama (model DP) hijau 8 November. Spec ditulis ulang 15 November saat DP wajib dihapus, dan versi sekarang **belum pernah dijalankan**.
 **Cakupan:** skenario Marketing mencakup `Draft`, `Sent`, `Rejected`, revisi kembali ke `Draft`, `Approved` hingga Sales Order terbentuk, dan penolakan threshold ganda.
 **Acuan:** [strategi alur bisnis](business-flow-strategy.md), [bisnis-type/konsultan.md](../bisnis-type/konsultan.md) (aturan S-01 dan S-02), [alur Quotation](../bisnis-flow/quotation.md), [keamanan testing](../testing-safety.md).
 
 ## 1. Batas skenario
 
-Spec dijalankan sebagai **Marketing** (`chromium-marketing`); project lain di-skip. Skenario berhenti setelah Sales Order terbentuk berstatus Berjalan. Pembuatan project, invoice, dan pembayaran dicakup `flows/konsultan-project.spec.ts`.
+Spec dijalankan sebagai **Marketing** (`chromium-marketing`); project lain di-skip. Skenario berhenti setelah Sales Order terbentuk berstatus Berjalan. Pembuatan project, invoice, dan pembayaran dicakup `flows/konsultan/*.spec.ts`.
 
 Test ini memakai server E2E `127.0.0.1:8011` dengan SQLite sementara dari `tests/e2e/start-server.sh`. Sebelum menjalankannya, ikuti preflight di [testing-safety.md](../testing-safety.md) §3.1. Jangan arahkan test mutasi data ke server aplikasi biasa atau MySQL `sanitra`.
 
 ## 2. Data skenario
 
-Data dibuat oleh helper `createDraftQuotation()` di `tests/e2e/flows/quotation-helpers.ts`.
+Data dibuat oleh helper `createDraftQuotation()` di `tests/e2e/flows/helpers/quotation-helpers.ts`.
 
 | Data | Nilai | Alasan |
 | --- | --- | --- |
