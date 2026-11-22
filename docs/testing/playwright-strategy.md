@@ -9,10 +9,10 @@
 | Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | Lulus (22 Nov, 2x run penuh) |
 | Flow Quotation → SO (§2.4) | `flows/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
 | Flow Konsultan (§2.4) | `flows/konsultan-project.spec.ts` (4 test) | Lulus (22 Nov, 2x run penuh) |
-| Flow Konstruksi (§2.4) | `flows/konstruksi-project.spec.ts` (4 test), `konstruksi-planning.spec.ts` (2), `konstruksi-s-curve.spec.ts` (2) | Lulus (22 Nov, 2x run penuh) |
-| Flow BAST (§2.4) | `flows/bast.spec.ts` (2 test) | Lulus di project Teknis (18, 21, dan 22 Nov) |
+| Flow Konstruksi (§2.4) | `flows/konstruksi-project.spec.ts` (4 test), `konstruksi-planning.spec.ts` (4), `konstruksi-s-curve.spec.ts` (3) | Lulus (22 Nov, 2x run penuh) |
+| Flow BAST (§2.4) | `flows/bast.spec.ts` (3 test) | Lulus di project Teknis (18, 21, dan 22 Nov) |
 
-Run penuh `npm run test:e2e` 22 November: 84 passed, 90 skipped, 0 failed, dua kali berturut-turut. Skipped = test yang dibatasi ke satu project browser (mis. `chromium-teknis`) saat berjalan di project role lain.
+Run penuh `npm run test:e2e` 22 November (setelah 5 test celah Konstruksi ditambahkan): 89 passed, 105 skipped, 0 failed (run penuh setelah perapian helper periode; satu run sebelumnya juga hijau). Sebelumnya 84 passed / 90 skipped. Skipped = test yang dibatasi ke satu project browser (mis. `chromium-teknis`) saat berjalan di project role lain.
 
 **E2E adalah satu-satunya jalur testing otomatis di proyek ini.** Keputusan dibuat 8 November 2026; seluruh file PHPUnit (`tests/Feature`, `tests/Unit`, `tests/TestCase.php`, `phpunit.xml`) dihapus 15 November 2026. Lihat bagian kebijakan di bawah dan [`../testing-safety.md`](../testing-safety.md) §1.2.
 
@@ -167,15 +167,17 @@ Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/bast.
 | `flows/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Lulus 22 Nov |
 | `flows/konsultan-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Lulus 22 Nov |
 | `flows/konstruksi-project.spec.ts` | 4 test (Teknis): planning dari workflow difinalisasi lalu 11 tahap terbentuk, centang dengan tanggal, batal centang wajib alasan, invoice mengunci tahap dan override ke Belum selesai/Selesai, kendala membekukan centang, semua tahap + termin lunas menutup project dan SO | Lulus 22 Nov |
-| `flows/konstruksi-planning.spec.ts` | 2 test: redirect ke Planning, daftar masalah (tanggal kosong, total bobot 95), tanggal di luar periode `fi-disabled`, finalisasi, struktur tahap terkunci, halaman Final read-only, role tanpa `ManagePlanning`; project Draft tanpa tahap | Lulus 22 Nov |
-| `flows/konstruksi-s-curve.spec.ts` | 2 test: periode 4 minggu di masa lalu, tahap 40/60, tabel M1–M4 rencana 20/60/80/100 dan realisasi 0/40/40/40, deviasi M2 −20,00%, grafik tampil, unduh PDF (contoh disimpan `Kurva-S-contoh.pdf` di folder hasil test); tanpa planning final → 403 | Lulus 22 Nov |
-| `flows/bast.spec.ts` | 2 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus 18, 21, dan 22 Nov |
+| `flows/konstruksi-planning.spec.ts` | 4 test: redirect ke Planning, daftar masalah (tanggal kosong, total bobot 95), tanggal di luar periode `fi-disabled`, finalisasi, struktur tahap terkunci, halaman Final read-only, role tanpa `ManagePlanning`; project Draft tanpa tahap; tambah tahap baru + urut ulang lewat drag (item disembunyikan dulu, gerakan mouse bertahap) lalu finalisasi mengikuti urutan baru; Edit Project menolak periode yang membuat tahap planning keluar periode, periode diperlebar diterima | Lulus 22 Nov |
+| `flows/konstruksi-s-curve.spec.ts` | 3 test: periode 4 minggu di masa lalu, tahap 40/60, tabel M1–M4 rencana 20/60/80/100 dan realisasi 0/40/40/40, deviasi M2 −20,00%, grafik tampil, unduh PDF (contoh disimpan `Kurva-S-contoh.pdf` di folder hasil test); tanpa planning final → 403; kendala hari ini menandai minggu berjalan (`has-issue`, "Terkendala") dan daftar kendala ("Masih terbuka", tahap, 1 hari), setelah diselesaikan tanggal selesai tampil | Lulus 22 Nov |
+| `flows/bast.spec.ts` | 3 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci; BAST I dan BAST II pada project Konstruksi (tahap dari planning final, tidak mencentang tahap) | Lulus 18, 21, dan 22 Nov |
 
 **Pelajaran run Konstruksi 22 November** (semua bersumber dari timing/selector, kecuali satu bug aplikasi):
 
 - Relation manager lazy dimuat Livewire lewat `x-intersect`: panel di bawah viewport tidak pernah dimuat. `openTab()` kini menggulir panel aktif ke layar.
 - Aksi tahap me-redirect ke View; `.fi-modal` `toBeHidden` bukan penanda selesai. Helper `submitAndReloadStages()` menunggu event `load` lalu `openTab('Tahap')`.
 - Panel kalender DatePicker tetap terbuka setelah memilih tanggal dan menutupi tombol modal; tutup dengan klik judul modal.
+- Periode project spec tidak boleh bergantung tanggal run: `constructionPeriod()` di `planning-helpers.ts` memakai 5–25 bulan berjalan, atau bulan lalu bila hari ini tanggal 1–4. Tanpa itu, run tanggal 1–4 membuat hari ini jatuh sebelum tanggal mulai sehingga Kurva S tidak punya minggu berjalan (rentang hanya diperpanjang sampai hari ini bila project sudah lewat tanggal selesai). Centang, kendala, dan BAST tidak punya guard periode, jadi tidak terdampak.
+- Repeater: drag SortableJS butuh item disembunyikan dulu (item terbuka lebih tinggi dari layar) dan gerakan mouse bertahap. Toast "Planning disimpan." dari simpanan sebelumnya ditunggu hilang sebelum simpan ulang.
 - Pilih tanggal setelah `networkidle`: respons Livewire dari field `live(onBlur)` sebelumnya bisa menimpa tanggal yang baru dipilih.
 - **Bug aplikasi:** `DateTimeStateCast::set()` Filament memakai `createFromFormat('Y-m-d')` yang mengisi jam sekarang, sehingga `maxDate(today)` menolak tanggal bawaan hari ini. `maxDate` diubah ke akhir hari (lihat `docs/work/2026-11-22.md`).
 
