@@ -364,6 +364,8 @@ Yang perlu disesuaikan setelah publish config:
 
 ## 3. Dashboard
 
+> **Kondisi 22 November 2026:** dashboard sudah per role dengan data asli (tidak ada lagi angka contoh). Daftar widget per role ada di [permision.md](permision.md) bagian mapping role. Uraian §3.1–§3.5 di bawah adalah rancangan awal.
+
 ### 3.1 Scope Dashboard
 
 Ada 4 dashboard yang direncanakan berdasarkan role pengguna:

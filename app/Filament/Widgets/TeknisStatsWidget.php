@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\ProjectCategory;
+use App\Enums\RoleName;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectDt;
@@ -12,7 +13,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class TeknisStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 6;
+    protected static ?int $sort = 1;
 
     protected ?string $pollingInterval = null;
 
@@ -20,7 +21,7 @@ class TeknisStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Teknis', 'PPIC', 'super_admin']) ?? false;
+        return auth()->user()?->hasAnyRole([RoleName::Teknis->value, RoleName::Ppic->value]) ?? false;
     }
 
     protected function getStats(): array

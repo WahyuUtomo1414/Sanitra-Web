@@ -340,28 +340,18 @@ Contoh pesan: **“Nama perusahaan wajib diisi.”**, **“Masukkan alamat email
 
 ## 8. Navigation Group
 
-Sidebar terdiri dari 6 navigation group. Group master data dipecah per domain — tidak semua disatukan di "Master Data" agar sidebar tidak terlalu panjang.
+Diperbarui 22 November 2026. Prinsip: **transaksi harian di atas, data referensi di bawah**. Urutan grup dikunci di `DashboardPanelProvider::panel()` lewat `->navigationGroups([...])`; urutan menu di dalam grup lewat `$navigationSort` tiap resource. Grup Master Data dan Sistem dilipat secara bawaan agar sidebar pendek. Tiap role tetap hanya melihat menu yang diizinkan.
 
-| Resource | Group |
-| --- | --- |
-| `ActivityLog` | `Sistem` |
-| `ErrorLog` | `Sistem` |
-| `User` | `Pengguna` |
-| `MsCompany` | `Perusahaan` |
-| `MsEmployee` | `Perusahaan` |
-| `MsClient` | `Perusahaan` |
-| `MsBankAccount` | `Perusahaan` |
-| `MsItemCategory` | `Item` |
-| `MsItem` | `Item` |
-| `MsUnit` | `Item` |
-| `MsProjectType` | `Project` |
-| `MsProjectWorkflow` | `Project` |
-| `MsStatus` | `Master Data` |
-| `TransQuotationHd` | `Penjualan` |
-| `TransProjectHd` | `Project` (daftar dan detail Project) |
-| `TransBast` | `Project` |
-| `TransInvoiceHd` | `Keuangan` |
-| `TransPayment` | `Keuangan` |
+| Urutan grup | Group | Menu (urut `$navigationSort`) | Dilipat |
+| --- | --- | --- | --- |
+| 1 | `Penjualan` | Quotation (1), Sales Order (2) | – |
+| 2 | `Project` | Project (1), BAST (2); Support Service menyusul di sini | – |
+| 3 | `Keuangan` | Invoice (1), Pembayaran (2) | – |
+| 4 | `Master Data` | Klien (1), Perusahaan (2), Karyawan (3), Rekening Bank (4), Item (5), Kategori Item (6), Unit (7), Tipe Project (8), Workflow Project (9), Import Master Data (99) | ✓ |
+| 5 | `Pengguna` | Pengguna (1), Profil Saya (99) | – |
+| 6 | `Sistem` | Status (1), Activity Log (2), Log Error (3) | ✓ |
+
+Resource baru wajib memakai salah satu nama grup di atas (string harus sama persis) dan mengisi `$navigationSort`. Grup baru ditambahkan ke `navigationGroups()` di posisi yang sesuai.
 
 ## 9. Label, Slug, dan Icon Resource
 

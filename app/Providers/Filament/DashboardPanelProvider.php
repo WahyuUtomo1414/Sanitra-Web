@@ -9,6 +9,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -46,6 +47,15 @@ class DashboardPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn () => view('filament.hooks.admin-theme'),
             )
+            // Transaksi harian di atas, data referensi di bawah (dilipat bawaan).
+            ->navigationGroups([
+                NavigationGroup::make('Penjualan'),
+                NavigationGroup::make('Project'),
+                NavigationGroup::make('Keuangan'),
+                NavigationGroup::make('Master Data')->collapsed(),
+                NavigationGroup::make('Pengguna'),
+                NavigationGroup::make('Sistem')->collapsed(),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

@@ -24,7 +24,9 @@ class MsBankAccountResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-library';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Perusahaan';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $navigationLabel = 'Rekening Bank';
 
