@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransBasts\Tables;
 
 use App\Enums\Status\BastStatus;
+use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Models\TransBast;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -36,6 +37,10 @@ class TransBastsTable
             ])->query(fn (Builder $query, array $data): Builder => $query
                 ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('transaction_date', '>=', $date))
                 ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('transaction_date', '<=', $date))),
-        ])->recordActions([ViewAction::make(), EditAction::make()]);
+        ])->recordActions([
+            ViewAction::make(),
+            // B-06: BAST hanya dapat diubah saat Draft; samakan dengan halaman View dan URL edit (TransBastResource::canEdit).
+            EditAction::make()->visible(fn (TransBast $record): bool => TransBastResource::canEdit($record)),
+        ]);
     }
 }
