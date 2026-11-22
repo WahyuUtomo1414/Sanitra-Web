@@ -88,7 +88,7 @@ Daftar resource master (`app/Filament/Resources/`), semua role punya campuran ak
 
 ## 3. Resource Transaksi (prioritas kedua)
 
-**Status per 21 November 2026:** baru `TransProjectHd` yang punya spec (`resources/trans-project-hd.spec.ts`, belum dijalankan). Quotation, Sales Order, Invoice, dan Payment baru tersentuh lewat spec flow. Matriks lengkap per role (termasuk Admin dan PPIC) ada di `database/seeders/RoleSeeder.php`; tabel di bawah adalah ringkasan untuk menulis test.
+**Status per 22 November 2026:** baru `TransProjectHd` yang punya spec resource (`resources/trans-project-hd.spec.ts`, lulus di run penuh 22 November). Quotation, Sales Order, Invoice, Payment, dan BAST diuji lewat spec flow (`flows/umum/`, `flows/konsultan/`, `flows/konstruksi/`), termasuk aksi status, guard, dan akses per role; fitur halaman daftar diuji `resources/transaksi-smoke.spec.ts` (lulus 22 November, 2x berturut-turut): akses daftar per role (super_admin, Marketing, Finance, Teknis, PPIC; 200 atau 403 sesuai `RoleSeeder`) untuk Quotation, Sales Order, Invoice, Pembayaran, Project, dan BAST; pencarian nomor dokumen di keenam daftar; filter Status (quotation Draft/Disetujui, invoice Belum Dibayar/Lunas); dan Unduh Excel (.xlsx) di keenam daftar. Spec CRUD per resource seperti master tidak dibuat karena aksi dan guard sudah dicakup spec flow. Matriks lengkap per role (termasuk Admin dan PPIC) ada di `database/seeders/RoleSeeder.php`; tabel di bawah adalah ringkasan untuk menulis test.
 
 | Resource | Slug | Akses Marketing | Akses Finance | Akses Teknis | Akses PPIC |
 |---|---|---|---|---|---|
