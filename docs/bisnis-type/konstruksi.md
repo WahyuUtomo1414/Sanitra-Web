@@ -1,6 +1,6 @@
 # Bisnis Type — Project Konstruksi
 
-**Status:** Rancangan, belum dikerjakan. Ruang lingkup kontrak: alur dasar saja (paket A) · **Tanggal:** 21 November 2026
+**Status:** Paket A dikerjakan di branch `feat/kontruksi`; paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. E2E lulus 22 November 2026 · **Tanggal:** 22 November 2026
 **Acuan utama:** SRS Aplikasi Web Internal Sanitra v2.0 (10 November 2026) bagian 3.7 (3.7.1–3.7.4), 3.9, 3.14, 4.1, ERD bagian 2 dan 3; Penawaran Tambahan SQ/2026/11/0001
 **Bahan pendukung:** `Berkas/UML/Sanitra_UML_Konstruksi.pdf` (draft pra-SRS v2.0), sketsa klien `Berkas/Draft/Work flow konstruksi_261109_120300.pdf`, catatan meeting [work/2026-11-09.md](../work/2026-11-09.md)
 **Task pengerjaan:** [task/konstruksi/](../task/konstruksi/README.md)
@@ -12,14 +12,20 @@ Dokumen ini menjelaskan alur project Konstruksi menurut SRS v2.0 dan cara menera
 | Paket | Isi | Dasar | Kapan dikerjakan |
 | --- | --- | --- | --- |
 | **A. Alur dasar** | Tipe project Konstruksi, master workflow Konstruksi, tahap dengan checklist (centang), kendala project (`trans_project_issue`, status Berjalan / Terkendala), BAST I dan II lewat modul BAST | Nilai kontrak awal SQ/2026/09/0001, SRS 3.7 dan 3.7.1 | **Ruang lingkup paket ini.** Boleh dikerjakan sekarang |
-| **B. Planning** | Planning draft → final (baseline), tahap pelaksanaan dibuat dari planning | SRS 3.7.2–3.7.3 | **Lingkup lanjutan, tidak dikerjakan sekarang** |
-| **C. Kurva S** | Grafik dan tabel rencana vs realisasi per minggu, export PDF | SRS 3.7.4 | **Lingkup lanjutan, tidak dikerjakan sekarang** |
+| **B. Planning** | Planning draft → final (baseline), tahap pelaksanaan dibuat dari planning | SRS 3.7.2–3.7.3 | **Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag** |
+| **C. Kurva S** | Grafik dan tabel rencana vs realisasi per minggu, export PDF | SRS 3.7.4 | **Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag** |
 
-**Keputusan pemilik project (21 November 2026):** Planning dan Kurva S dari Penawaran Tambahan **tidak jadi** di kontrak ini. Bila Sanitra memerlukannya, keduanya ditawarkan lewat quotation / sales order baru sebagai project pengembangan tersendiri. Rancangan paket B dan C di dokumen ini (§2.2, §3.4–§3.6, §4, KS-09 s/d KS-18) **disimpan sebagai bahan** untuk penawaran berikutnya, bukan instruksi pengerjaan. Project Konstruksi di kontrak ini memakai alur dasar, sesuai SRS 3.7: "Tanpa addendum, project Konstruksi memakai alur dasar yang sudah termasuk nilai kontrak."
+**Keputusan berlaku (21 November 2026, terakhir):** Penawaran Tambahan SQ/2026/11/0001 (Planning dan Kurva S Konstruksi, Support Service, BAST) dan SRS v2.0 **sudah ditandatangani**, dan Sanitra sudah membayar DP. Seluruh isi Penawaran Tambahan termasuk ruang lingkup kontrak. Akibatnya:
+
+- Planning (paket B) dan Kurva S (paket C) **aktif untuk semua project Konstruksi**. Feature flag `SANITRA_FEATURE_CONSTRUCTION_PLANNING` yang sempat dibuat hari yang sama **dihapus**; tidak ada saklar.
+- Project Konstruksi baru selalu dibuat tanpa tahap dan dengan planning versi 1 Draft (KS-09). Tahap pelaksanaan baru ada setelah planning difinalisasi.
+- Alur §2.1 (tahap langsung disalin dari workflow) hanya berlaku bagi project Konstruksi lama yang dibuat sebelum paket B dan tidak punya planning.
+
+**Riwayat keputusan yang sudah tidak berlaku:** pagi 21 November, Planning dan Kurva S sempat diputuskan "tidak jadi" (akan ditawarkan lewat quotation baru); siang harinya diputuskan dikerjakan di balik flag yang mati bawaan; sore harinya flag dihapus karena Penawaran Tambahan sudah ditandatangani dan DP dibayar.
 
 ## 2. Ringkasan alur
 
-### 2.1 Alur dasar (paket A)
+### 2.1 Alur dasar (paket A; kini hanya project Konstruksi lama tanpa planning)
 
 1. Marketing membuat quotation bertipe **Konstruksi** dengan skema termin, sama seperti Konsultan. Tidak ada DP wajib.
 2. Quotation disetujui → Sales Order **Berjalan**, termin Menunggu.
@@ -31,9 +37,9 @@ Dokumen ini menjelaskan alur project Konstruksi menurut SRS v2.0 dan cara menera
 8. Dokumen BAST I dan BAST II dibuat dari modul BAST pada project (opsional per tahap).
 9. Progress 100% dan seluruh termin Lunas → project Selesai, Sales Order Selesai.
 
-### 2.2 Dengan Planning dan Kurva S (paket B dan C — lingkup lanjutan)
+### 2.2 Dengan Planning dan Kurva S (paket B dan C — alur project Konstruksi baru)
 
-> Tidak dikerjakan di kontrak ini (keputusan 21 November 2026). Bagian ini rancangan untuk penawaran berikutnya.
+> Termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.
 
 Langkah 3 dan 4 di atas diganti:
 
@@ -46,15 +52,12 @@ Langkah 3 dan 4 di atas diganti:
 ```mermaid
 flowchart TD
     SO[SO Berjalan] --> P[PPIC buat Project]
-    P --> F{Flag planning aktif?}
-    F -->|Tidak| ST[Tahap disalin dari workflow Konstruksi]
-    F -->|Ya| PL[Planning v1 Draft dari workflow]
+    P --> PL[Planning v1 Draft dari workflow]
     PL --> ED[PPIC isi tahap, bobot, tanggal]
     ED --> V{Bobot 100 dan tanggal valid?}
     V -->|Tidak| ED
     V -->|Ya| FN[Finalisasi: baseline + generate tahap pelaksanaan]
-    FN --> CH
-    ST --> CH[Teknis/PPIC centang tahap selesai]
+    FN --> CH[Teknis/PPIC centang tahap selesai]
     CH --> PR[Progress = Σ bobot tahap dicentang]
     PR --> TH{Progress ≥ threshold?}
     TH -->|Ya| INV[Termin Siap Ditagih → invoice → pembayaran]
@@ -69,7 +72,9 @@ flowchart TD
 
 ### 3.1 Tipe project dan master workflow
 
-Kode perlu tahu sebuah project berperilaku Konsultan atau Konstruksi tanpa mencocokkan nama. Tambah kolom `category` di `ms_project_type` dengan enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`.
+Kode perlu tahu sebuah project berperilaku Konsultan atau Konstruksi tanpa mencocokkan nama. Tambah kolom `category` di `ms_project_type` dengan enum `ProjectCategory`: `konsultan`, `konstruksi`, `support_service`. Di layar kolom ini berlabel **Alur Kerja**.
+
+Tipe dan alur kerja punya peran berbeda (keputusan 21 November 2026). Tipe menyimpan nama, perusahaan, dan master workflow, dan boleh bertambah. Alur kerja hanya memilih mesin: ubah status, centang, atau kontrak periode. Dua tipe boleh berbagi alur yang sama dengan daftar tahap berbeda, misalnya tipe Konstruksi untuk perusahaan lain. Alur kerja terkunci setelah tipe dipakai quotation atau project.
 
 Workflow Konstruksi awal diambil dari sketsa klien. **Bobot di bawah dipakai sebagai nilai awal** (keputusan 21 November 2026); Sanitra dapat mengubahnya lewat menu Master Workflow. Ke depan, daftar tahap ini akan berperan seperti BOQ (bill of quantities) per project, sehingga bobot bisa diturunkan dari porsi nilai pekerjaan. Itu belum termasuk paket ini. Total 100:
 
@@ -135,7 +140,7 @@ Tidak ada tabel. Kurva S dihitung saat halaman dibuka dari planning final dan ta
 
 ### 3.7 Log monitoring
 
-Dipakai ulang dari Konsultan. Setiap centang dan batal centang dicatat sebagai log `status` (status sebelum/sesudah, progress sebelum/sesudah, catatan). (Lingkup lanjutan: finalisasi planning dicatat sebagai log level project berjenis baru `planning`.)
+Dipakai ulang dari Konsultan. Setiap centang dan batal centang dicatat sebagai log `status` (status sebelum/sesudah, progress sebelum/sesudah, catatan). (Paket B: finalisasi planning dicatat sebagai log level project berjenis baru `planning`.)
 
 ### 3.8 Kendala project (`trans_project_issue`)
 
@@ -152,7 +157,7 @@ Pada Konstruksi, kondisi pekerjaan dipantau di level project (SRS 3.7.1), dan st
 
 Contoh kendala konstruksi: hujan menghentikan galian, material terlambat, izin lingkungan tertahan, perubahan desain dari klien.
 
-## 4. Rumus Kurva S (paket C — lingkup lanjutan)
+## 4. Rumus Kurva S (paket C)
 
 Mengikuti SRS 3.7.4. Semua angka dalam persen bobot (0–100).
 
@@ -185,8 +190,8 @@ Aturan Konsultan K-01, K-05 s/d K-07, K-10 s/d K-22 di [konsultan.md](konsultan.
 | KS-05 | Progress project = jumlah bobot tahap yang dicentang. | 3.7.1 | A |
 | KS-06 | Tahap yang sudah ditagih terkunci; centang dan batal centang ditolak. Super admin dapat override dengan alasan (hanya antara dicentang dan belum). | 3.7.1, 3.6.3 | A |
 | KS-07 | Kendala project (`trans_project_issue`) berlaku penuh untuk Konstruksi: mencatat kendala membuat project Terkendala, dan selama itu centang dan batal centang ditolak (sama dengan K-17 s/d K-21). | 3.7.1, penyimpangan teknis | A |
-| KS-08 | Tanpa planning, struktur tahap boleh disunting PPIC selama belum ada termin ditagih (sama dengan K-04). | 3.7 | A |
-| KS-09 | Dengan flag planning aktif, project Konstruksi baru dibuat tanpa tahap; sistem membuat planning versi 1 Draft dari master workflow. | 3.7.2 | B |
+| KS-08 | Tanpa planning (hanya project Konstruksi lama sebelum paket B), struktur tahap boleh disunting PPIC selama belum ada termin ditagih (sama dengan K-04). | 3.7 | A |
+| KS-09 | Project Konstruksi baru dibuat tanpa tahap; sistem membuat planning versi 1 Draft dari master workflow. | 3.7.2 | B |
 | KS-10 | Tahap planning dapat ditambah, dihapus, diubah, dan diurutkan selama planning Draft. | 3.7.3 | B |
 | KS-11 | Finalisasi ditolak bila total bobot ≠ 100, ada tanggal kosong, tanggal selesai < tanggal mulai, atau tanggal di luar periode project. | 3.7.3 | B |
 | KS-12 | Finalisasi, pembuatan tahap pelaksanaan, dan log berjalan dalam satu transaksi database. | 3.15 | B |
@@ -201,7 +206,7 @@ Aturan Konsultan K-01, K-05 s/d K-07, K-10 s/d K-22 di [konsultan.md](konsultan.
 
 | No | Di SRS | Usulan di aplikasi | Alasan |
 | --- | --- | --- | --- |
-| 1 | Tipe project dibedakan dari nama | Kolom `ms_project_type.category` + enum `ProjectCategory` | Nama tipe bisa diubah Owner; logika tidak boleh bergantung pada teks |
+| 1 | Tipe project dibedakan dari nama | Kolom `ms_project_type.category` + enum `ProjectCategory`, label **Alur Kerja**, terkunci setelah tipe dipakai. **Disetujui 21 November 2026**, dicatat di [srs.md §3](../srs.md) | Nama tipe bisa diubah Owner; logika tidak boleh bergantung pada teks. Tipe bisa bertambah per perusahaan atau varian pekerjaan, sedangkan alurnya tetap tiga |
 | 2 | `trans_project_dt.is_checked` boolean | Tidak dibuat. Centang = status tahap `completed`, belum = `draft`; ditambah `checked_at` (date) dan `checked_by` | Seluruh logika progress, Ready to Bill, kunci tahap saat invoice, void, override, dan penutupan otomatis sudah memakai status `completed`; tidak perlu jalur kedua |
 | 3 | `checked_at` (waktu centang) | `checked_at` bertipe `date` dan berarti tanggal pekerjaan selesai (bisa diubah); waktu centang sebenarnya ada di `updated_at` dan log monitoring | SRS meminta "Tanggal Selesai bawaan tanggal centang, dapat disesuaikan"; Kurva S butuh tanggal pekerjaan, bukan waktu input |
 | 4 | Status Terkendala project dengan catatan | Memakai kendala project `trans_project_issue` | Sudah diputuskan untuk semua tipe (srs.md §3 no. 1) |
@@ -210,13 +215,13 @@ Aturan Konsultan K-01, K-05 s/d K-07, K-10 s/d K-22 di [konsultan.md](konsultan.
 
 ## 7. Pertanyaan terbuka
 
-Sebagian pertanyaan meeting 8 November sudah dijawab SRS v2.0: Planning masuk addendum (bukan fitur dasar), bobot planning sama dengan bobot pelaksanaan, actual memakai tahap selesai, rencana dibagi rata per minggu, dan termin Konstruksi memakai threshold progress (bukan approval BAST/milestone). Yang masih perlu dijawab:
+Sebagian pertanyaan meeting 8 November sudah dijawab SRS v2.0: Planning masuk addendum (Penawaran Tambahan, kini sudah ditandatangani), bobot planning sama dengan bobot pelaksanaan, actual memakai tahap selesai, rencana dibagi rata per minggu, dan termin Konstruksi memakai threshold progress (bukan approval BAST/milestone). Yang masih perlu dijawab:
 
 **Sudah dijawab pemilik project (21 November 2026):**
 
 | No | Pertanyaan | Jawaban |
 | --- | --- | --- |
-| 1 | Apakah Planning + Kurva S dari Penawaran Tambahan jadi? | **Tidak jadi.** Bila diperlukan, dibuat lewat quotation / SO baru sebagai project tersendiri. Paket B dan C di sini hanya rancangan |
+| 1 | Apakah Planning + Kurva S dari Penawaran Tambahan jadi? | **Jadi.** Penawaran Tambahan dan SRS v2.0 sudah ditandatangani dan DP dibayar (21 November 2026). Paket B dan C aktif untuk semua project Konstruksi, tanpa flag. (Jawaban sebelumnya "tidak jadi" sudah tidak berlaku.) |
 | 2 | Bobot dan detail workflow Konstruksi (§3.1)? | **Pakai yang sekarang.** Ke depan workflow berperan seperti BOQ |
 | 3 | Kurva S untuk project terlambat? | **Diperpanjang** sampai minggu realisasi terakhir (§4), dan kendala project ikut ditandai |
 
@@ -230,7 +235,7 @@ Sebagian pertanyaan meeting 8 November sudah dijawab SRS v2.0: Planning masuk ad
 | 6 | Apakah mencentang tahap "BAST I/II" mensyaratkan dokumen BAST berstatus Ditandatangani? | **Tidak.** SRS 3.9: BAST tidak mengubah status termin; keduanya berdiri sendiri |
 | 7 | Termin yang ingin ditagih saat BAST I | Tidak perlu fitur: Marketing mengisi threshold = bobot kumulatif sampai tahap BAST I (contoh workflow §3.1: 90) |
 
-Pertanyaan no. 4 hanya relevan untuk lingkup lanjutan (planning).
+Pertanyaan no. 4 berlaku untuk paket B (planning); sudah dikerjakan sesuai usulan bawaan.
 
 ### 7.1 Usulan: perubahan tahap tidak otomatis menulis ke master workflow
 
@@ -260,7 +265,7 @@ Keterangan: **Pakai ulang** = tidak diubah, **Ubah** = disesuaikan, **Baru** = d
 | `ProjectSeeder` | Hanya Konsultan; "Kontraktor" ada di daftar usang | Ubah | Tambah tipe Konstruksi + 11 tahap |
 | `trans_project_dt` | Ada `start_date`, `end_date`, `editable`, status | Ubah | `planning_dt_id`, `checked_at`, `checked_by` |
 | Tabel planning | Belum ada | Baru (B) | `trans_project_planning_hd/dt`, status `planning` |
-| `CreateProjectFromSalesOrderService` | Selalu menyalin tahap dari workflow | Ubah | Bila Konstruksi + flag: buat planning draft, bukan tahap |
+| `CreateProjectFromSalesOrderService` | Selalu menyalin tahap dari workflow | Ubah | Bila Konstruksi: buat planning draft, bukan tahap |
 | `UpdateProjectStageStatusService` | Untuk semua tipe | Ubah | Tolak project Konstruksi |
 | `ManageProjectStagesService` | Untuk semua tipe | Ubah | Tolak bila project punya planning final |
 | `OverrideLockedStageService` | Status bebas | Ubah | Untuk Konstruksi: hanya `draft` ↔ `completed`, isi/kosongkan `checked_at` dan `checked_by` |

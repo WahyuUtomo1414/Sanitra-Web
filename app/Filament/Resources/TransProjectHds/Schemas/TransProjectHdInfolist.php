@@ -22,7 +22,7 @@ class TransProjectHdInfolist
                     : null),
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.legal_name')->label('Perusahaan'),
-                TextEntry::make('projectType.name')->label('Tipe Project'),
+                TextEntry::make('projectType.display_name')->label('Tipe Project'),
                 TextEntry::make('picEmployee.name')->label('PIC'),
                 TextEntry::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
                 TextEntry::make('end_date')->label('Tanggal Selesai')->date('d M Y'),

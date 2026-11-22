@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { ROLES, type RoleKey } from '../fixtures/roles';
 import { selectOption } from '../resources/master-resource';
-import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate } from './quotation-helpers';
+import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
 
 export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
   const context = await browser.newContext({
@@ -12,8 +12,16 @@ export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
   return context.newPage();
 }
 
-export async function approvedOrder(marketing: Page): Promise<{ code: string; url: string }> {
-  const quotation = await createDraftQuotation(marketing);
+type OrderOptions = {
+  projectType?: string;
+  terms?: [string, string, string][];
+};
+
+/**
+ * Bawaan: quotation Konsultan dengan termin 40% (threshold 20) dan 60% (threshold 100), seperti sebelumnya.
+ */
+export async function approvedOrder(marketing: Page, options: OrderOptions = {}): Promise<{ code: string; url: string }> {
+  const quotation = await createDraftQuotation(marketing, options.terms, options.projectType);
   await sendQuotation(marketing);
   await confirmAction(marketing, 'Setujui Penawaran', 'Ya, setujui');
   const row = await searchOrders(marketing, quotation.code);
@@ -68,6 +76,9 @@ export async function openTab(page: Page, name: string): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     await page.waitForLoadState('networkidle');
     await tab.click();
+    // Relation manager lazy dimuat Livewire lewat x-intersect: bila panel di bawah viewport (tab di tepi bawah
+    // layar), isinya tidak pernah dimuat. Gulir panel aktif ke dalam layar.
+    await page.locator('[role="tabpanel"]:visible').first().scrollIntoViewIfNeeded();
     try {
       await expect(loadedHeading).toBeVisible({ timeout: 15_000 });
       return;
@@ -78,6 +89,45 @@ export async function openTab(page: Page, name: string): Promise<void> {
       await page.reload();
     }
   }
+}
+
+/**
+ * Project Konstruksi: centang tahap. `day` = angka hari di bulan berjalan pada kalender; kosong = bawaan hari ini.
+ */
+export async function checkStage(page: Page, stageName: string, day?: string): Promise<void> {
+  await rowWith(page, stageName).getByRole('button', { name: 'Centang Selesai' }).click();
+  const dialog = visibleDialog(page);
+  if (day !== undefined) {
+    await chooseDate(dialog, 'Tanggal Selesai', day);
+    // Panel kalender tetap terbuka setelah tanggal dipilih dan menutupi tombol submit; tutup dengan klik judul modal.
+    await dialog.getByRole('heading').first().click();
+  }
+  await submitAndReloadStages(page, dialog);
+}
+
+/**
+ * Project Konstruksi: batal centang dengan alasan.
+ */
+export async function uncheckStage(page: Page, stageName: string, reason: string): Promise<void> {
+  await rowWith(page, stageName).getByRole('button', { name: 'Batal Centang' }).click();
+  const dialog = visibleDialog(page);
+  await dialog.getByRole('textbox', { name: 'Alasan' }).fill(reason);
+  await submitAndReloadStages(page, dialog);
+}
+
+/**
+ * Aksi tahap yang berhasil me-redirect ke halaman View (StagesRelationManager::runAction). Tunggu halaman
+ * termuat ulang, lalu buka tab Tahap lewat openTab: tanpa ini assertion bisa membaca tabel lama, atau panel
+ * yang tertahan di "Loading..." setelah redirect. `.fi-modal` toBeHidden tidak bisa dijadikan penanda karena
+ * pembungkusnya bisa dilaporkan hidden walau modal masih terbuka.
+ */
+export async function submitAndReloadStages(page: Page, dialog: Locator): Promise<void> {
+  const submit = dialog.locator('button[type="submit"]');
+  await expect(submit).toBeEnabled();
+  const reloaded = page.waitForEvent('load');
+  await submit.click();
+  await reloaded;
+  await openTab(page, 'Tahap');
 }
 
 export function rowWith(page: Page, value: string): Locator {

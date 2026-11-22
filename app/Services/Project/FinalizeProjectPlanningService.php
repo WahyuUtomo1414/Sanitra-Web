@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services\Project;
+
+use App\Enums\ProjectMonitoringLogType;
+use App\Enums\Status\PlanningStatus;
+use App\Enums\Status\ProjectStageStatus;
+use App\Models\TransProjectHd;
+use App\Models\TransProjectPlanningDt;
+use App\Models\TransProjectPlanningHd;
+use App\Services\SalesOrder\CheckTermReadyToBillService;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Paket B (KS-11, KS-12): mengunci planning Draft sebagai baseline dan membuat tahap
+ * pelaksanaan dari planning, dalam satu transaksi.
+ */
+class FinalizeProjectPlanningService
+{
+    public function __construct(
+        private RecalculateProjectProgressService $recalculate,
+        private CheckTermReadyToBillService $checkTerms,
+    ) {}
+
+    public function execute(TransProjectPlanningHd $planning): TransProjectPlanningHd
+    {
+        return DB::transaction(function () use ($planning): TransProjectPlanningHd {
+            [$order, $project] = ProjectMutation::lockProject($planning->project);
+            ProjectMutation::ensureRunning($project);
+            $planning = TransProjectPlanningHd::query()->with('status')->lockForUpdate()->findOrFail($planning->getKey());
+
+            if ($planning->status?->code !== PlanningStatus::Draft->value) {
+                throw new DomainException('Planning sudah difinalisasi.');
+            }
+
+            if ($project->stages()->exists()) {
+                throw new DomainException('Project sudah memiliki tahap pelaksanaan.');
+            }
+
+            $missing = $this->missingRequirements($planning, $project);
+            if ($missing !== []) {
+                throw ValidationException::withMessages(['planning' => $missing]);
+            }
+
+            $planning->update([
+                'status_id' => ProjectMutation::statusId(PlanningStatus::type()->value, PlanningStatus::Final->value),
+                'finalized_at' => now(),
+                'finalized_by' => auth()->id(),
+            ]);
+
+            $draftStageStatus = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value);
+            $stages = $planning->stages()->get();
+
+            foreach ($stages as $stage) {
+                $project->stages()->create([
+                    'planning_dt_id' => $stage->id,
+                    'project_workflow_id' => $stage->project_workflow_id,
+                    'sequence' => $stage->sequence,
+                    'work_name' => $stage->work_name,
+                    'work_detail' => $stage->work_detail,
+                    'progress_weight' => $stage->progress_weight,
+                    'start_date' => $stage->start_date,
+                    'end_date' => $stage->end_date,
+                    'editable' => true,
+                    'status_id' => $draftStageStatus,
+                ]);
+            }
+
+            $progress = $this->recalculate->execute($project);
+            ProjectMutation::record($project, null, ProjectMonitoringLogType::Planning, $project->status_id, $project->status_id, $progress,
+                sprintf('Planning versi %d difinalisasi; %d tahap pelaksanaan dibuat.', $planning->version, $stages->count()));
+            $this->checkTerms->execute($order, $progress['after']);
+
+            return $planning->refresh();
+        });
+    }
+
+    /**
+     * Satu sumber aturan kelengkapan finalisasi (KS-11), dipakai juga halaman Planning
+     * untuk daftar masalah. Kosong berarti siap difinalisasi.
+     *
+     * @return list<string>
+     */
+    public function missingRequirements(TransProjectPlanningHd $planning, ?TransProjectHd $project = null): array
+    {
+        $project ??= $planning->project;
+        $stages = $planning->stages()->get();
+
+        if ($stages->isEmpty()) {
+            return ['Planning harus memiliki minimal satu tahap.'];
+        }
+
+        $messages = [];
+        $total = (int) $stages->sum('progress_weight');
+        if ($total !== 100) {
+            $messages[] = sprintf('Total bobot %d%%, harus 100%%.', $total);
+        }
+
+        $projectStart = $project->start_date->toDateString();
+        $projectEnd = $project->end_date->toDateString();
+
+        foreach ($stages->values() as $index => $stage) {
+            /** @var TransProjectPlanningDt $stage */
+            $position = $index + 1;
+
+            if ($stage->start_date === null || $stage->end_date === null) {
+                $messages[] = sprintf('Tahap %d belum punya tanggal.', $position);
+
+                continue;
+            }
+
+            if ($stage->end_date->lt($stage->start_date)) {
+                $messages[] = sprintf('Tanggal Selesai pada tahap ke-%d sebelum Tanggal Mulai.', $position);
+            }
+
+            foreach (['start_date' => 'Tanggal Mulai', 'end_date' => 'Tanggal Selesai'] as $field => $label) {
+                $date = $stage->{$field}->toDateString();
+                if ($date < $projectStart || $date > $projectEnd) {
+                    $messages[] = sprintf('%s pada tahap ke-%d berada di luar periode project.', $label, $position);
+                }
+            }
+        }
+
+        return $messages;
+    }
+}

@@ -306,4 +306,28 @@
     .fi-link.fi-color-primary {
         color: var(--sanitra-primary-600) !important;
     }
+
+    /*
+     * Tahap project Konstruksi yang sudah dicentang (StagesRelationManager::recordClasses).
+     * Tabel standar memberi baris kelas fi-ta-row; fi-ta-record hanya untuk layout grid/konten.
+     * Sel (.fi-ta-cell) tidak punya latar sendiri di CSS Filament, jadi latar baris tidak tertimpa.
+     */
+    .fi-ta-row.sanitra-stage-checked,
+    .fi-ta-record.sanitra-stage-checked {
+        background-color: color-mix(in srgb, var(--success-50) 70%, transparent);
+    }
+    /*
+     * Tabel Kurva S (ProjectSCurve, paket C). Ditulis di sini karena tema tanpa Vite tidak
+     * mengompilasi kelas Tailwind baru.
+     */
+    .sanitra-scurve-wrap { overflow-x: auto; }
+    .sanitra-scurve-caption { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .sanitra-scurve-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .sanitra-scurve-table th { text-align: left; font-weight: 600; color: var(--gray-600); padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--gray-200); white-space: nowrap; }
+    .sanitra-scurve-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--gray-100); white-space: nowrap; }
+    .sanitra-scurve-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sanitra-scurve-table tr.is-current td { background-color: color-mix(in srgb, var(--primary-50) 80%, transparent); font-weight: 600; }
+    .sanitra-scurve-table tr.has-issue td:first-child { color: var(--warning-700); }
+    .sanitra-scurve-table .is-negative { color: var(--danger-600); }
+    .sanitra-scurve-table .is-positive { color: var(--success-700); }
 </style>

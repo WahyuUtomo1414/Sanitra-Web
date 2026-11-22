@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsProjectTypes\Schemas;
 
+use App\Enums\ProjectCategory;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -20,6 +21,10 @@ class MsProjectTypeInfolist
                         ->label('Kode'),
                     TextEntry::make('name')
                         ->label('Nama'),
+                    TextEntry::make('category')
+                        ->label('Alur Kerja')
+                        ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '-')
+                        ->placeholder('-'),
                     IconEntry::make('active')
                         ->label('Aktif')
                         ->boolean(),

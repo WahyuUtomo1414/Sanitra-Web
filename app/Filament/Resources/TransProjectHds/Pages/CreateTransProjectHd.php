@@ -34,6 +34,9 @@ class CreateTransProjectHd extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('view', ['record' => $this->record]);
+        // Paket B: langkah berikutnya project Konstruksi adalah menyusun planning.
+        $page = $this->record->isConstruction() ? 'planning' : 'view';
+
+        return static::getResource()::getUrl($page, ['record' => $this->record]);
     }
 }

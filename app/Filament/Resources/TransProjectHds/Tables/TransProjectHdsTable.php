@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransProjectHds\Tables;
 
 use App\Enums\Status\ProjectStatus;
+use App\Models\MsProjectType;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -20,7 +21,7 @@ class TransProjectHdsTable
             TextColumn::make('code')->label('Nomor Project')->searchable()->sortable(),
             TextColumn::make('project_name')->label('Nama Project')->searchable(),
             TextColumn::make('client.name')->label('Klien')->searchable(),
-            TextColumn::make('projectType.name')->label('Tipe Project'),
+            TextColumn::make('projectType.display_name')->label('Tipe Project'),
             TextColumn::make('picEmployee.name')->label('PIC'),
             TextColumn::make('progress_percentage')->label('Progress')->suffix('%')->sortable(),
             TextColumn::make('status.code')->label('Status')->badge()
@@ -31,7 +32,8 @@ class TransProjectHdsTable
         ])->filters([
             SelectFilter::make('status_id')->label('Status')->relationship('status', 'name',
                 modifyQueryUsing: fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)),
-            SelectFilter::make('project_type_id')->label('Tipe Project')->relationship('projectType', 'name'),
+            SelectFilter::make('project_type_id')->label('Tipe Project')->relationship('projectType', 'name')
+                ->getOptionLabelFromRecordUsing(fn (MsProjectType $record): string => $record->display_name),
             Filter::make('start_date')->label('Rentang Tanggal Mulai')->schema([
                 DatePicker::make('from')->label('Dari'),
                 DatePicker::make('until')->label('Sampai'),

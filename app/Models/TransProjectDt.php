@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Status\ProjectStageStatus;
 use App\Traits\AuditedBySoftDelete;
 use Database\Factories\TransProjectDtFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,6 +25,7 @@ class TransProjectDt extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'checked_at' => 'date',
             'editable' => 'boolean',
             'progress_weight' => 'integer',
             'sequence' => 'integer',
@@ -41,9 +43,27 @@ class TransProjectDt extends Model
         return $this->project_workflow_id === null;
     }
 
+    /**
+     * Tahap Konstruksi dicentang = status `completed` (tidak ada kolom is_checked).
+     */
+    public function isChecked(): bool
+    {
+        return $this->status?->code === ProjectStageStatus::Completed->value;
+    }
+
+    public function checkedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_by');
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(TransProjectHd::class, 'project_hd_id');
+    }
+
+    public function planningStage(): BelongsTo
+    {
+        return $this->belongsTo(TransProjectPlanningDt::class, 'planning_dt_id');
     }
 
     public function workflow(): BelongsTo

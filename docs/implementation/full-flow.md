@@ -55,19 +55,20 @@ Termin dengan threshold 0% menjadi Siap Ditagih begitu project dibuat. Project d
 
 | Modul | Schema & Model | Service | Filament | PDF | Notifikasi | E2E |
 | --- | --- | --- | --- | --- | --- | --- |
-| Quotation | [x] | [x] | [x] | [x] | — | Spec ada, belum dijalankan sejak 15 Nov |
+| Quotation | [x] | [x] | [x] | [x] | — | `quotation-to-so` lulus 22 Nov |
 | Sales Order & Term | [x] | [x] | [x] | — | [x] Ready to Bill | Lewat `quotation-to-so` dan `konsultan-project` |
-| Project Konsultan | [x] | [x] | [x] | — | [x] Project dibuat | Spec ada, belum dijalankan |
+| Project Konsultan | [x] | [x] | [x] | — | [x] Project dibuat | `konsultan-project` lulus 22 Nov |
+| Project Konstruksi (centang, Planning, Kurva S) | [x] | [x] | [x] | [x] Kurva S | [x] Project dibuat | `konstruksi-project`, `konstruksi-planning`, `konstruksi-s-curve` lulus 22 Nov |
 | Invoice | [x] | [x] | [x] | [x] | — | Lewat `konsultan-project` |
 | Payment | [x] | [x] | [x] | [x] Kwitansi | — | Lewat `konsultan-project` |
-| BAST | [x] | [x] | [x] | [x] | — | Lulus 2 test (Teknis) |
+| BAST | [x] | [x] | [x] | [x] | — | Lulus 2 test (Teknis), 22 Nov |
 
 Status E2E lengkap ada di [../testing/playwright-strategy.md](../testing/playwright-strategy.md).
 
 ## 5. Belum dikerjakan
 
 - [ ] Tipe project Konstruksi (checklist tahap, Planning, Kurva S). Lihat [../work/2026-11-09.md](../work/2026-11-09.md).
-- [ ] Support Service (kontrak, periode, laporan harian). Ditunda.
+- [ ] Support Service (kontrak, periode, laporan harian). Termasuk kontrak (Penawaran Tambahan ditandatangani, DP dibayar); belum dikerjakan.
 - [ ] Email ke klien (quotation, invoice, kwitansi). Lihat [../agent-briefing.md](../agent-briefing.md) §4 template A.
 - [ ] Scheduler pengingat invoice jatuh tempo.
 - [ ] Import master data.

@@ -2,7 +2,7 @@
 
 Satu sumber briefing untuk agent apa pun yang diminta membantu di project ini (Claude, ChatGPT, Codex, atau lainnya). Tempel isinya sebagai pesan pertama, lalu tempel satu tugas di bawahnya. Saat berganti agent, cukup salin ulang dari file ini.
 
-**Terakhir diperbarui:** 21 November 2026. Bagian 3 (status) cepat basi; perbarui tiap ada perubahan besar.
+**Terakhir diperbarui:** 22 November 2026. Bagian 3 (status) cepat basi; perbarui tiap ada perubahan besar.
 
 ## 1. Cara pakai
 
@@ -53,6 +53,7 @@ KONVENSI KODE
 - Aksi bisnis dijaga Gate::authorize() di visible() dan di dalam closure action(). Nama izin berbentuk "Aksi:NamaModel", misalnya "UpdateStageStatus:TransProjectHd".
 - Model transaksi memakai trait AuditedBySoftDelete dan SoftDeletes. Id status dicari dari tabel ms_status berdasarkan type dan code.
 - Slug resource berbahasa Inggris (projects, basts, invoices); label dan pesan berbahasa Indonesia. Format uang gaya Indonesia (12.654.000,00).
+- Perilaku project bercabang lewat alur kerja tipe project (ms_project_type.category, enum ProjectCategory; $project->isConstruction()), jangan mencocokkan nama tipe. Alur kerja terkunci setelah tipe dipakai.
 - Kolom work_detail pada workflow dan tahap bertipe JSON berisi daftar poin (array string).
 - Email notifikasi saat ini hanya internal (Finance, PPIC, Teknis) dan dikirim ke ms_employee.email, bukan users.email. Belum ada email ke klien.
 
@@ -73,14 +74,16 @@ FORMAT JAWABAN
 Setelah membaca ini, balas hanya dengan "Siap" dan satu kalimat tentang apa yang kamu pahami, lalu tunggu tugas.
 ```
 
-## 3. Status terkini (per 21 November 2026)
+## 3. Status terkini (per 22 November 2026)
 
 Bagian ini tidak ikut ditempel otomatis; salin hanya bila relevan untuk tugasnya.
 
 | Hal | Kondisi |
 | --- | --- |
-| Paket Konsultan | Selesai. Migration dan seeder sudah dijalankan. Spec E2E ditulis, belum pernah dijalankan. |
-| BAST | Satu tabel `trans_bast`. Migration, `StatusSeeder`, permission Shield, dan `RoleSeeder` sudah dijalankan (21 Nov); izin `TransBast` sesuai `task/bast/README.md` §7. Spec E2E `flows/bast.spec.ts` lulus 2 test di project Teknis (21 Nov). Aturan B-01, B-05, dan hapus Draft belum dicakup spec. |
+| Paket Konsultan | Selesai. Migration dan seeder sudah dijalankan. Spec E2E lulus 22 Nov (2x run penuh, 84 passed / 90 skipped / 0 failed). |
+| BAST | Satu tabel `trans_bast`. Migration, `StatusSeeder`, permission Shield, dan `RoleSeeder` sudah dijalankan (21 Nov); izin `TransBast` sesuai `task/bast/README.md` §7. Spec E2E `flows/bast.spec.ts` lulus 2 test di project Teknis (21 dan 22 Nov). Aturan B-01, B-05, dan hapus Draft belum dicakup spec. |
+| Konstruksi | Paket A (centang tahap, kendala, alur kerja tipe project), B (Planning), dan C (Kurva S) dikerjakan di branch `feat/kontruksi-planning`. Planning dan Kurva S masuk kontrak (Penawaran Tambahan ditandatangani dan dibayar) dan selalu aktif untuk project Konstruksi; tidak ada feature flag. Migration dan seeder belum dijalankan di MySQL lokal. Spec E2E `konstruksi-project`, `konstruksi-planning`, `konstruksi-s-curve` lulus 22 Nov. |
+| Support Service | Masuk kontrak (Penawaran Tambahan), belum dikerjakan; menunggu template Lembar Kerja Harian dan Laporan Pemeliharaan. |
 | Printout | Quotation, invoice, kwitansi, dan BAST sudah memakai layout baru. Nama penanda tangan kosong sampai PIC master Perusahaan diisi. |
 | Email | Notifikasi internal berfungsi (penerima dipasang lewat `SanitraMail::toNotifiable()`). Email ke klien belum ada. |
 | Terbuka | Halaman Create dan Edit (BAST, Project, Pembayaran, Invoice) sudah menampilkan `ValidationException` dan `DomainException` lewat `notifyServiceError()` (18 Nov, belum diuji di browser; pemicunya hanya race). Invoice kini ditolak bila Sales Order sudah tidak Berjalan. Tampilan DPP untuk PPN Include di form quotation belum diputuskan; status centang per poin `work_detail` ditunda sampai tipe Konstruksi. |

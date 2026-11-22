@@ -36,6 +36,8 @@ Perbedaan terbesar dengan kode saat ini: **tidak ada lagi DP wajib**. Sales Orde
 | Progress | ✓ | ✓ | Dihitung sistem. |
 | Catatan | – | – | Catatan project. |
 
+Tipe project Konsultan memakai alur kerja `konsultan` (`ms_project_type.category`). Cabang perilaku (ubah status tahap vs centang) ditentukan alur kerja, bukan nama tipe; tipe lain beralur `konsultan` berjalan persis sama.
+
 Status project: `on_progress`, `blocked` (Terkendala), `completed`, `cancelled`. Status `blocked` tidak dipilih manual; ia mengikuti kendala project (bagian 2.4).
 
 ### 2.2 Tahap project (`trans_project_dt`)

@@ -28,6 +28,7 @@ class TransSalesQuotationHdsTable
                 TextColumn::make('code')->label('Nomor')->searchable()->sortable(),
                 TextColumn::make('transaction_date')->label('Tanggal')->date('d M Y')->sortable(),
                 TextColumn::make('client.name')->label('Klien')->searchable(),
+                TextColumn::make('projectType.display_name')->label('Tipe Proyek')->toggleable(),
                 TextColumn::make('grand_total')->label('Grand Total')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state))
                     ->sortable(),

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TransProjectHds\Pages;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\MsEmployee;
+use App\Services\Project\CheckPlanningPeriodService;
 use App\Services\Project\ProjectMutation;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -42,6 +43,8 @@ class EditTransProjectHd extends EditRecord
                 ->where('company_id', $project->company_id)->where('active', true)->exists()) {
                 throw ValidationException::withMessages(['data.pic_employee_id' => 'PIC harus karyawan aktif dari perusahaan penerbit.']);
             }
+
+            app(CheckPlanningPeriodService::class)->execute($project, (string) $data['start_date'], (string) $data['end_date']);
 
             $project->update($data);
 

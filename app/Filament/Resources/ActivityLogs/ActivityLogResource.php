@@ -22,6 +22,8 @@ class ActivityLogResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sistem';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationLabel = 'Activity Log';
 
     protected static ?string $modelLabel = 'Activity Log';

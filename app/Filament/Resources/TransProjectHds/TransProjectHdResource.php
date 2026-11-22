@@ -6,6 +6,8 @@ use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\Pages\CreateTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\EditTransProjectHd;
 use App\Filament\Resources\TransProjectHds\Pages\ListTransProjectHds;
+use App\Filament\Resources\TransProjectHds\Pages\ManageProjectPlanning;
+use App\Filament\Resources\TransProjectHds\Pages\ProjectSCurve;
 use App\Filament\Resources\TransProjectHds\Pages\ViewTransProjectHd;
 use App\Filament\Resources\TransProjectHds\RelationManagers\BastsRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\IssuesRelationManager;
@@ -30,6 +32,8 @@ class TransProjectHdResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static string|UnitEnum|null $navigationGroup = 'Project';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $navigationLabel = 'Project';
 
@@ -73,6 +77,8 @@ class TransProjectHdResource extends Resource
             'create' => CreateTransProjectHd::route('/create'),
             'view' => ViewTransProjectHd::route('/{record}'),
             'edit' => EditTransProjectHd::route('/{record}/edit'),
+            'planning' => ManageProjectPlanning::route('/{record}/planning'),
+            'kurva-s' => ProjectSCurve::route('/{record}/kurva-s'),
         ];
     }
 

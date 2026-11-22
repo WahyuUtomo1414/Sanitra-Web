@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\MsProjectTypes\Schemas;
 
+use App\Enums\ProjectCategory;
 use App\Models\MsCompany;
+use App\Models\MsProjectType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -28,6 +30,15 @@ class MsProjectTypeForm
                         ->label('Nama Tipe Project')
                         ->required()
                         ->maxLength(128),
+
+                    Select::make('category')
+                        ->label('Alur Kerja')
+                        ->options(ProjectCategory::options())
+                        ->helperText(fn (?MsProjectType $record): string => $record?->isCategoryLocked()
+                            ? 'Terkunci karena tipe sudah dipakai quotation atau project.'
+                            : 'Menentukan cara tahap dijalankan: Konsultan = ubah status, Konstruksi = centang. Tidak dapat diubah setelah tipe dipakai.')
+                        ->disabled(fn (?MsProjectType $record): bool => (bool) $record?->isCategoryLocked())
+                        ->required(),
                 ]),
 
             Section::make('Relasi')

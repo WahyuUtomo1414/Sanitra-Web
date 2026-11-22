@@ -70,10 +70,15 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 | --- | --- | --- |
 | Buat dan ubah Project | `Create:TransProjectHd`, `Update:TransProjectHd` | Super Admin, PPIC |
 | Ubah Status tahap | `UpdateStageStatus:TransProjectHd` | Super Admin, PPIC, Teknis |
+| Centang Selesai dan Batal Centang tahap (project Konstruksi) | `UpdateStageStatus:TransProjectHd` (izin yang sama; tidak ada izin baru) | Super Admin, PPIC, Teknis |
 | Sunting Struktur Tahap | `ManageStages:TransProjectHd` | Super Admin, PPIC |
 | Catat Kendala | `CreateIssue:TransProjectHd` | Super Admin, PPIC, Teknis |
 | Selesaikan Kendala | `ResolveIssue:TransProjectHd` | Super Admin, PPIC (syarat "PIC project" dihapus 15 November 2026) |
 | Override tahap terkunci | `Override:TransProjectHd` | Super Admin |
+| Kelola Planning (Simpan Draft, Finalisasi) — paket B | `ManagePlanning:TransProjectHd` | Super Admin, PPIC |
+| Lihat halaman Planning dan Kurva S, unduh PDF Kurva S — paket B/C | `View:TransProjectHd` | Semua pemegang izin lihat project |
+
+Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:TransProjectHd')` (tombol tersembunyi tanpa izin) dan `Gate::authorize()` di dalam action, sama dengan Ubah Status. Izin **Kelola Planning** (`ManagePlanning:TransProjectHd`, label Shield "Kelola Planning Project") ditambahkan 21 November 2026 untuk paket B; berlaku untuk semua project Konstruksi. Izin ini baru ada di database setelah `shield:generate` dan `RoleSeeder` dijalankan.
 
 ### Izin aksi BAST
 
@@ -113,7 +118,17 @@ Pemeriksaan izin pada action bisnis di atas diterapkan saat tombol ditampilkan d
 
 **Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Override:TransProjectHd` hanya untuk `super_admin`; `Access:ImportMasterData` untuk Admin. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.
 
-Widget yang dipakai saat ini: Marketing (`MarketingStatsWidget`, `MarketingConversionChartWidget`), Finance (`FinanceStatsWidget`, `FinanceRevenueChartWidget`, `FinanceInvoiceStatusChartWidget`), dan Teknis (`TeknisStatsWidget`). Semua widget ini saat ini memakai `canView()` berbasis role. Permission `View` widget yang mungkin dihasilkan Shield tidak otomatis menjadi pemeriksaan di method tersebut; seeder dan kode widget perlu dibuat konsisten bila nanti akses dashboard dipindahkan ke permission.
+Widget per role (diperbarui 22 November 2026; semua memakai `canView()` dengan enum `RoleName`, dan tiap widget hanya untuk role yang disebut, sehingga super_admin tidak melihat widget role lain secara dobel):
+
+| Role | Widget (urut `$sort`) |
+| --- | --- |
+| Semua | `WelcomeWidget` |
+| super_admin (Owner) | `OwnerStats` (data asli, termasuk project Konstruksi terlambat menurut Kurva S), `MonthlyQuotationsChart`, `ProjectStatusChart` |
+| Marketing | `MarketingStatsWidget`, `PendingQuotationsTable` (quotation Dikirim menunggu respons), `MarketingConversionChartWidget` |
+| Finance | `FinanceStatsWidget`, `ReadyToBillTermsTable`, `OverdueInvoicesTable`, `FinanceRevenueChartWidget`, `FinanceInvoiceStatusChartWidget` |
+| PPIC | `TeknisStatsWidget`, `OrdersWithoutProjectTable` (dengan tombol Buat Project), `DraftPlanningsTable`, `ProjectStatusChart`, `OpenProjectIssuesTable` |
+| Teknis | `TeknisStatsWidget`, `ActiveProjectsTable`, `OpenProjectIssuesTable` |
+| Admin | `AdminStatsWidget` (jumlah master data aktif, tautan Import Master Data) | Permission `View` widget yang mungkin dihasilkan Shield tidak otomatis menjadi pemeriksaan di method tersebut; seeder dan kode widget perlu dibuat konsisten bila nanti akses dashboard dipindahkan ke permission.
 
 **Batas mapping saat ini:** Tombol Tutup SO belum diberikan ke Marketing, Finance, atau Teknis; sementara hanya `super_admin` yang boleh. Untuk frasa “full akses” Client dan Quotation, cakupan `Restore`/`ForceDelete` dan aksi massal perlu dipastikan sebelum seeder final; izin destruktif tersebut tidak diasumsikan otomatis dari kata “full”.
 

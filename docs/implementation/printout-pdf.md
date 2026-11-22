@@ -14,6 +14,7 @@ Ketiga dokumen dirender dengan `barryvdh/laravel-dompdf`, kertas A4 potret, dan 
 | Invoice | `TransSalesInvoiceHd` | `pdf/invoice.blade.php` | `Invoice\InvoicePdfDataService` | Download PDF (View invoice) | Selalu | `invoice-INV-26-10-0001.pdf` |
 | Kwitansi | `TransSalesPayment` | `pdf/receipt.blade.php` | `Payment\ReceiptPdfDataService` | Download Kwitansi (View pembayaran) | Pembayaran berstatus `confirmed` | `kwitansi-PAY-26-10-0001.pdf` |
 | BAST | `TransBast` | `pdf/bast.blade.php` | `Bast\BastPdfDataService` | Download PDF (View BAST) | Semua status | `BAST-26-11-0001.pdf` |
+| Kurva S (paket C) | `TransProjectHd` dengan planning final | `pdf/s-curve.blade.php` (A4 **landscape**) | `Project\ProjectSCurvePdfDataService` | Unduh PDF (halaman Kurva S) | Project Konstruksi dengan planning final | `Kurva-S-PRO-26-11-0001.pdf` |
 
 Invoice adalah tagihan dan terbit sebelum klien membayar. Kwitansi adalah bukti penerimaan uang dan hanya ada setelah pembayaran dikonfirmasi. `ReceiptPdfDataService` menolak pembayaran yang belum dikonfirmasi dengan `DomainException`.
 
@@ -85,6 +86,16 @@ Isi mengikuti `Contoh BAST.docx` dari Sanitra; kop memakai kop bersama (logo, id
 6. Dua kolom tanda tangan: pihak yang menyerahkan (perusahaan, nama dan jabatan karyawan) dan pihak yang menerima (klien, nama dan jabatan penerima).
 
 Rincian modulnya ada di [task/bast/README.md](../task/bast/README.md).
+
+### 3.5 Kurva S
+
+1. Kop bersama (`header`), judul "Kurva S" dan nomor project; kaki halaman berisi tanggal cetak.
+2. Identitas: nama project, klien, periode, PIC, versi planning dan tanggal final, pemfinalisasi.
+3. Empat kotak ringkasan: minggu acuan, rencana s.d. minggu ini, realisasi, deviasi beserta label (Lebih cepat / Sesuai, Sedikit terlambat, Terlambat; ambang `SCurveResult::LATE_THRESHOLD` = −5).
+4. Grafik SVG dari `Project\SCurve\SCurveSvgRenderer`, disisipkan sebagai `<img src="data:image/svg+xml;base64,...">`. Garis rencana putus-putus abu, realisasi hijau tegas, minggu kendala diarsir kuning. Render diuji di DomPDF 3.1.6 (21 November 2026).
+5. Tabel per minggu (`thead` diulang tiap halaman), lalu daftar kendala bila ada.
+
+Font inti DomPDF (Helvetica) tidak punya glyph `−`, `▲`, dan `▶`; PDF memakai `-` dan teks `(kini)`. Halaman web tetap memakai simbol tersebut.
 
 ## 4. Ringkasan pajak
 

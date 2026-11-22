@@ -12,7 +12,7 @@ Semua file berada di luar repository, di folder `Sanitra/Berkas/Dokumen Utama/` 
 | --- | --- | --- |
 | SRS Aplikasi Web Internal Sanitra v2.0 | 10 November 2026 | Kebutuhan sistem, alur per tipe project, status, hak akses, ERD |
 | Penawaran awal | SQ/2026/09/0001 | Master data, quotation, sales order, project Konsultan, alur dasar Konstruksi, invoice, pembayaran, dashboard, notifikasi |
-| Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST |
+| Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST. **Ditandatangani dan DP sudah dibayar** (dikonfirmasi pemilik project 21 November 2026): semua isinya termasuk ruang lingkup |
 | MoU | MoU/2026/11/0001 | Kerahasiaan, akses server, hak source code, UAT, garansi |
 
 Catatan nama file: PDF SRS bernama `..._v2.1_...` tetapi isinya versi 2.0. PDF di `Berkas/UML/` adalah draft sebelum SRS v2.0 dan sebagian isinya sudah usang (misalnya alur "Menunggu DP").
@@ -44,6 +44,7 @@ Perubahan mikro diperkirakan sedikit dan terutama ada di Konstruksi dan Support 
 | 2 | Tidak menyebut lampiran kendala | Lampiran kendala memakai tabel `ms_document` (banyak file per kendala) | Memakai mekanisme dokumen yang sudah ada |
 | 3 | Log monitoring selalu merujuk satu tahap | `trans_project_monitoring.project_dt_id` nullable, agar perubahan status di level project ikut tercatat | Status project sekarang berubah karena kendala |
 | 4 | `trans_sales_term.percentage` desimal dan kolom `trigger_type` | Ditunda sampai Support Service dikerjakan | Belum diperlukan Konsultan |
+| 5 | Tipe project (Konsultan, Konstruksi, Support Service, atau tipe lain) menentukan alur | Kolom `ms_project_type.category` (enum `ProjectCategory`, label **Alur Kerja**) memilih mesin alur. Tipe tetap menyimpan nama, perusahaan, dan master workflow; beberapa tipe boleh berbagi satu alur. Alur dikunci setelah tipe dipakai quotation atau project. Full/Half Service tetap `service_type` di kontrak, bukan tipe | Tipe bisa bertambah (perusahaan lain, varian pekerjaan) tanpa mengubah kode; logika tidak bergantung pada nama tipe |
 | BAST | Master butir, template, dan jawaban per butir (lima tabel) | Satu tabel `trans_bast` berisi nama, periode, dan laporan pekerjaan, mengikuti contoh dokumen dari Sanitra | Sanitra memilih format dokumennya sendiri yang lebih sederhana |
 
 Tambahkan baris baru di tabel ini setiap kali ada keputusan teknis yang berbeda dari SRS.

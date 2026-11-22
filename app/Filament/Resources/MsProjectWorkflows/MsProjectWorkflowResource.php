@@ -24,7 +24,9 @@ class MsProjectWorkflowResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-queue-list';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Project';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    protected static ?int $navigationSort = 9;
 
     protected static ?string $navigationLabel = 'Workflow Project';
 

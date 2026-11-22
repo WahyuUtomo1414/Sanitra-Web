@@ -32,6 +32,8 @@ class TransSalesQuotationHdResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Penjualan';
 
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $navigationLabel = 'Quotation';
 
     protected static ?string $modelLabel = 'Quotation';

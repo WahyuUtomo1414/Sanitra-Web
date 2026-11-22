@@ -105,7 +105,7 @@ Kalau isolation check gagal, jangan diakali — laporkan ke pengguna sesuai §6.
    ```
    php artisan db:seed --class=SanitraMasterSeeder
    ```
-4. Verifikasi: `php artisan tinker --execute 'echo \App\Models\MsStatus::where("active", true)->count();'` harus sama dengan jumlah case di sembilan enum yang didaftarkan `StatusSeeder` (per 21 November 2026: 29 status untuk 9 tipe). Angka `31` di catatan lama berasal dari sebelum refactor status.
+4. Verifikasi: `php artisan tinker --execute 'echo \App\Models\MsStatus::where("active", true)->count();'` harus sama dengan jumlah case di enum yang didaftarkan `StatusSeeder` (per 21 November 2026: 29 status untuk 9 tipe; 31 status untuk 10 tipe setelah `StatusSeeder` paket Planning Konstruksi dijalankan). Angka `31` di catatan lama berasal dari sebelum refactor status.
 5. Data transaksi manual (quotation/SO/invoice/payment yang dibuat lewat UI) tidak bisa dipulihkan dari seeder. User perlu input ulang. Upload file di `storage/app/public/*` dan `storage/app/private/*` biasanya aman karena di luar database.
 
 ## 6. Yang HARUS DILAPORKAN ke pengguna

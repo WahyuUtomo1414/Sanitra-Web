@@ -13,4 +13,5 @@ enum StatusType: string
     case Invoice = 'invoice';
     case Payment = 'payment';
     case Bast = 'bast';
+    case Planning = 'planning';
 }

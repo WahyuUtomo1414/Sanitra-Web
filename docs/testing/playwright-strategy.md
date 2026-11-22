@@ -1,17 +1,18 @@
 # E2E Testing Strategy — Playwright
 
-**Status per 21 November 2026**
+**Status per 22 November 2026**
 
 | Area | Spec | Hasil terakhir |
 | --- | --- | --- |
 | Infra (§2.1) | `auth.setup.ts`, `smoke.spec.ts`, `start-server.sh` | Terverifikasi |
 | Resource master (§2.2) | 10 file `resources/ms-*.spec.ts` | 60 passed / 36 skipped / 0 failed (6 Nov, 2x run) |
-| Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | **Belum pernah dijalankan** |
-| Flow Quotation → SO (§2.4) | `flows/quotation-to-so.spec.ts` | Hijau 8 Nov dengan model DP lama. Ditulis ulang 15 Nov (tanpa DP); versi baru **belum pernah dijalankan** |
-| Flow Konsultan (§2.4) | `flows/konsultan-project.spec.ts` (4 test) | **Belum pernah dijalankan** |
-| Flow BAST (§2.4) | `flows/bast.spec.ts` (2 test) | Lulus di project Teknis (18 dan 21 Nov) |
+| Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | Lulus (22 Nov, 2x run penuh) |
+| Flow Quotation → SO (§2.4) | `flows/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
+| Flow Konsultan (§2.4) | `flows/konsultan-project.spec.ts` (4 test) | Lulus (22 Nov, 2x run penuh) |
+| Flow Konstruksi (§2.4) | `flows/konstruksi-project.spec.ts` (4 test), `konstruksi-planning.spec.ts` (4), `konstruksi-s-curve.spec.ts` (3) | Lulus (22 Nov, 2x run penuh) |
+| Flow BAST (§2.4) | `flows/bast.spec.ts` (3 test) | Lulus di project Teknis (18, 21, dan 22 Nov) |
 
-Jadi yang terbukti hijau hanya master dan BAST. Klaim hijau untuk alur Konsultan belum terverifikasi.
+Run penuh `npm run test:e2e` 22 November (setelah 5 test celah Konstruksi ditambahkan): 89 passed, 105 skipped, 0 failed (run penuh setelah perapian helper periode; satu run sebelumnya juga hijau). Sebelumnya 84 passed / 90 skipped. Skipped = test yang dibatasi ke satu project browser (mis. `chromium-teknis`) saat berjalan di project role lain.
 
 **E2E adalah satu-satunya jalur testing otomatis di proyek ini.** Keputusan dibuat 8 November 2026; seluruh file PHPUnit (`tests/Feature`, `tests/Unit`, `tests/TestCase.php`, `phpunit.xml`) dihapus 15 November 2026. Lihat bagian kebijakan di bawah dan [`../testing-safety.md`](../testing-safety.md) §1.2.
 
@@ -50,7 +51,7 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
 
 - **Library:** `@playwright/test` (TypeScript).
 - **Browser:** default pakai Chromium bawaan Playwright (`npx playwright install`). Kalau butuh Chrome asli (bukan Chromium), pakai `channel: 'chrome'` di config + `npx playwright install chrome`.
-- **Struktur folder (kondisi 21 November 2026):**
+- **Struktur folder (kondisi 22 November 2026):**
 
   ```text
   playwright.config.ts          # di root project
@@ -69,6 +70,10 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
       project-helpers.ts        # termasuk rolePage()
       quotation-to-so.spec.ts
       konsultan-project.spec.ts
+      planning-helpers.ts       # chooseFullDate, createPlanningProject, createConstructionProject
+      konstruksi-project.spec.ts
+      konstruksi-planning.spec.ts
+      konstruksi-s-curve.spec.ts
       bast.spec.ts
   ```
 
@@ -138,12 +143,12 @@ Semua 10 resource master punya spec dan lulus matriks penuh (4 role × permissio
 
 **Verifikasi akhir (6 November 2026):** `npm run test:e2e` → **60 passed, 36 skipped (by design — CRUD super-admin-only), 0 failed**, dikonfirmasi 2x run berturut-turut tanpa flaky.
 
-### 2.3 Resource test — Transaksi — sebagian ditulis, belum dijalankan
+### 2.3 Resource test — Transaksi — project hijau
 
-- `resources/trans-project-hd.spec.ts`: akses daftar dan tombol Buat Project per role, pilihan Sales Order, validasi tanggal, salinan tahap dari workflow. Belum pernah dijalankan.
+- `resources/trans-project-hd.spec.ts`: akses daftar dan tombol Buat Project per role, pilihan Sales Order, validasi tanggal, salinan tahap dari workflow. Lulus 22 November.
 - Quotation, Sales Order, Invoice, dan Payment belum punya spec resource. Lihat `resource-testing-strategy.md` §3.
 
-### 2.4 Business flow test — 3 file, baru BAST yang terbukti hijau
+### 2.4 Business flow test — 6 file, semua hijau (22 November)
 
 Alur makro sekarang (tanpa DP wajib, lihat [`../bisnis-type/konsultan.md`](../bisnis-type/konsultan.md)):
 
@@ -152,14 +157,29 @@ Quotation ──Disetujui──► SO Berjalan                      ← flows/qu
    ──PPIC buat Project──► progress ≥ threshold ──► termin Siap Ditagih
           ──► Invoice ──► Payment Dikonfirmasi ──► termin Lunas
                 ──► project 100% + semua termin Lunas ──► SO Selesai   ← flows/konsultan-project.spec.ts
+Project Konstruksi ──► planning Draft ──► finalisasi ──► centang tahap ──► Kurva S
+                                                          ← flows/konstruksi-*.spec.ts
 Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/bast.spec.ts
 ```
 
 | File | Isi | Status |
 | --- | --- | --- |
-| `flows/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Versi DP lama hijau 8 Nov; versi sekarang belum dijalankan |
-| `flows/konsultan-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Belum dijalankan |
-| `flows/bast.spec.ts` | 2 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus 18 dan 21 Nov |
+| `flows/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Lulus 22 Nov |
+| `flows/konsultan-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Lulus 22 Nov |
+| `flows/konstruksi-project.spec.ts` | 4 test (Teknis): planning dari workflow difinalisasi lalu 11 tahap terbentuk, centang dengan tanggal, batal centang wajib alasan, invoice mengunci tahap dan override ke Belum selesai/Selesai, kendala membekukan centang, semua tahap + termin lunas menutup project dan SO | Lulus 22 Nov |
+| `flows/konstruksi-planning.spec.ts` | 4 test: redirect ke Planning, daftar masalah (tanggal kosong, total bobot 95), tanggal di luar periode `fi-disabled`, finalisasi, struktur tahap terkunci, halaman Final read-only, role tanpa `ManagePlanning`; project Draft tanpa tahap; tambah tahap baru + urut ulang lewat drag (item disembunyikan dulu, gerakan mouse bertahap) lalu finalisasi mengikuti urutan baru; Edit Project menolak periode yang membuat tahap planning keluar periode, periode diperlebar diterima | Lulus 22 Nov |
+| `flows/konstruksi-s-curve.spec.ts` | 3 test: periode 4 minggu di masa lalu, tahap 40/60, tabel M1–M4 rencana 20/60/80/100 dan realisasi 0/40/40/40, deviasi M2 −20,00%, grafik tampil, unduh PDF (contoh disimpan `Kurva-S-contoh.pdf` di folder hasil test); tanpa planning final → 403; kendala hari ini menandai minggu berjalan (`has-issue`, "Terkendala") dan daftar kendala ("Masih terbuka", tahap, 1 hari), setelah diselesaikan tanggal selesai tampil | Lulus 22 Nov |
+| `flows/bast.spec.ts` | 3 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci; BAST I dan BAST II pada project Konstruksi (tahap dari planning final, tidak mencentang tahap) | Lulus 18, 21, dan 22 Nov |
+
+**Pelajaran run Konstruksi 22 November** (semua bersumber dari timing/selector, kecuali satu bug aplikasi):
+
+- Relation manager lazy dimuat Livewire lewat `x-intersect`: panel di bawah viewport tidak pernah dimuat. `openTab()` kini menggulir panel aktif ke layar.
+- Aksi tahap me-redirect ke View; `.fi-modal` `toBeHidden` bukan penanda selesai. Helper `submitAndReloadStages()` menunggu event `load` lalu `openTab('Tahap')`.
+- Panel kalender DatePicker tetap terbuka setelah memilih tanggal dan menutupi tombol modal; tutup dengan klik judul modal.
+- Periode project spec tidak boleh bergantung tanggal run: `constructionPeriod()` di `planning-helpers.ts` memakai 5–25 bulan berjalan, atau bulan lalu bila hari ini tanggal 1–4. Tanpa itu, run tanggal 1–4 membuat hari ini jatuh sebelum tanggal mulai sehingga Kurva S tidak punya minggu berjalan (rentang hanya diperpanjang sampai hari ini bila project sudah lewat tanggal selesai). Centang, kendala, dan BAST tidak punya guard periode, jadi tidak terdampak.
+- Repeater: drag SortableJS butuh item disembunyikan dulu (item terbuka lebih tinggi dari layar) dan gerakan mouse bertahap. Toast "Planning disimpan." dari simpanan sebelumnya ditunggu hilang sebelum simpan ulang.
+- Pilih tanggal setelah `networkidle`: respons Livewire dari field `live(onBlur)` sebelumnya bisa menimpa tanggal yang baru dipilih.
+- **Bug aplikasi:** `DateTimeStateCast::set()` Filament memakai `createFromFormat('Y-m-d')` yang mengisi jam sekarang, sehingga `maxDate(today)` menolak tanggal bawaan hari ini. `maxDate` diubah ke akhir hari (lihat `docs/work/2026-11-22.md`).
 
 Rencana awal lima file (`quotation.spec.ts`, `so-term-to-invoice.spec.ts`, `invoice-to-payment.spec.ts`, `full-flow.spec.ts`) tidak dibuat; rantai invoice sampai pembayaran sekarang tercakup di `konsultan-project.spec.ts`. Celah yang masih terbuka ada di [`business-flow-strategy.md`](./business-flow-strategy.md) §3.
 

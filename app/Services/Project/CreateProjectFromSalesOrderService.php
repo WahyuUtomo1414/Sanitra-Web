@@ -28,6 +28,7 @@ class CreateProjectFromSalesOrderService
     public function __construct(
         public GenerateCodeService $generateCode,
         public CreateProjectStagesService $createStages,
+        public CreateProjectPlanningService $createPlanning,
         public CheckTermReadyToBillService $checkTerms,
     ) {}
 
@@ -88,7 +89,12 @@ class CreateProjectFromSalesOrderService
                     ->firstOrFail()->id,
             ]);
 
-            $this->createStages->execute($project, $workflows);
+            // KS-09: project Konstruksi menunggu planning final sebelum punya tahap.
+            if ($project->isConstruction()) {
+                $this->createPlanning->execute($project, $workflows);
+            } else {
+                $this->createStages->execute($project, $workflows);
+            }
 
             $this->checkTerms->execute($order, 0);
 

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\ProjectCategory;
+use App\Enums\RoleName;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectDt;
@@ -11,7 +13,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class TeknisStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 6;
+    protected static ?int $sort = 1;
 
     protected ?string $pollingInterval = null;
 
@@ -19,7 +21,7 @@ class TeknisStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Teknis', 'PPIC', 'super_admin']) ?? false;
+        return auth()->user()?->hasAnyRole([RoleName::Teknis->value, RoleName::Ppic->value]) ?? false;
     }
 
     protected function getStats(): array
@@ -27,6 +29,9 @@ class TeknisStatsWidget extends BaseWidget
         $activeQuery = TransProjectHd::whereHas('status', fn ($query) => $query
             ->whereIn('code', [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value]));
         $activeProjects = (clone $activeQuery)->count();
+        $activeConstructionProjects = (clone $activeQuery)
+            ->whereRelation('projectType', 'category', ProjectCategory::Konstruksi->value)
+            ->count();
         $blockedProjects = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
         $blockedStages = TransProjectDt::whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
         $avgProgress = (int) round(
@@ -39,6 +44,10 @@ class TeknisStatsWidget extends BaseWidget
 
         return [
             Stat::make('Project Aktif', $activeProjects)
+                ->color('info'),
+
+            Stat::make('Project Konstruksi Berjalan', $activeConstructionProjects)
+                ->description('Berjalan dan Terkendala')
                 ->color('info'),
 
             Stat::make('Project Terkendala', $blockedProjects)

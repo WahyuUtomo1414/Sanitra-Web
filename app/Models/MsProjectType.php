@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectCategory;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
+use DomainException;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,7 +22,70 @@ class MsProjectType extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return [
+            'active' => 'boolean',
+            'category' => ProjectCategory::class,
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $type): void {
+            $wasFilled = $type->getRawOriginal('category') !== null;
+
+            if ($wasFilled && $type->isDirty('category') && $type->isCategoryLocked()) {
+                throw new DomainException('Alur kerja tipe project tidak dapat diubah karena tipe sudah dipakai quotation atau project.');
+            }
+        });
+    }
+
+    /**
+     * Label tipe untuk layar internal. Nama saja bila alur kerja kosong atau labelnya
+     * sama dengan nama tipe ("Konsultan"); selain itu "{nama} ({alur kerja})",
+     * misalnya "IPAL Pabrik (Konstruksi)", agar mesin alur tipe tersebut terlihat.
+     */
+    protected function displayName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $name = (string) $this->name;
+            $category = $this->category?->label();
+
+            if ($category === null || mb_strtolower(trim($name)) === mb_strtolower(trim($category))) {
+                return $name;
+            }
+
+            return $name.' ('.$category.')';
+        });
+    }
+
+    public function isConstruction(): bool
+    {
+        return $this->category === ProjectCategory::Konstruksi;
+    }
+
+    /**
+     * Alur kerja dikunci begitu tipe dipakai, termasuk data yang sudah dihapus lunak,
+     * agar project yang sedang berjalan tidak berganti mesin di tengah jalan.
+     * Tipe lama yang alurnya masih kosong tetap boleh diisi sekali.
+     */
+    public function isCategoryLocked(): bool
+    {
+        if (! $this->exists || $this->getRawOriginal('category') === null) {
+            return false;
+        }
+
+        return $this->quotations()->withTrashed()->exists()
+            || $this->projects()->withTrashed()->exists();
+    }
+
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(TransSalesQuotationHd::class, 'project_type_id');
+    }
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(TransProjectHd::class, 'project_type_id');
     }
 
     public function company(): BelongsTo

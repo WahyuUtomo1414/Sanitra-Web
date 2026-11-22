@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\TermStatus;
 use App\Traits\AuditedBySoftDelete;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -52,6 +54,14 @@ class TransProjectHd extends Model
         return $this->belongsTo(MsProjectType::class, 'project_type_id');
     }
 
+    /**
+     * Project Konstruksi memakai checklist tahap. Ditentukan dari kategori tipe project, bukan namanya.
+     */
+    public function isConstruction(): bool
+    {
+        return (bool) $this->projectType?->isConstruction();
+    }
+
     public function picEmployee(): BelongsTo
     {
         return $this->belongsTo(MsEmployee::class, 'pic_employee_id');
@@ -80,6 +90,23 @@ class TransProjectHd extends Model
     public function issues(): HasMany
     {
         return $this->hasMany(TransProjectIssue::class, 'project_hd_id');
+    }
+
+    /**
+     * Planning versi terbaru (paket B). Paket ini hanya membuat versi 1 (KS-14).
+     */
+    public function planning(): HasOne
+    {
+        return $this->hasOne(TransProjectPlanningHd::class, 'project_hd_id')->latestOfMany('version');
+    }
+
+    public function hasFinalPlanning(): bool
+    {
+        return $this->planning()
+            ->whereHas('status', fn ($query) => $query
+                ->where('type', PlanningStatus::type()->value)
+                ->where('code', PlanningStatus::Final->value))
+            ->exists();
     }
 
     public function hasBilledTerm(): bool

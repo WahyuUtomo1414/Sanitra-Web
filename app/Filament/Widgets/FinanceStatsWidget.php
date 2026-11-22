@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\RoleName;
 use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\PaymentStatus;
 use App\Enums\Status\TermStatus;
@@ -13,7 +14,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class FinanceStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 1;
 
     protected ?string $pollingInterval = null;
 
@@ -21,7 +22,7 @@ class FinanceStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->hasAnyRole(['Finance', 'super_admin']) ?? false;
+        return auth()->user()?->hasRole(RoleName::Finance->value) ?? false;
     }
 
     protected function getStats(): array

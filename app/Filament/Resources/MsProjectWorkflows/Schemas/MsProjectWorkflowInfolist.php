@@ -16,7 +16,7 @@ class MsProjectWorkflowInfolist
                 ->columnSpanFull()
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('type.name')
+                    TextEntry::make('type.display_name')
                         ->label('Tipe Project'),
                     TextEntry::make('name')
                         ->label('Nama Tahap'),

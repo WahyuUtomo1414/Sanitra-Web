@@ -6,6 +6,7 @@ use App\Enums\Status\BastStatus;
 use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\PaymentStatus;
+use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
@@ -27,6 +28,7 @@ class StatusSeeder extends SanitraSeeder
             InvoiceStatus::class,
             PaymentStatus::class,
             BastStatus::class,
+            PlanningStatus::class,
         ] as $statusClass) {
             $codes = array_map(static fn ($status): string => $status->value, $statusClass::cases());
 

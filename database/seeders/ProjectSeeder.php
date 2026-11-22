@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\AutoCodePrefix;
+use App\Enums\ProjectCategory;
 use App\Models\MsCompany;
 use App\Models\MsProjectType;
 use App\Models\MsProjectWorkflow;
@@ -32,6 +33,25 @@ class ProjectSeeder extends SanitraSeeder
             ['Perbaikan', 10, ['Perbaikan dokumen sesuai notulen sidang', 'Pengajuan ulang hasil perbaikan']],
             ['Selesai / Penyerahan Akhir', 5, ['Penerbitan persetujuan dari dinas', 'Penyerahan dokumen final kepada klien']],
         ],
+        // Dari sketsa klien "Work flow konstruksi" (9 November 2026); bobot nilai awal disetujui 21 November 2026.
+        'Konstruksi' => [
+            ['Mobilisasi', 5, ['Mobilisasi personel', 'Mobilisasi peralatan']],
+            ['Persiapan', 5, ['Pembuatan bedeng', 'Pembuatan penutup proyek']],
+            ['Galian Tanah', 10, []],
+            ['Bekisting & Pembesian', 15, []],
+            ['Coring', 5, []],
+            ['Instalasi MEP', 20, []],
+            ['Finishing', 15, ['Plester', 'Aci', 'Cat / water proofing', 'Pemasangan manhole']],
+            ['Test & Commissioning', 10, []],
+            ['BAST I', 5, ['Serah terima pertama']],
+            ['Masa Pemeliharaan', 5, []],
+            ['BAST II', 5, ['Serah terima akhir']],
+        ],
+    ];
+
+    private const CATEGORIES = [
+        'Konsultan' => ProjectCategory::Konsultan,
+        'Konstruksi' => ProjectCategory::Konstruksi,
     ];
 
     public function run(): void
@@ -47,6 +67,11 @@ class ProjectSeeder extends SanitraSeeder
             $type = $this->coded(MsProjectType::class, AutoCodePrefix::MsProjectType,
                 ['name' => $name, 'company_id' => $company->id],
                 ['active' => true]);
+            // Alur kerja hanya diisi bila masih kosong: nilai yang sudah ada bisa
+            // terkunci (tipe sudah dipakai) atau sudah dipilih Admin.
+            if ($type->category === null) {
+                $type->update(['category' => self::CATEGORIES[$name]]);
+            }
 
             foreach ($steps as $index => [$stepName, $weight, $workDetail]) {
                 $workflow = MsProjectWorkflow::withTrashed()

@@ -152,6 +152,7 @@ class RoleSeeder extends Seeder
             'ManageStages:TransProjectHd',
             'CreateIssue:TransProjectHd',
             'ResolveIssue:TransProjectHd',
+            'ManagePlanning:TransProjectHd',
             'ViewAny:TransBast',
             'View:TransBast',
             'ViewAny:TransSalesOrderHd',

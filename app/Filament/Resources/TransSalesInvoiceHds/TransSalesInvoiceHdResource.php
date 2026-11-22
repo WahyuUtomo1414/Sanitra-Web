@@ -30,6 +30,8 @@ class TransSalesInvoiceHdResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
 
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $navigationLabel = 'Invoice';
 
     protected static ?string $modelLabel = 'Invoice';

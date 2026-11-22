@@ -142,6 +142,13 @@ class ManageProjectStagesService
     {
         ProjectMutation::ensureRunning($project);
 
+        // KS-13 dan KS-15: struktur tahap project Konstruksi berplanning mengikuti planning.
+        if ($project->isConstruction() && $project->planning()->exists()) {
+            throw new DomainException($project->hasFinalPlanning()
+                ? 'Struktur tahap mengikuti planning final dan tidak dapat diubah.'
+                : 'Tahap pelaksanaan dibuat dari planning. Susun tahap di halaman Planning.');
+        }
+
         if ($project->hasBilledTerm()) {
             throw new DomainException('Struktur tahap tidak dapat diubah setelah ada termin yang ditagih.');
         }

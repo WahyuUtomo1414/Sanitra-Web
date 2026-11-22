@@ -16,22 +16,25 @@ Tidak dibuat izin terpisah untuk centang karena maknanya sama dengan "ubah statu
 
 ## 2. Pekerjaan
 
-- [ ] [B] `config/filament-shield.php` → `custom_permissions`: `ManagePlanning:TransProjectHd` → `'Kelola Planning Project'`.
-- [ ] [B] `RoleSeeder::ROLE_PERMISSIONS['PPIC']`: tambah `ManagePlanning:TransProjectHd`. Super admin otomatis.
-- [ ] [B] `TransProjectHdPolicy`: tambah method `managePlanning()` bila policy dipakai untuk aksi kustom (ikuti pola izin kustom yang sudah ada).
-- [ ] [A] Pastikan aksi Centang dan Batal Centang memanggil `Gate::authorize('UpdateStageStatus:TransProjectHd')` di `visible()` dan `action()`.
-- [ ] `docs/permision.md`: tabel "Izin aksi Project" ditambah Centang/Batal Centang dan Kelola Planning.
+- [x] [B] `config/filament-shield.php` → `custom_permissions`: `ManagePlanning:TransProjectHd` → `'Kelola Planning Project'`.
+- [x] [B] `RoleSeeder::ROLE_PERMISSIONS['PPIC']`: tambah `ManagePlanning:TransProjectHd`. Super admin otomatis.
+- [x] [B] `TransProjectHdPolicy`: tambah method `managePlanning()` bila policy dipakai untuk aksi kustom (ikuti pola izin kustom yang sudah ada).
+  Tidak ditambah: izin kustom lain (`ManageStages`, `Override`, dan seterusnya) tidak punya method policy; aksi memanggil `->authorize('ManagePlanning:TransProjectHd')` dan `Gate::authorize()` langsung, mengikuti pola itu.
+- [x] [A] Pastikan aksi Centang dan Batal Centang memanggil `Gate::authorize('UpdateStageStatus:TransProjectHd')` di `visible()` dan `action()`.
+- [x] `docs/permision.md`: tabel "Izin aksi Project" ditambah Centang/Batal Centang dan Kelola Planning.
+  Centang/Batal Centang sudah ditambahkan (paket A). Kelola Planning: paket B.
 
 ## 3. Notifikasi
 
-- [ ] [A] Tidak ada email baru yang diwajibkan SRS. `ProjectCreatedNotification` dan `TermReadyToBillNotification` berlaku apa adanya.
-- [ ] [B] Teks email project dibuat (`resources/views/emails/project-created.blade.php`): untuk project Konstruksi dengan flag aktif, tambah kalimat `"Langkah berikutnya: susun dan finalisasi planning."`. Konsultan tidak berubah.
+- [x] [A] Tidak ada email baru yang diwajibkan SRS. `ProjectCreatedNotification` dan `TermReadyToBillNotification` berlaku apa adanya.
+- [x] [B] Teks email project dibuat (`resources/views/emails/project-created.blade.php`): untuk project Konstruksi, tambah kalimat `"Langkah berikutnya: susun dan finalisasi planning."`. Konsultan tidak berubah.
 
 ## 4. Dashboard [A]
 
-- [ ] `TeknisStatsWidget`: stat **Project Konstruksi berjalan** (kategori konstruksi, `on_progress` + `blocked`).
+- [x] `TeknisStatsWidget`: stat **Project Konstruksi berjalan** (alur kerja konstruksi, `on_progress` + `blocked`).
 - [ ] [C] Opsional: stat **Project terlambat** = project Konstruksi dengan deviasi Kurva S minggu berjalan < −5. Menghitung ini memanggil kalkulator per project; batasi ke project aktif dan pertimbangkan biaya query. Lewati bila tidak diminta.
-- [ ] `ProjectStatusChart`: tidak berubah (status project sama).
+  Dilewati sesuai perintah 21 November 2026.
+- [x] `ProjectStatusChart`: tidak berubah (status project sama).
 
 ## Verifikasi
 

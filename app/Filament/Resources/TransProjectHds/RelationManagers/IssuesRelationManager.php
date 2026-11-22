@@ -6,6 +6,7 @@ use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\MsDocument;
+use App\Models\TransProjectDt;
 use App\Models\TransProjectIssue;
 use App\Services\Project\OpenProjectIssueService;
 use App\Services\Project\ResolveProjectIssueService;
@@ -58,7 +59,7 @@ class IssuesRelationManager extends RelationManager
                 ->schema([
                     DatePicker::make('issue_date')->label('Tanggal Kendala')->default(today())->required(),
                     Select::make('project_dt_id')->label('Tahap Terkait')->searchable()
-                        ->options(fn () => $this->getOwnerRecord()->stages()->orderBy('sequence')->pluck('work_name', 'id')),
+                        ->options(fn () => $this->stageOptions()),
                     Textarea::make('description')->label('Uraian Kendala')->required(),
                     FileUpload::make('attachments')->label('Lampiran')->multiple()
                         ->disk('local')->visibility('private')->directory(fn (): string => $this->attachmentDirectory())
@@ -121,6 +122,21 @@ class IssuesRelationManager extends RelationManager
                 ]),
             ]),
         ]);
+    }
+
+    /**
+     * Pilihan tahap terkait. Konstruksi memakai label "{urutan}. {nama}"; Konsultan tetap nama tahap saja.
+     *
+     * @return array<int, string>
+     */
+    private function stageOptions(): array
+    {
+        $project = $this->getOwnerRecord();
+        $stages = $project->stages()->orderBy('sequence')->get(['id', 'sequence', 'work_name']);
+
+        return $stages->mapWithKeys(fn (TransProjectDt $stage): array => [
+            $stage->id => $project->isConstruction() ? $stage->sequence.'. '.$stage->work_name : $stage->work_name,
+        ])->all();
     }
 
     private function attachmentDirectory(): string
