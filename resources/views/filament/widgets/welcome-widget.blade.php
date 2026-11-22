@@ -5,6 +5,7 @@
         <div class="sanitra-welcome-overlay"></div>
 
         <div class="sanitra-welcome-body">
+            <p class="sanitra-welcome-company">PT Sanitra Sapta Utama</p>
             <h2 class="sanitra-welcome-title">{{ $greeting }}, {{ $name }}</h2>
             <div class="sanitra-welcome-meta">
                 @if ($role)
@@ -20,7 +21,7 @@
             position: relative;
             overflow: hidden;
             border-radius: 0.75rem;
-            min-height: 136px;
+            min-height: 200px;
             display: flex;
             align-items: center;
         }
@@ -43,19 +44,28 @@
         .sanitra-welcome-body {
             position: relative;
             z-index: 1;
-            padding: 1.5rem 2rem;
+            padding: 2rem 2.25rem;
+        }
+
+        .sanitra-welcome-company {
+            margin: 0 0 0.5rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.62);
         }
 
         .sanitra-welcome-title {
             margin: 0;
-            font-size: 1.75rem;
+            font-size: 2rem;
             font-weight: 800;
             line-height: 1.2;
             color: #fff;
         }
 
         .sanitra-welcome-meta {
-            margin-top: 0.6rem;
+            margin-top: 0.85rem;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -75,6 +85,10 @@
         }
 
         @media (max-width: 640px) {
+            .sanitra-welcome {
+                min-height: 170px;
+            }
+
             .sanitra-welcome-body {
                 padding: 1.25rem 1.25rem;
             }
