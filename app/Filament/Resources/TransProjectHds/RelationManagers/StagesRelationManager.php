@@ -43,6 +43,8 @@ class StagesRelationManager extends RelationManager
 
     protected static ?string $title = 'Tahap';
 
+    protected static ?string $modelLabel = 'tahap';
+
     public function isReadOnly(): bool
     {
         return false;
@@ -122,18 +124,39 @@ class StagesRelationManager extends RelationManager
                     ->action(fn (array $data, Action $action) => $this->runAction($action, 'ManageStages:TransProjectHd',
                         fn () => app(ManageProjectStagesService::class)->execute($this->getOwnerRecord(), $data['stages']))),
             ])->recordActions([
-                ViewAction::make()->label('Detail')->schema([
-                    TextEntry::make('work_name')->label('Nama Tahap'),
-                    TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
-                    TextEntry::make('checked_at')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
-                        ->visible(fn (): bool => $this->isConstruction()),
-                    TextEntry::make('checkedBy.name')->label('Dicentang Oleh')->placeholder('—')
-                        ->visible(fn (): bool => $this->isConstruction()),
-                    TextEntry::make('planned_period')->label('Rencana Mulai – Selesai')
-                        ->state(fn (TransProjectDt $record): ?string => $this->plannedPeriod($record))->placeholder('—')
-                        ->visible(fn (): bool => $this->isConstruction()),
-                    TextEntry::make('notes')->label('Catatan')->placeholder('—'),
-                ]),
+                ViewAction::make()->label('Detail')
+                    ->modalHeading(fn (TransProjectDt $record): string => 'Detail Tahap '.$record->sequence.' · '.$record->work_name)
+                    ->modalWidth('2xl')
+                    ->schema([
+                        Grid::make(['default' => 2, 'sm' => 3])->schema([
+                            TextEntry::make('progress_weight')->label('Bobot')->suffix('%'),
+                            TextEntry::make('status.code')->label('Status')->badge()
+                                ->formatStateUsing(fn (string $state): string => ProjectStageStatus::from($state)->label())
+                                ->color(fn (string $state): string => ProjectStageStatus::from($state)->color())
+                                ->visible(fn (): bool => ! $this->isConstruction()),
+                            TextEntry::make('checked')->label('Selesai')->badge()
+                                ->state(fn (TransProjectDt $record): string => $record->isChecked() ? 'Sudah dicentang' : 'Belum')
+                                ->color(fn (TransProjectDt $record): string => $record->isChecked() ? 'success' : 'gray')
+                                ->visible(fn (): bool => $this->isConstruction()),
+                            TextEntry::make('editable')->label('Penguncian')->badge()
+                                ->state(fn (TransProjectDt $record): string => $record->isLocked() ? 'Terkunci (sudah ditagih)' : 'Dapat diubah')
+                                ->color(fn (TransProjectDt $record): string => $record->isLocked() ? 'warning' : 'gray')
+                                ->icon(fn (TransProjectDt $record): ?string => $record->isLocked() ? 'heroicon-o-lock-closed' : null),
+                            TextEntry::make('start_date')->label('Tanggal Mulai')->date('d M Y')->placeholder('—')
+                                ->visible(fn (): bool => ! $this->isConstruction()),
+                            TextEntry::make('end_date')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
+                                ->visible(fn (): bool => ! $this->isConstruction()),
+                            TextEntry::make('planned_period')->label('Rencana')
+                                ->state(fn (TransProjectDt $record): ?string => $this->plannedPeriod($record))->placeholder('—')
+                                ->visible(fn (): bool => $this->isConstruction()),
+                            TextEntry::make('checked_at')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
+                                ->visible(fn (): bool => $this->isConstruction()),
+                            TextEntry::make('checkedBy.name')->label('Dicentang Oleh')->placeholder('—')
+                                ->visible(fn (): bool => $this->isConstruction()),
+                        ]),
+                        TextEntry::make('work_detail')->label('Detail Pekerjaan')->bulleted()->placeholder('—'),
+                        TextEntry::make('notes')->label('Catatan')->placeholder('Tidak ada catatan.'),
+                    ]),
                 Action::make('editStage')->label('Ubah Tahap')->icon('heroicon-o-pencil-square')
                     ->authorize('ManageStages:TransProjectHd')
                     ->visible(fn (TransProjectDt $record): bool => $this->canManageStructure && ! $record->isLocked())

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { registerMasterResourceTests, selectOption } from './master-resource';
-import { rolePage } from '../flows/project-helpers';
-import { createDraftQuotation } from '../flows/quotation-helpers';
+import { rolePage } from '../flows/helpers/project-helpers';
+import { createDraftQuotation } from '../flows/helpers/quotation-helpers';
 
 registerMasterResourceTests({
   slug: 'project-types',

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { selectOption } from '../resources/master-resource';
+import { selectOption } from '../../resources/master-resource';
 import { submitCreate } from './quotation-helpers';
 
 // Helper paket B/C (Planning dan Kurva S Konstruksi). Lulus 22 November 2026 (run penuh 2x).

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
-import { ROLES, type RoleKey } from '../fixtures/roles';
-import { selectOption } from '../resources/master-resource';
+import { ROLES, type RoleKey } from '../../fixtures/roles';
+import { selectOption } from '../../resources/master-resource';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
 
 export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {

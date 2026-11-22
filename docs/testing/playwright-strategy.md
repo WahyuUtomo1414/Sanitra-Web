@@ -7,10 +7,12 @@
 | Infra (§2.1) | `auth.setup.ts`, `smoke.spec.ts`, `start-server.sh` | Terverifikasi |
 | Resource master (§2.2) | 10 file `resources/ms-*.spec.ts` | 60 passed / 36 skipped / 0 failed (6 Nov, 2x run) |
 | Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | Lulus (22 Nov, 2x run penuh) |
-| Flow Quotation → SO (§2.4) | `flows/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
-| Flow Konsultan (§2.4) | `flows/konsultan-project.spec.ts` (4 test) | Lulus (22 Nov, 2x run penuh) |
-| Flow Konstruksi (§2.4) | `flows/konstruksi-project.spec.ts` (4 test), `konstruksi-planning.spec.ts` (4), `konstruksi-s-curve.spec.ts` (3) | Lulus (22 Nov, 2x run penuh) |
-| Flow BAST (§2.4) | `flows/bast.spec.ts` (3 test) | Lulus di project Teknis (18, 21, dan 22 Nov) |
+| Flow Quotation → SO (§2.4) | `flows/umum/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
+| Flow Konsultan (§2.4) | `flows/konsultan/alur-project.spec.ts` (4 test), `bast.spec.ts` (2) | Lulus (22 Nov, 2x run penuh) |
+| Flow Konsultan, kasus tambahan (§2.4) | `flows/konsultan/alur-positif.spec.ts` (2), `alur-negatif.spec.ts` (5), `akses-role.spec.ts` (1) | Lulus (22 Nov, run pertama dan run penuh) |
+| Flow Konstruksi (§2.4) | `flows/konstruksi/alur-project.spec.ts` (4 test), `planning.spec.ts` (4), `kurva-s.spec.ts` (3), `bast.spec.ts` (1) | Lulus (22 Nov, 2x run penuh) |
+
+Run penuh setelah spec dipecah per tipe project dan 8 test Konsultan ditambahkan (22 November): 97 passed, 132 skipped, 1 failed (14,1 menit). Yang gagal hanya `umum/invoice-due-date-presets.spec.ts` (timeout; panel relation manager tertahan "Loading..."), yang lulus saat dijalankan sendiri (29 detik): flaky di run penuh, bukan akibat pemindahan folder. Delapan test Konsultan baru lulus di run tersendiri dan di run penuh. Spec preset lalu distabilkan: menunggu tombol Ubah Status tahap (muat ulang sekali bila panel tertahan) dan termin Siap Ditagih sebelum Finance membuka Buat Invoice; lulus 3x berturut-turut (`--repeat-each=3`). Di run yang sama `konsultan/alur-positif.spec.ts` (ditambah cek modal Detail Tahap) lulus 3x.
 
 Run penuh `npm run test:e2e` 22 November (setelah 5 test celah Konstruksi ditambahkan): 89 passed, 105 skipped, 0 failed (run penuh setelah perapian helper periode; satu run sebelumnya juga hijau). Sebelumnya 84 passed / 90 skipped. Skipped = test yang dibatasi ke satu project browser (mis. `chromium-teknis`) saat berjalan di project role lain.
 
@@ -65,19 +67,30 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
       master-resource.ts        # helper generik spec master
       ms-*.spec.ts              # 10 resource master
       trans-project-hd.spec.ts
-    flows/
-      quotation-helpers.ts
-      project-helpers.ts        # termasuk rolePage()
-      quotation-to-so.spec.ts
-      konsultan-project.spec.ts
-      planning-helpers.ts       # chooseFullDate, createPlanningProject, createConstructionProject
-      konstruksi-project.spec.ts
-      konstruksi-planning.spec.ts
-      konstruksi-s-curve.spec.ts
-      bast.spec.ts
+    flows/                      # dikelompokkan per tipe project sejak 22 November 2026
+      helpers/
+        quotation-helpers.ts
+        project-helpers.ts      # termasuk rolePage()
+        konsultan-helpers.ts    # updateStage, createInvoice (satu/banyak termin), recordPayment, confirmPayment
+        planning-helpers.ts     # chooseFullDate, createPlanningProject, createConstructionProject
+      umum/                     # alur penjualan yang dipakai semua tipe
+        quotation-to-so.spec.ts
+        invoice-due-date-presets.spec.ts
+      konsultan/
+        alur-project.spec.ts
+        alur-positif.spec.ts
+        alur-negatif.spec.ts
+        akses-role.spec.ts
+        bast.spec.ts
+      konstruksi/
+        alur-project.spec.ts
+        planning.spec.ts
+        kurva-s.spec.ts
+        bast.spec.ts
+      # support-service/ dibuat saat tipe itu mulai dikerjakan
   ```
 
-- **Auth:** Filament panel butuh login per role (enum `App\Enums\RoleName`: super_admin, Admin, Marketing, Finance, Teknis, PPIC). `auth.setup.ts` login **keenam role** secara serial dan menyimpan `storageState` masing-masing. `playwright.config.ts` hanya punya **4 project browser** (super-admin, marketing, finance, teknis); role Admin dan PPIC dipakai di dalam test lewat `rolePage(browser, 'ppic')` dari `flows/project-helpers.ts`. User test diambil dari `UserSeeder`.
+- **Auth:** Filament panel butuh login per role (enum `App\Enums\RoleName`: super_admin, Admin, Marketing, Finance, Teknis, PPIC). `auth.setup.ts` login **keenam role** secara serial dan menyimpan `storageState` masing-masing. `playwright.config.ts` hanya punya **4 project browser** (super-admin, marketing, finance, teknis); role Admin dan PPIC dipakai di dalam test lewat `rolePage(browser, 'ppic')` dari `flows/helpers/project-helpers.ts`. User test diambil dari `UserSeeder`.
 - **Data:** `start-server.sh` menjalankan `SanitraMasterSeeder` (termasuk role dan user) pada SQLite sementara sebelum suite. Test transaksi idealnya self-contained (buat data sendiri di dalam test / `beforeEach`), bukan bergantung urutan test lain.
 - **CI:** belum relevan sekarang (belum ada CI pipeline disebut di docs) — jalankan manual dulu lewat `npx playwright test`.
 
@@ -148,28 +161,32 @@ Semua 10 resource master punya spec dan lulus matriks penuh (4 role × permissio
 - `resources/trans-project-hd.spec.ts`: akses daftar dan tombol Buat Project per role, pilihan Sales Order, validasi tanggal, salinan tahap dari workflow. Lulus 22 November.
 - Quotation, Sales Order, Invoice, dan Payment belum punya spec resource. Lihat `resource-testing-strategy.md` §3.
 
-### 2.4 Business flow test — 6 file, semua hijau (22 November)
+### 2.4 Business flow test — dikelompokkan per tipe project
 
 Alur makro sekarang (tanpa DP wajib, lihat [`../bisnis-type/konsultan.md`](../bisnis-type/konsultan.md)):
 
 ```text
-Quotation ──Disetujui──► SO Berjalan                      ← flows/quotation-to-so.spec.ts
+Quotation ──Disetujui──► SO Berjalan                      ← flows/umum/quotation-to-so.spec.ts
    ──PPIC buat Project──► progress ≥ threshold ──► termin Siap Ditagih
           ──► Invoice ──► Payment Dikonfirmasi ──► termin Lunas
-                ──► project 100% + semua termin Lunas ──► SO Selesai   ← flows/konsultan-project.spec.ts
+                ──► project 100% + semua termin Lunas ──► SO Selesai   ← flows/konsultan/*.spec.ts
 Project Konstruksi ──► planning Draft ──► finalisasi ──► centang tahap ──► Kurva S
-                                                          ← flows/konstruksi-*.spec.ts
-Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/bast.spec.ts
+                                                          ← flows/konstruksi/*.spec.ts
+Project ──► BAST dibuat, dicetak, diunggah, terkunci       ← flows/<tipe>/bast.spec.ts
 ```
 
 | File | Isi | Status |
 | --- | --- | --- |
-| `flows/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Lulus 22 Nov |
-| `flows/konsultan-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Lulus 22 Nov |
-| `flows/konstruksi-project.spec.ts` | 4 test (Teknis): planning dari workflow difinalisasi lalu 11 tahap terbentuk, centang dengan tanggal, batal centang wajib alasan, invoice mengunci tahap dan override ke Belum selesai/Selesai, kendala membekukan centang, semua tahap + termin lunas menutup project dan SO | Lulus 22 Nov |
-| `flows/konstruksi-planning.spec.ts` | 4 test: redirect ke Planning, daftar masalah (tanggal kosong, total bobot 95), tanggal di luar periode `fi-disabled`, finalisasi, struktur tahap terkunci, halaman Final read-only, role tanpa `ManagePlanning`; project Draft tanpa tahap; tambah tahap baru + urut ulang lewat drag (item disembunyikan dulu, gerakan mouse bertahap) lalu finalisasi mengikuti urutan baru; Edit Project menolak periode yang membuat tahap planning keluar periode, periode diperlebar diterima | Lulus 22 Nov |
-| `flows/konstruksi-s-curve.spec.ts` | 3 test: periode 4 minggu di masa lalu, tahap 40/60, tabel M1–M4 rencana 20/60/80/100 dan realisasi 0/40/40/40, deviasi M2 −20,00%, grafik tampil, unduh PDF (contoh disimpan `Kurva-S-contoh.pdf` di folder hasil test); tanpa planning final → 403; kendala hari ini menandai minggu berjalan (`has-issue`, "Terkendala") dan daftar kendala ("Masih terbuka", tahap, 1 hari), setelah diselesaikan tanggal selesai tampil | Lulus 22 Nov |
-| `flows/bast.spec.ts` | 3 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci; BAST I dan BAST II pada project Konstruksi (tahap dari planning final, tidak mencentang tahap) | Lulus 18, 21, dan 22 Nov |
+| `flows/umum/quotation-to-so.spec.ts` | 3 test (Marketing): threshold duplikat ditolak (S-02), Ditolak tanpa SO, revisi lalu disetujui menghasilkan tepat satu SO (S-01) | Lulus 22 Nov |
+| `flows/konsultan/alur-project.spec.ts` | 4 test (project Teknis, memakai PPIC/Finance/super_admin lewat `rolePage`): struktur tahap, progress, Ready to Bill, invoice, kunci tahap, pembayaran, penutupan otomatis, kendala, override, void invoice, tutup SO manual | Lulus 22 Nov |
+| `flows/konstruksi/alur-project.spec.ts` | 4 test (Teknis): planning dari workflow difinalisasi lalu 11 tahap terbentuk, centang dengan tanggal, batal centang wajib alasan, invoice mengunci tahap dan override ke Belum selesai/Selesai, kendala membekukan centang, semua tahap + termin lunas menutup project dan SO | Lulus 22 Nov |
+| `flows/konstruksi/planning.spec.ts` | 4 test: redirect ke Planning, daftar masalah (tanggal kosong, total bobot 95), tanggal di luar periode `fi-disabled`, finalisasi, struktur tahap terkunci, halaman Final read-only, role tanpa `ManagePlanning`; project Draft tanpa tahap; tambah tahap baru + urut ulang lewat drag (item disembunyikan dulu, gerakan mouse bertahap) lalu finalisasi mengikuti urutan baru; Edit Project menolak periode yang membuat tahap planning keluar periode, periode diperlebar diterima | Lulus 22 Nov |
+| `flows/konstruksi/kurva-s.spec.ts` | 3 test: periode 4 minggu di masa lalu, tahap 40/60, tabel M1–M4 rencana 20/60/80/100 dan realisasi 0/40/40/40, deviasi M2 −20,00%, grafik tampil, unduh PDF (contoh disimpan `Kurva-S-contoh.pdf` di folder hasil test); tanpa planning final → 403; kendala hari ini menandai minggu berjalan (`has-issue`, "Terkendala") dan daftar kendala ("Masih terbuka", tahap, 1 hari), setelah diselesaikan tanggal selesai tampil | Lulus 22 Nov |
+| `flows/konsultan/bast.spec.ts` | 2 test (project Teknis): akses menu per role; buat dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus 18, 21, dan 22 Nov |
+| `flows/konstruksi/bast.spec.ts` | 1 test (Teknis): BAST I dan BAST II pada project Konstruksi (tahap dari planning final, tidak mencentang tahap) | Lulus 22 Nov |
+| `flows/konsultan/alur-positif.spec.ts` | 2 test (Marketing): label tipe "Konsultan" tanpa "(Konsultan)", PDF quotation, project tanpa Planning/Kurva S/Centang, Sedang Dikerjakan tidak menambah progress (K-03); termin threshold 0 Siap Ditagih saat project dibuat, dua threshold terlampaui sekaligus (K-11), satu invoice dua termin, PDF invoice, kwitansi | Lulus 22 Nov |
+| `flows/konsultan/alur-negatif.spec.ts` | 5 test (Marketing): Kirim hilang bila termin ≠ 100% atau tanpa item (BR-01); quotation Dikirim terkunci, edit 403 (BR-11); pembayaran ditolak (alasan wajib) tidak mengubah invoice/termin/SO, Pending mengunci batal invoice dan pembayaran kedua, Tutup SO ditolak selama invoice Belum Dibayar, invoice Lunas tidak bisa dibatalkan; Terkendala membekukan Ubah Status dan Override tetapi invoice tetap bisa dibuat (K-18), Teknis tidak bisa menyelesaikan kendala; satu SO satu project (K-01), tahap Terkendala wajib catatan dan tidak menambah progress | Lulus 22 Nov |
+| `flows/konsultan/akses-role.spec.ts` | 1 test (Marketing + PPIC/Teknis/Finance): tombol quotation, SO, project, kendala, invoice, dan pembayaran per role; URL tanpa izin 403; pembanding role yang berhak | Lulus 22 Nov |
 
 **Pelajaran run Konstruksi 22 November** (semua bersumber dari timing/selector, kecuali satu bug aplikasi):
 

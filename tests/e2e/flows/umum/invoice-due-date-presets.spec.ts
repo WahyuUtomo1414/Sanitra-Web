@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ROLES } from '../fixtures/roles';
-import { selectOption } from '../resources/master-resource';
-import { approvedOrder, chooseDate, createProject, openTab, rolePage, rowWith } from './project-helpers';
-import { visibleDialog } from './quotation-helpers';
+import { ROLES } from '../../fixtures/roles';
+import { selectOption } from '../../resources/master-resource';
+import { expectTerm, updateStage } from '../helpers/konsultan-helpers';
+import { approvedOrder, chooseDate, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
+import { visibleDialog } from '../helpers/quotation-helpers';
 
-// Preset Jatuh Tempo (DatePickerWithPresets). Ditulis 22 November 2026, BELUM PERNAH DIJALANKAN.
+// Preset Jatuh Tempo (DatePickerWithPresets). Ditulis 22 November 2026; lulus saat dijalankan sendiri, sempat timeout
+// di run penuh, lalu distabilkan (tunggu tombol tahap dan status termin Siap Ditagih).
 
 // Infolist memakai ->date('d M Y'); singkatan bulan mengikuti locale aplikasi (en atau id).
 const MONTHS = [['Jan'], ['Feb'], ['Mar'], ['Apr'], ['May', 'Mei'], ['Jun'], ['Jul'], ['Aug', 'Agu', 'Agt'], ['Sep'],
@@ -34,6 +36,24 @@ async function choosePreset(page: Page, label: string, preset: string): Promise<
   return picker;
 }
 
+/**
+ * Buka tab Tahap sampai tombol Ubah Status tahap tersedia. Di run penuh panel lazy relation manager sempat
+ * tertahan "Loading..." walau heading sudah tampil; klik tanpa batas waktu lalu menunggu sampai test timeout.
+ */
+async function openStagesTable(page: Page, stage: string): Promise<void> {
+  const changeStatus = rowWith(page, stage).getByRole('button', { name: 'Ubah Status' });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await openTab(page, 'Tahap');
+    try {
+      await expect(changeStatus).toBeVisible({ timeout: 15_000 });
+      return;
+    } catch (error) {
+      if (attempt === 1) throw error;
+      await page.reload();
+    }
+  }
+}
+
 async function dueDateEntry(page: Page): Promise<Locator> {
   return page.locator('.fi-in-entry').filter({ hasText: 'Jatuh Tempo' }).first();
 }
@@ -53,11 +73,12 @@ test.describe('Preset Jatuh Tempo invoice', () => {
     try {
       const order = await approvedOrder(marketing);
       await createProject(page, order.url);
-      await openTab(page, 'Tahap');
-      await rowWith(page, stage).getByRole('button', { name: 'Ubah Status' }).click();
-      await selectOption(page, 'Status', 'Selesai');
-      await visibleDialog(page).locator('button[type="submit"]').click();
+      await openStagesTable(page, stage);
+      await updateStage(page, stage, 'Selesai');
       await expect(visibleDialog(page)).toBeHidden();
+      // Tunggu termin benar-benar Siap Ditagih; tanpa ini tombol Buat Invoice bisa belum ada dan klik menunggu
+      // sampai batas waktu test (gagal di run penuh 22 November).
+      await expectTerm(finance, order.url, 'Termin Awal', 'Siap Ditagih');
 
       // Buat Invoice: Tanggal Invoice bawaan = hari ini, preset "3 hari" → hari ini + 3.
       const today = new Date();

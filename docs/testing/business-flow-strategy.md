@@ -35,15 +35,19 @@ Setiap transisi "Sistem" WAJIB di-assert — ini bagian paling rawan regresi kar
 
 | File | Isi | Status |
 | --- | --- | --- |
-| `flows/quotation-to-so.spec.ts` | Lihat [quotation-to-sales-order.md](quotation-to-sales-order.md) | Belum dijalankan sejak ditulis ulang 15 Nov |
-| `flows/konsultan-project.spec.ts` | Struktur tahap dan bobot 100 (K-05), progress, Ready to Bill (K-11), invoice dan kunci tahap (K-12), pembayaran, penutupan otomatis, kendala (K-17 s/d K-20), override (K-14), void invoice, tutup SO manual | Belum dijalankan |
-| `flows/bast.spec.ts` | Akses menu per role; buat BAST dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus di project Teknis (18 dan 21 Nov) |
+| `flows/umum/quotation-to-so.spec.ts` | Lihat [quotation-to-sales-order.md](quotation-to-sales-order.md) | Lulus 22 Nov (2x run penuh) |
+| `flows/konsultan/alur-project.spec.ts` | Struktur tahap dan bobot 100 (K-05), progress, Ready to Bill (K-11), invoice dan kunci tahap (K-12), pembayaran, penutupan otomatis, kendala (K-17 s/d K-20), override (K-14), void invoice, tutup SO manual | Lulus 22 Nov (2x run penuh) |
+| `flows/konsultan/bast.spec.ts`, `flows/konstruksi/bast.spec.ts` | Akses menu per role; buat BAST dari project, cetak PDF, unggah bertanda tangan, terkunci | Lulus di project Teknis (18, 21, dan 22 Nov) |
 
-Spec flow dibatasi satu project browser lewat `test.skip(info.project.name !== ...)`; role lain dibuka di dalam test dengan `rolePage(browser, '<role>')` dari `flows/project-helpers.ts`.
+Spec Konsultan tambahan: `flows/konsultan/alur-positif.spec.ts`, `alur-negatif.spec.ts`, `akses-role.spec.ts` (lulus 22 November 2026; rincian di [`playwright-strategy.md`](./playwright-strategy.md) §2.4). Mulai 22 November spec flow dikelompokkan per tipe project: `flows/umum/`, `flows/konsultan/`, `flows/konstruksi/`, dan nanti `flows/support-service/`.
+
+Spec flow dibatasi satu project browser lewat `test.skip(info.project.name !== ...)`; role lain dibuka di dalam test dengan `rolePage(browser, '<role>')` dari `flows/helpers/project-helpers.ts`.
 
 ## 3. Celah prioritas
 
-1. Jalankan `quotation-to-so` dan `konsultan-project` sekali, lalu stabilkan sampai dua kali hijau berturut-turut.
+Status 22 November: butir 2, 4, 5, 6, 9, 10 (bagian K-01), dan sebagian 7 (dua threshold sekaligus) sudah dicakup spec Konsultan tambahan dan lulus 22 November.
+
+1. ~~Jalankan `quotation-to-so` dan `konsultan/alur-project` sekali, lalu stabilkan sampai dua kali hijau berturut-turut.~~ Selesai 22 November (2x run penuh hijau).
 2. **Role negatif:** Finance/Teknis/PPIC mencoba Kirim, Setujui, atau Tolak Quotation; Marketing dan Teknis membuka URL Invoice/Payment harus 403; Marketing/Finance tidak bisa Buat Project, Catat Kendala, atau Sunting Struktur.
 3. **BAST:** B-01 (project Dibatalkan), B-02 (tahap milik project lain), B-05 (periode terbalik), hapus Draft, BAST terkunci tidak bisa Ubah/Hapus/Unggah ulang, banyak BAST per project (B-09), B-10 (status project/SO/termin tidak berubah). Lihat [`../task/bast/README.md`](../task/bast/README.md) §10.
 4. **BR-01 saat Kirim:** total termin bukan 100% atau tanpa item → tombol Kirim hilang dan pesan muncul.

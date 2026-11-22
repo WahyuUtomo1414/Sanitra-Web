@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { selectOption } from '../resources/master-resource';
+import { selectOption } from '../../resources/master-resource';
 
 const quotationIndex = '/dashboard/quotations';
 const orderIndex = '/dashboard/sales-orders';

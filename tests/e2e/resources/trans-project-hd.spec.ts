@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { approvedOrder, createProject, fillProject, openTab, rolePage, rowWith } from '../flows/project-helpers';
-import { submitCreate, visibleDialog } from '../flows/quotation-helpers';
+import { approvedOrder, createProject, fillProject, openTab, rolePage, rowWith } from '../flows/helpers/project-helpers';
+import { submitCreate, visibleDialog } from '../flows/helpers/quotation-helpers';
 
 import { selectOption } from './master-resource';
 
