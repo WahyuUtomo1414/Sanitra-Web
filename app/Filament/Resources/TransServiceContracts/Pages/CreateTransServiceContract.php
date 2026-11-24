@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransServiceContracts\Pages;
 
+use App\Filament\Resources\TransServiceContracts\Schemas\TransServiceContractForm;
 use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
 use App\Models\TransProjectHd;
 use App\Services\ServiceContract\CreateServiceContractService;
@@ -20,6 +21,7 @@ class CreateTransServiceContract extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         $project = TransProjectHd::query()->findOrFail($data['project_hd_id']);
+        $data['end_date'] = TransServiceContractForm::endDate($data['start_date'], $data['duration_months']);
 
         try {
             return app(CreateServiceContractService::class)->execute($project, $data);

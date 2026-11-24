@@ -33,7 +33,7 @@ class MsServiceChecklistHdResource extends Resource
 
     protected static ?string $navigationLabel = 'Daftar Pekerjaan IPAL';
 
-    protected static ?string $modelLabel = 'Grup Pekerjaan IPAL';
+    protected static ?string $modelLabel = 'Daftar Pekerjaan IPAL';
 
     protected static ?string $pluralModelLabel = 'Daftar Pekerjaan IPAL';
 

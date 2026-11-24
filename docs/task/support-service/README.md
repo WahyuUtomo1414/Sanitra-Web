@@ -1,6 +1,6 @@
 # Support Service
 
-**Status:** rancangan tabel dan paket task lengkap, 24 November 2026. Belum ada kode.
+**Status:** dikerjakan 24 November 2026 di branch `feat/support-service` (task 00–08). Q1–Q6 memakai jawaban bawaan di [00-prasyarat.md](00-prasyarat.md). Migration dan seeder belum dijalankan di MySQL lokal.
 
 **Acuan:** SRS v2.0 §3.8 (alur makro), template Excel dari Sanitra di `Berkas/Draft/` (`Lembar Kerja Harian (1).xlsx`, `Laporan Pemeliharaan IPAL (1).xlsx`). Rincian tabel ada di [01-tabel.md](01-tabel.md).
 
@@ -78,11 +78,21 @@ Kerjakan berurutan. Item yang bergantung pada pertanyaan terbuka ditandai **[Q1]
 | [08-testing-e2e.md](08-testing-e2e.md) | Spec Playwright master, alur positif/negatif, hold, akses role, pengingat |
 
 - [x] Rancangan tabel
-- [ ] 00 Prasyarat (jawab Q1–Q6)
-- [ ] 02 Model dan migration
-- [ ] 03 Service
-- [ ] 04 Filament
-- [ ] 05 LKH mobile
-- [ ] 06 Laporan PDF
-- [ ] 07 Permission, notifikasi, job, dashboard
-- [ ] 08 E2E
+- [x] 00 Prasyarat (Q1–Q6 memakai jawaban bawaan; belum dikonfirmasi pemilik project)
+- [x] 02 Model dan migration
+- [x] 03 Service
+- [x] 04 Filament
+- [x] 05 LKH mobile
+- [x] 06 Laporan PDF
+- [x] 07 Permission, notifikasi email, job (widget dashboard belum)
+- [x] 08 E2E
+
+## 6. Perbedaan implementasi dari rancangan
+
+| Rancangan | Implementasi | Alasan |
+| --- | --- | --- |
+| Tanggal mulai dan akhir dipilih dengan DatePicker | **Mulai Pelaksanaan** dipilih dari daftar bulan (selalu tanggal 1) dan **Lama Kontrak (bulan)** diisi angka (minimal 12); akhir pelaksanaan dihitung otomatis | Mencegah tanggal yang salah; lebih mudah di layar kecil |
+| Notifikasi database (panel) untuk LKH ditolak dan issue | Tidak dibuat; operator melihat status Ditolak dan alasannya di halaman Isi LKH. Pengingat perpanjangan lewat email | Panel belum punya tabel `notifications` dan lonceng notifikasi |
+| Izin `ResolveIssue` untuk Finance dan Teknis | Tidak ditambahkan ke `RoleSeeder`. Untuk project Support Service, `ProjectIssueAccess` mengizinkan Finance/Teknis mencatat dan hanya role pembuat (atau Super Admin) menyelesaikan | Tidak mengubah aturan kendala Konsultan dan Konstruksi (Q6) |
+| Widget dashboard (kepatuhan jadwal, LKH menunggu verifikasi, kontrak akan berakhir, tunggakan) | Belum dibuat | Di luar alur inti; dikerjakan setelah alur disetujui |
+| Persentase termin bilangan bulat | `decimal(5,2)` di `trans_sales_term`, `trans_sales_invoice_dt`, `ms_term_dt`; model meng-cast ke float sehingga tampilan lama tetap "40%" | Q1: 11 × 8,33% + 8,37% = 100% |

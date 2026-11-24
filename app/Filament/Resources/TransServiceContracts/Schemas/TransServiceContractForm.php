@@ -8,6 +8,7 @@ use App\Enums\Status\ProjectStatus;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\TransServiceContract;
+use App\Services\Quotation\TermScheduleRules;
 use App\Services\ServiceContract\ServicePeriodPlanner;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\CheckboxList;
@@ -49,9 +50,9 @@ class TransServiceContractForm
                         ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                     DatePicker::make('transaction_date')
                         ->label('Tanggal Kontrak')
+                        ->native(false)
                         ->default(today())
-                        ->required()
-                        ->live(),
+                        ->required(),
                     TextInput::make('location')
                         ->label('Lokasi IPAL')
                         ->required()
@@ -70,17 +71,21 @@ class TransServiceContractForm
                         ->helperText('Pilih tepat 3 hari.')
                         ->visible(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value)
                         ->required(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value),
-                    DatePicker::make('start_date')
+                    Select::make('start_date')
                         ->label('Mulai Pelaksanaan')
-                        ->helperText('Wajib tanggal 1.')
+                        ->helperText('Pelaksanaan selalu dimulai tanggal 1.')
+                        ->options(fn (?TransServiceContract $record): array => self::startMonthOptions($record?->start_date?->toDateString()))
                         ->required()
                         ->live(),
-                    DatePicker::make('end_date')
-                        ->label('Akhir Pelaksanaan')
-                        ->helperText('Wajib tanggal terakhir bulan. Masa kontrak minimal 12 bulan.')
+                    TextInput::make('duration_months')
+                        ->label('Lama Kontrak (bulan)')
+                        ->integer()
+                        ->minValue(TermScheduleRules::MIN_MONTHLY_TERMS)
+                        ->default(TermScheduleRules::MIN_MONTHLY_TERMS)
+                        ->helperText('Minimal 12 bulan. Berakhir di akhir bulan terakhir.')
                         ->required()
-                        ->live(),
-                    Text::make(fn (Get $get): string => self::summary($get('start_date'), $get('end_date')))
+                        ->live(onBlur: true),
+                    Text::make(fn (Get $get): string => self::summary($get('start_date'), $get('duration_months')))
                         ->columnSpanFull(),
                     Select::make('supervisor_employee_id')
                         ->label('Supervisor')
@@ -142,23 +147,48 @@ class TransServiceContractForm
         return $state instanceof ServiceType ? $state->value : $state;
     }
 
-    private static function summary(mixed $start, mixed $end): string
+    /**
+     * Pilihan bulan mulai pelaksanaan (tanggal 1): 3 bulan ke belakang sampai 12 bulan ke depan.
+     *
+     * @return array<string, string>
+     */
+    public static function startMonthOptions(?string $current = null): array
     {
-        if (blank($start) || blank($end)) {
-            return 'Jumlah bulan dan tanggal pengingat perpanjangan dihitung setelah tanggal pelaksanaan diisi.';
+        $first = CarbonImmutable::today()->startOfMonth()->subMonths(3);
+        $months = collect(range(0, 15))->map(fn (int $offset): CarbonImmutable => $first->addMonths($offset));
+
+        if ($current !== null) {
+            $months->prepend(CarbonImmutable::parse($current));
+        }
+
+        return $months->unique(fn (CarbonImmutable $month): string => $month->toDateString())
+            ->sortBy(fn (CarbonImmutable $month): string => $month->toDateString())
+            ->mapWithKeys(fn (CarbonImmutable $month): array => [$month->toDateString() => '1 '.$month->locale('id')->translatedFormat('F Y')])
+            ->all();
+    }
+
+    /** Akhir pelaksanaan = akhir bulan ke-n sejak bulan mulai. */
+    public static function endDate(string $start, int|string $months): string
+    {
+        return CarbonImmutable::parse($start)->startOfMonth()->addMonthsNoOverflow(max(1, (int) $months) - 1)->endOfMonth()->toDateString();
+    }
+
+    private static function summary(mixed $start, mixed $months): string
+    {
+        if (blank($start) || blank($months) || (int) $months < 1) {
+            return 'Akhir pelaksanaan dan tanggal pengingat perpanjangan dihitung setelah bulan mulai dan lama kontrak diisi.';
         }
 
         try {
-            $startDate = CarbonImmutable::parse($start);
-            $endDate = CarbonImmutable::parse($end);
+            $endDate = CarbonImmutable::parse(self::endDate((string) $start, $months));
         } catch (Throwable) {
             return '';
         }
 
         return sprintf(
-            'Masa pelaksanaan %d bulan (perlu %d termin bulanan di sales order). Pengingat perpanjangan ke Marketing: %s.',
-            ServicePeriodPlanner::monthCount($startDate, $endDate),
-            ServicePeriodPlanner::monthCount($startDate, $endDate),
+            'Berakhir %s (%d termin bulanan di sales order). Pengingat perpanjangan ke Marketing: %s.',
+            $endDate->locale('id')->translatedFormat('d F Y'),
+            (int) $months,
             ServicePeriodPlanner::renewalReminderDate($endDate)->locale('id')->translatedFormat('d F Y'),
         );
     }
