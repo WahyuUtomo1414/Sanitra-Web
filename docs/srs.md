@@ -46,6 +46,9 @@ Perubahan mikro diperkirakan sedikit dan terutama ada di Konstruksi dan Support 
 | 4 | `trans_sales_term.percentage` desimal dan kolom `trigger_type` | Ditunda sampai Support Service dikerjakan | Belum diperlukan Konsultan |
 | 5 | Tipe project (Konsultan, Konstruksi, Support Service, atau tipe lain) menentukan alur | Kolom `ms_project_type.category` (enum `ProjectCategory`, label **Alur Kerja**) memilih mesin alur. Tipe tetap menyimpan nama, perusahaan, dan master workflow; beberapa tipe boleh berbagi satu alur. Alur dikunci setelah tipe dipakai quotation atau project. Full/Half Service tetap `service_type` di kontrak, bukan tipe | Tipe bisa bertambah (perusahaan lain, varian pekerjaan) tanpa mengubah kode; logika tidak bergantung pada nama tipe |
 | BAST | Master butir, template, dan jawaban per butir (lima tabel) | Satu tabel `trans_bast` berisi nama, periode, dan laporan pekerjaan, mengikuti contoh dokumen dari Sanitra | Sanitra memilih format dokumennya sendiri yang lebih sederhana |
+| 6 | Support Service: periode 30 hari sejak tanggal mulai kontrak | Periode per bulan kalender; pelaksanaan wajib mulai tanggal 1, masa kontrak minimal 12 bulan | Keputusan pemilik project 24 November 2026; rancangan di [task/support-service/](task/support-service/README.md) |
+| 7 | Support Service: Laporan Pemeliharaan bertanda tangan menjadi dasar penagihan periode | Termin periode Siap Ditagih di tanggal 1 (tagih di awal); laporan bertanda tangan hanya syarat menutup periode. Layanan tetap berjalan walau belum dibayar; tunggakan ditangani Finance lewat project issue yang menangguhkan layanan | Keputusan pemilik project 24 November 2026 |
+| 8 | Support Service: Laporan Pemeliharaan dikelompokkan per frekuensi (harian, mingguan, bulanan) | Laporan mengikuti daftar pekerjaan Lembar Kerja Harian; tanpa kolom frekuensi | Arahan pelanggan Sanitra (24 November 2026) |
 
 Tambahkan baris baru di tabel ini setiap kali ada keputusan teknis yang berbeda dari SRS.
 
