@@ -20,6 +20,11 @@ class CheckTermReadyToBillService
             throw new DomainException('Progress proyek harus berada di antara 0 dan 100%.');
         }
 
+        // Support Service: termin bulanan ditagih saat periode layanan dimulai (ActivateServicePeriodsService).
+        if ($order->project?->isSupportService()) {
+            return 0;
+        }
+
         return DB::transaction(function () use ($order, $progressPercentage): int {
             $readyStatusId = MsStatus::query()
                 ->where('type', TermStatus::type()->value)

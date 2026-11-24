@@ -8,6 +8,10 @@
     <p style="color:#374151;margin:0 0 4px;font-size:14px;line-height:1.6;">
       Langkah berikutnya: susun dan finalisasi planning.
     </p>
+  @elseif ($project->isSupportService())
+    <p style="color:#374151;margin:0 0 4px;font-size:14px;line-height:1.6;">
+      Langkah berikutnya: buat kontrak layanan (lokasi, jenis layanan, operator lapangan).
+    </p>
   @endif
 
   <x-emails.partials.transaction-table :rows="[

@@ -3,10 +3,12 @@
 namespace App\Services\Project;
 
 use App\Enums\AutoCodePrefix;
+use App\Enums\ProjectCategory;
 use App\Enums\RoleName;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\MsEmployee;
+use App\Models\MsProjectType;
 use App\Models\MsProjectWorkflow;
 use App\Models\MsStatus;
 use App\Models\TransProjectHd;
@@ -55,13 +57,16 @@ class CreateProjectFromSalesOrderService
                 throw new DomainException('PIC harus karyawan aktif dari perusahaan penerbit.');
             }
 
+            $isSupportService = MsProjectType::query()->find($order->project_type_id)?->category === ProjectCategory::SupportService;
+
             $workflows = MsProjectWorkflow::query()
                 ->where('type_id', $order->project_type_id)
                 ->where('active', true)
                 ->orderBy('sequence')
                 ->get();
 
-            if ($workflows->isEmpty() || (int) $workflows->sum('progress_weight') !== 100) {
+            // Support Service tidak memakai tahap: pekerjaan berjalan lewat kontrak layanan dan periode bulanan.
+            if (! $isSupportService && ($workflows->isEmpty() || (int) $workflows->sum('progress_weight') !== 100)) {
                 throw new DomainException('Workflow project aktif harus memiliki total bobot 100%.');
             }
 
@@ -90,13 +95,16 @@ class CreateProjectFromSalesOrderService
             ]);
 
             // KS-09: project Konstruksi menunggu planning final sebelum punya tahap.
-            if ($project->isConstruction()) {
-                $this->createPlanning->execute($project, $workflows);
-            } else {
-                $this->createStages->execute($project, $workflows);
-            }
+            // Support Service: tanpa tahap; termin bulanan baru Siap Ditagih saat periode kontrak dimulai.
+            if (! $isSupportService) {
+                if ($project->isConstruction()) {
+                    $this->createPlanning->execute($project, $workflows);
+                } else {
+                    $this->createStages->execute($project, $workflows);
+                }
 
-            $this->checkTerms->execute($order, 0);
+                $this->checkTerms->execute($order, 0);
+            }
 
             DB::afterCommit(fn () => $this->notifyProjectCreated($project));
 

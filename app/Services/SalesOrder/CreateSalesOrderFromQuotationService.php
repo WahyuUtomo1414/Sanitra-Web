@@ -10,6 +10,7 @@ use App\Models\MsStatus;
 use App\Models\TransSalesOrderHd;
 use App\Models\TransSalesQuotationHd;
 use App\Services\Shared\GenerateCodeService;
+use App\Support\Terms\TermPercentage;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +39,7 @@ class CreateSalesOrderFromQuotationService
             throw new DomainException('Item dan termin quotation wajib tersedia.');
         }
 
-        if ($quotation->terms->sum('percentage') !== 100) {
+        if (! TermPercentage::isComplete($quotation->terms->pluck('percentage'))) {
             throw new DomainException('Skema termin quotation harus berjumlah 100%.');
         }
 

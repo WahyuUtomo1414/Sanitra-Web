@@ -44,6 +44,7 @@ class SanitraMasterSeeder extends Seeder
                     BankAccountSeeder::class,
                     StatusSeeder::class,
                     TermSeeder::class,
+                    ServiceChecklistSeeder::class,
                 ]);
             });
         } finally {

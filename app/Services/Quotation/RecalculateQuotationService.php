@@ -4,6 +4,7 @@ namespace App\Services\Quotation;
 
 use App\Enums\VatType;
 use App\Models\TransSalesQuotationHd;
+use App\Support\Terms\TermPercentage;
 use DomainException;
 
 class RecalculateQuotationService
@@ -44,7 +45,7 @@ class RecalculateQuotationService
     public function termAmounts(TransSalesQuotationHd $quotation): void
     {
         $terms = $quotation->terms()->orderBy('sequence')->get();
-        $hasCompleteAllocation = $terms->sum('percentage') === 100;
+        $hasCompleteAllocation = TermPercentage::isComplete($terms->pluck('percentage'));
         $lastTermId = $hasCompleteAllocation ? $terms->last()?->id : null;
         $allocated = '0.000000';
         $grandTotal = (string) $quotation->grand_total;
@@ -52,7 +53,7 @@ class RecalculateQuotationService
         foreach ($terms as $term) {
             $amount = $term->id === $lastTermId
                 ? bcsub($grandTotal, $allocated, 6)
-                : bcdiv(bcmul($grandTotal, (string) $term->percentage, 6), '100', 6);
+                : bcdiv(bcmul($grandTotal, number_format((float) $term->percentage, 2, '.', ''), 6), '100', 6);
 
             $term->update(['amount' => $amount]);
             $allocated = bcadd($allocated, $amount, 6);

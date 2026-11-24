@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
+use App\Enums\RoleName;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
@@ -9,6 +10,7 @@ use App\Models\MsDocument;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectIssue;
 use App\Services\Project\OpenProjectIssueService;
+use App\Services\Project\ProjectIssueAccess;
 use App\Services\Project\ResolveProjectIssueService;
 use DomainException;
 use Filament\Actions\Action;
@@ -25,7 +27,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -50,23 +51,25 @@ class IssuesRelationManager extends RelationManager
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectIssueStatus::from($state)->label())
                 ->color(fn (string $state): string => ProjectIssueStatus::from($state)->color()),
+            TextColumn::make('raised_by_role')->label('Dicatat (Role)')->placeholder('-')
+                ->formatStateUsing(fn (?string $state): string => $state === RoleName::SuperAdmin->value ? 'Super Admin' : (string) $state),
             TextColumn::make('resolvedBy.name')->label('Diselesaikan Oleh'),
             TextColumn::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i'),
         ])->headerActions([
             Action::make('openIssue')->label('Catat Kendala')
-                ->authorize('CreateIssue:TransProjectHd')
-                ->visible(fn (): bool => in_array($this->getOwnerRecord()->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true))
+                ->visible(fn (): bool => ProjectIssueAccess::canOpen($this->getOwnerRecord(), auth()->user()) && in_array($this->getOwnerRecord()->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true))
                 ->schema([
                     DatePicker::make('issue_date')->label('Tanggal Kendala')->default(today())->required(),
                     Select::make('project_dt_id')->label('Tahap Terkait')->searchable()
-                        ->options(fn () => $this->stageOptions()),
+                        ->options(fn () => $this->stageOptions())
+                        ->hidden(fn (): bool => $this->getOwnerRecord()->isSupportService()),
                     Textarea::make('description')->label('Uraian Kendala')->required(),
                     FileUpload::make('attachments')->label('Lampiran')->multiple()
                         ->disk('local')->visibility('private')->directory(fn (): string => $this->attachmentDirectory())
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)
                         ->storeFileNamesIn('attachment_names')->preventFilePathTampering(),
                 ])->action(function (array $data, Action $action): void {
-                    Gate::authorize('CreateIssue:TransProjectHd');
+                    abort_unless(ProjectIssueAccess::canOpen($this->getOwnerRecord(), auth()->user()), 403);
 
                     try {
                         DB::transaction(function () use ($data): void {
@@ -89,11 +92,12 @@ class IssuesRelationManager extends RelationManager
                     $this->reloadProject();
                 }),
         ])->recordActions([
-            Action::make('resolve')->label('Selesaikan')->authorize('ResolveIssue:TransProjectHd')
-                ->visible(fn (TransProjectIssue $record): bool => $record->status?->code === ProjectIssueStatus::Open->value)
+            Action::make('resolve')->label('Selesaikan')
+                ->visible(fn (TransProjectIssue $record): bool => $record->status?->code === ProjectIssueStatus::Open->value
+                    && ProjectIssueAccess::canResolve($record, auth()->user()))
                 ->schema([Textarea::make('resolution_notes')->label('Catatan Penyelesaian')->required()])
                 ->action(function (TransProjectIssue $record, array $data, Action $action): void {
-                    Gate::authorize('ResolveIssue:TransProjectHd');
+                    abort_unless(ProjectIssueAccess::canResolve($record, auth()->user()), 403);
 
                     try {
                         app(ResolveProjectIssueService::class)->execute($record, $data['resolution_notes']);

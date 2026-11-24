@@ -14,4 +14,7 @@ enum StatusType: string
     case Payment = 'payment';
     case Bast = 'bast';
     case Planning = 'planning';
+    case ServiceContract = 'service_contract';
+    case ServicePeriod = 'service_period';
+    case ServiceDaily = 'service_daily';
 }

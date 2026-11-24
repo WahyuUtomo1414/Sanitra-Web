@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TransSalesTerm extends Model
@@ -24,6 +25,7 @@ class TransSalesTerm extends Model
         return [
             'amount' => 'decimal:6',
             'is_retention' => 'boolean',
+            'percentage' => 'float',
         ];
     }
 
@@ -45,5 +47,10 @@ class TransSalesTerm extends Model
     public function invoiceDetails(): HasMany
     {
         return $this->hasMany(TransSalesInvoiceDt::class, 'sales_term_id');
+    }
+
+    public function servicePeriod(): HasOne
+    {
+        return $this->hasOne(TransServicePeriod::class, 'sales_term_id');
     }
 }

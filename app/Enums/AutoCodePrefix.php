@@ -21,6 +21,7 @@ enum AutoCodePrefix: string
     case TransSalesInvoiceHd = 'INV';
     case TransSalesPayment = 'PAY';
     case TransBast = 'BAST';
+    case TransServiceContract = 'SVC';
 
     public function format(): CodeFormat
     {

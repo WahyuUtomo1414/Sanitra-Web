@@ -6,6 +6,7 @@ use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectDt;
+use App\Models\TransProjectHd;
 use App\Services\Project\CheckConstructionStageService;
 use App\Services\Project\ManageProjectStagesService;
 use App\Services\Project\OverrideLockedStageService;
@@ -32,11 +33,19 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 
 class StagesRelationManager extends RelationManager
 {
+    /** Support Service tidak memakai tahap. */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return ! ($ownerRecord instanceof TransProjectHd && $ownerRecord->isSupportService())
+            && parent::canViewForRecord($ownerRecord, $pageClass);
+    }
+
     use NotifiesServiceErrors;
 
     protected static string $relationship = 'stages';

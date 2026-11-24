@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\TermStatus;
@@ -60,6 +61,19 @@ class TransProjectHd extends Model
     public function isConstruction(): bool
     {
         return (bool) $this->projectType?->isConstruction();
+    }
+
+    /**
+     * Project Support Service memakai kontrak layanan dan periode bulanan, tanpa tahap.
+     */
+    public function isSupportService(): bool
+    {
+        return $this->projectType?->category === ProjectCategory::SupportService;
+    }
+
+    public function serviceContract(): HasOne
+    {
+        return $this->hasOne(TransServiceContract::class, 'project_hd_id');
     }
 
     public function picEmployee(): BelongsTo

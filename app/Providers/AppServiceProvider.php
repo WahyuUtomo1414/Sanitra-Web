@@ -8,6 +8,7 @@ use App\Models\MsEmployee;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectIssue;
+use App\Models\TransServiceDailyHd;
 use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
             'employee' => MsEmployee::class,
             'project' => TransProjectHd::class,
             'project_issue' => TransProjectIssue::class,
+            'service_daily' => TransServiceDailyHd::class,
         ]);
     }
 }

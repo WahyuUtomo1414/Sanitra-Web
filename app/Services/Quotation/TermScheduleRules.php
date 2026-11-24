@@ -2,6 +2,8 @@
 
 namespace App\Services\Quotation;
 
+use App\Support\Terms\TermPercentage;
+
 /**
  * Aturan satu skema termin, dipakai Template Termin dan saat template disalin ke quotation:
  * total persentase 100%, threshold progres tidak dobel, dan termin retensi wajib threshold 100%.
@@ -10,12 +12,15 @@ class TermScheduleRules
 {
     public const RETENTION_THRESHOLD = 100;
 
+    /** Support Service: kontrak minimal 12 bulan, satu termin per bulan. */
+    public const MIN_MONTHLY_TERMS = 12;
+
     /**
      * Pesan pelanggaran pertama, atau null bila skema valid.
      *
      * @param  iterable<array{term_name?: ?string, percentage?: mixed, progress_threshold?: mixed, is_retention?: mixed}>  $rows
      */
-    public function firstError(iterable $rows): ?string
+    public function firstError(iterable $rows, bool $isMonthly = false): ?string
     {
         $rows = collect($rows)->values();
 
@@ -23,8 +28,17 @@ class TermScheduleRules
             return 'Template harus memiliki minimal satu termin.';
         }
 
-        if ((int) $rows->sum(fn (array $row): int => (int) ($row['percentage'] ?? 0)) !== 100) {
+        if (! TermPercentage::isComplete($rows->map(fn (array $row): mixed => $row['percentage'] ?? 0))) {
             return 'Total persentase termin harus 100%.';
+        }
+
+        if ($isMonthly) {
+            // Termin bulanan Support Service: ditagih per periode, threshold tidak dipakai dan tidak ada retensi.
+            if ($rows->count() < self::MIN_MONTHLY_TERMS) {
+                return 'Support Service memerlukan minimal 12 termin bulanan.';
+            }
+
+            return null;
         }
 
         if ($rows->map(fn (array $row): int => (int) ($row['progress_threshold'] ?? 0))->duplicates()->isNotEmpty()) {

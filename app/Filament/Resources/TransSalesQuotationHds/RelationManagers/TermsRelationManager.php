@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransSalesQuotationHds\RelationManagers;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\QuotationStatus;
 use App\Models\MsTermHd;
 use App\Models\TransSalesTerm;
@@ -39,11 +40,14 @@ class TermsRelationManager extends RelationManager
     {
         return $schema->components([
             TextInput::make('term_name')->label('Nama Termin')->required()->maxLength(128),
-            TextInput::make('percentage')->label('Persentase')->integer()->minValue(1)->maxValue(100)->required()->suffix('%'),
+            TextInput::make('percentage')->label('Persentase')->numeric()->step(0.01)->minValue(0.01)->maxValue(100)->required()->suffix('%'),
             TextInput::make('progress_threshold')->label('Threshold Progres')
                 ->integer()->minValue(0)->maxValue(100)->required()->suffix('%')
+                ->default(0)
+                ->hidden(fn (): bool => $this->isMonthly())
                 ->helperText('Progress minimal agar termin dapat ditagih. Isi 0 bila ditagih saat project dimulai. Tidak boleh sama dengan termin lain.'),
             Toggle::make('is_retention')->label('Retensi')
+                ->hidden(fn (): bool => $this->isMonthly())
                 ->helperText('Penanda termin retensi (dana ditahan sampai pemeliharaan selesai). Termin retensi wajib threshold 100%.'),
             Textarea::make('notes')->label('Catatan'),
         ]);
@@ -117,6 +121,12 @@ class TermsRelationManager extends RelationManager
         $category = $this->getOwnerRecord()->loadMissing('projectType')->projectType?->category;
 
         return MsTermHd::query()->usableFor($category)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** Quotation Support Service: termin bulanan tanpa threshold progres dan tanpa retensi. */
+    private function isMonthly(): bool
+    {
+        return $this->getOwnerRecord()->loadMissing('projectType')->projectType?->category === ProjectCategory::SupportService;
     }
 
     private function isDraft(): bool

@@ -21,6 +21,8 @@ class UserSeeder extends SanitraSeeder
             ['finance@gmail.com', 'Finance', EmployeePosition::Finance, RoleName::Finance],
             ['admin@gmail.com', 'Admin', EmployeePosition::Admin, RoleName::Admin],
             ['ppic@gmail.com', 'PPIC', EmployeePosition::Ppic, RoleName::Ppic],
+            ['operator@gmail.com', 'Operator', EmployeePosition::Operator, RoleName::Operator],
+            ['supervisor@gmail.com', 'Supervisor', EmployeePosition::Supervisor, RoleName::Supervisor],
         ] as [$email, $name, $position, $role]) {
             $employee = MsEmployee::where('position', $position->value)
                 ->where('company_id', $company->id)

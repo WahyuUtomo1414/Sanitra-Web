@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Filament\Resources\TransServiceContracts\RelationManagers;
+
+use App\Enums\Status\ServiceDailyStatus;
+use App\Enums\Status\ServicePeriodStatus;
+use App\Models\TransServicePeriod;
+use App\Services\ServiceContract\BuildMaintenanceReportService;
+use App\Services\ServiceContract\CloseServicePeriodService;
+use App\Traits\NotifiesServiceErrors;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+
+class PeriodsRelationManager extends RelationManager
+{
+    use NotifiesServiceErrors;
+
+    protected static string $relationship = 'periods';
+
+    protected static ?string $title = 'Periode Layanan';
+
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('period_no')
+            ->paginated([12, 24, 'all'])
+            ->defaultPaginationPageOption(12)
+            ->columns([
+                TextColumn::make('period_no')->label('No'),
+                TextColumn::make('start_date')->label('Bulan')
+                    ->formatStateUsing(fn (TransServicePeriod $record): string => $record->label()),
+                TextColumn::make('status.code')->label('Status')->badge()
+                    ->formatStateUsing(fn (string $state): string => ServicePeriodStatus::from($state)->label())
+                    ->color(fn (string $state): string => ServicePeriodStatus::from($state)->color()),
+                TextColumn::make('payment')->label('Status Bayar')->badge()
+                    ->state(fn (TransServicePeriod $record): string => $record->paymentLabel())
+                    ->color(fn (string $state): string => match ($state) {
+                        'Lunas' => 'success',
+                        'Belum Dibayar' => 'danger',
+                        default => 'gray',
+                    }),
+                TextColumn::make('term.term_name')->label('Termin'),
+                TextColumn::make('daily_progress')->label('LKH Terverifikasi')
+                    ->state(fn (TransServicePeriod $record): string => $this->dailyProgress($record)),
+                TextColumn::make('closed_at')->label('Ditutup')->dateTime('d M Y H:i')->placeholder('-'),
+            ])
+            ->recordActions([
+                Action::make('printReport')->label('Cetak Laporan')->icon('heroicon-o-printer')->color('gray')
+                    ->visible(fn (TransServicePeriod $record): bool => $record->statusEnum() !== ServicePeriodStatus::Scheduled)
+                    ->action(function (TransServicePeriod $record, Action $action) {
+                        Gate::authorize('view', $this->getOwnerRecord());
+                        $data = $this->runServiceAction($action, fn (): array => app(BuildMaintenanceReportService::class)->execute($record));
+
+                        return response()->streamDownload(
+                            fn () => print (Pdf::loadView('pdf.maintenance-report', $data)->setPaper('a4', 'landscape')->output()),
+                            'Laporan-Pemeliharaan-'.str_replace('/', '-', $this->getOwnerRecord()->code).'-'.$record->start_date->format('Y-m').'.pdf',
+                        );
+                    }),
+                Action::make('closePeriod')->label('Tutup Periode')->icon('heroicon-o-lock-closed')
+                    ->visible(fn (TransServicePeriod $record): bool => Gate::allows('ClosePeriod:TransServiceContract')
+                        && $record->statusEnum() === ServicePeriodStatus::Running)
+                    ->modalDescription('Unggah Laporan Pemeliharaan yang sudah ditandatangani Operator, Supervisor, dan pelanggan. LKH periode ini akan dikunci.')
+                    ->schema(fn (TransServicePeriod $record): array => [
+                        FileUpload::make('signed_file_path')->label('Laporan Bertanda Tangan')->required()
+                            ->disk('local')->visibility('private')->directory(CloseServicePeriodService::storageDirectory($record))
+                            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(10240)->preventFilePathTampering(),
+                        TextInput::make('customer_signer_name')->label('Nama Pelanggan (Mengetahui)')->maxLength(128),
+                        TextInput::make('customer_signer_position')->label('Jabatan Pelanggan')->maxLength(128),
+                        Textarea::make('notes')->label('Catatan'),
+                    ])
+                    ->action(function (TransServicePeriod $record, array $data, Action $action): void {
+                        Gate::authorize('ClosePeriod:TransServiceContract');
+                        $this->runServiceAction($action, fn () => app(CloseServicePeriodService::class)->execute($record, $data['signed_file_path'], $data));
+                    }),
+                Action::make('downloadSigned')->label('Laporan Bertanda Tangan')->icon('heroicon-o-arrow-down-tray')->color('gray')
+                    ->visible(fn (TransServicePeriod $record): bool => filled($record->signed_file_path))
+                    ->url(fn (TransServicePeriod $record): ?string => dirname((string) $record->signed_file_path) === CloseServicePeriodService::storageDirectory($record)
+                        ? Storage::disk('local')->temporaryUrl($record->signed_file_path, now()->addMinutes(5), ['Content-Disposition' => 'attachment'])
+                        : null, shouldOpenInNewTab: true),
+            ]);
+    }
+
+    private function dailyProgress(TransServicePeriod $period): string
+    {
+        $contract = $this->getOwnerRecord();
+        $serviceDays = 0;
+        for ($date = $period->start_date->copy(); $date->lte($period->end_date); $date->addDay()) {
+            $serviceDays += $contract->isServiceDay($date) ? 1 : 0;
+        }
+
+        $verified = $period->dailyReports()->whereHas('status', fn ($query) => $query
+            ->where('type', ServiceDailyStatus::type()->value)
+            ->where('code', ServiceDailyStatus::Verified->value))->count();
+
+        return $verified.' / '.$serviceDays;
+    }
+}

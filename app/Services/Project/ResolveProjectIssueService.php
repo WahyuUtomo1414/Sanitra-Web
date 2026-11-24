@@ -7,7 +7,6 @@ use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectIssue;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class ResolveProjectIssueService
@@ -18,11 +17,15 @@ class ResolveProjectIssueService
             [, $project] = ProjectMutation::lockProject($issue->project);
             $user = auth()->user();
 
-            if (! Gate::allows('ResolveIssue:TransProjectHd')) {
-                throw new DomainException('Kendala hanya dapat diselesaikan PPIC atau Owner.');
+            $issue = $project->issues()->lockForUpdate()->findOrFail($issue->id);
+            $issue->setRelation('project', $project);
+
+            if (! ProjectIssueAccess::canResolve($issue, $user)) {
+                throw new DomainException($project->isSupportService()
+                    ? 'Kendala ini hanya dapat diselesaikan oleh '.ProjectIssueAccess::resolverLabel($issue).'.'
+                    : 'Kendala hanya dapat diselesaikan PPIC atau Owner.');
             }
 
-            $issue = $project->issues()->lockForUpdate()->findOrFail($issue->id);
             if ($issue->status?->code !== ProjectIssueStatus::Open->value) {
                 throw new DomainException('Kendala sudah terselesaikan.');
             }

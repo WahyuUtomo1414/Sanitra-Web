@@ -47,11 +47,14 @@ class ProjectSeeder extends SanitraSeeder
             ['Masa Pemeliharaan', 5, []],
             ['BAST II', 5, ['Serah terima akhir']],
         ],
+        // Support Service tidak memakai tahap: pekerjaan dijalankan lewat kontrak, periode, dan LKH.
+        'Support Service' => [],
     ];
 
     private const CATEGORIES = [
         'Konsultan' => ProjectCategory::Konsultan,
         'Konstruksi' => ProjectCategory::Konstruksi,
+        'Support Service' => ProjectCategory::SupportService,
     ];
 
     public function run(): void

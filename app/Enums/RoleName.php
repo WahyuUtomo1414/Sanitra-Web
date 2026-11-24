@@ -10,4 +10,6 @@ enum RoleName: string
     case Finance = 'Finance';
     case Teknis = 'Teknis';
     case Ppic = 'PPIC';
+    case Operator = 'Operator';
+    case Supervisor = 'Supervisor';
 }

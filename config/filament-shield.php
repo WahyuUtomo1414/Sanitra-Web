@@ -269,6 +269,9 @@ return [
         'Confirm:TransSalesPayment' => 'Konfirmasi Pembayaran',
         'Reject:TransSalesPayment' => 'Tolak Pembayaran',
         'Access:ImportMasterData' => 'Akses Import Data Master',
+        'ClosePeriod:TransServiceContract' => 'Tutup Periode Layanan',
+        'Fill:TransServiceDailyHd' => 'Isi Lembar Kerja Harian',
+        'Verify:TransServiceDailyHd' => 'Verifikasi Lembar Kerja Harian',
     ],
 
     /*

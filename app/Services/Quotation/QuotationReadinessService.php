@@ -2,7 +2,9 @@
 
 namespace App\Services\Quotation;
 
+use App\Enums\ProjectCategory;
 use App\Models\TransSalesQuotationHd;
+use App\Support\Terms\TermPercentage;
 use DomainException;
 
 class QuotationReadinessService
@@ -15,8 +17,16 @@ class QuotationReadinessService
 
         $terms = $quotation->terms()->get(['percentage', 'progress_threshold']);
 
-        if ($terms->isEmpty() || (int) $terms->sum('percentage') !== 100) {
+        if ($terms->isEmpty() || ! TermPercentage::isComplete($terms->pluck('percentage'))) {
             return 'Total persentase termin harus 100%.';
+        }
+
+        if ($quotation->projectType?->category === ProjectCategory::SupportService) {
+            if ($terms->count() < TermScheduleRules::MIN_MONTHLY_TERMS) {
+                return 'Support Service memerlukan minimal 12 termin bulanan.';
+            }
+
+            return null;
         }
 
         if ($terms->duplicates('progress_threshold')->isNotEmpty()) {

@@ -24,6 +24,14 @@ class OpenProjectIssueService
 
         return DB::transaction(function () use ($project, $data): TransProjectIssue {
             [, $project] = ProjectMutation::lockProject($project);
+            $user = auth()->user();
+
+            if (! ProjectIssueAccess::canOpen($project, $user)) {
+                throw new DomainException($project->isSupportService()
+                    ? 'Kendala project Support Service hanya dapat dicatat Finance atau Teknis.'
+                    : 'Anda tidak memiliki izin mencatat kendala.');
+            }
+
             $status = ProjectStatus::from($project->status->code);
             if (! in_array($status, [ProjectStatus::OnProgress, ProjectStatus::Blocked], true)) {
                 throw new DomainException('Kendala hanya dapat dicatat pada project yang sedang berjalan.');
@@ -35,6 +43,7 @@ class OpenProjectIssueService
 
             $issue = $project->issues()->create([
                 ...$data,
+                'raised_by_role' => $user ? ProjectIssueAccess::raisedByRole($project, $user) : null,
                 'status_id' => ProjectMutation::statusId(ProjectIssueStatus::type()->value, ProjectIssueStatus::Open->value),
             ]);
 

@@ -9,13 +9,13 @@ use App\Services\Shared\GenerateCodeService;
 use Illuminate\Database\Seeder;
 
 /**
- * Template Termin awal: 2 Konsultan dan 2 Konstruksi (docs/task/termin/README.md §6).
+ * Template Termin awal: 2 Konsultan, 2 Konstruksi, dan 1 Support Service (docs/task/termin/README.md §6).
  * Idempoten berdasarkan nama template; template yang sudah ada tidak diubah.
  */
 class TermSeeder extends Seeder
 {
     /**
-     * @var array<int, array{name: string, category: ProjectCategory, notes: string, details: array<int, array{0: string, 1: int, 2: int, 3: bool}>}>
+     * @var array<int, array{name: string, category: ProjectCategory, notes: string, details: array<int, array{0: string, 1: int|float, 2: int, 3: bool}>}>
      */
     private const TEMPLATES = [
         [
@@ -56,6 +56,25 @@ class TermSeeder extends Seeder
                 ['Uang Muka', 30, 0, false],
                 ['Progres', 65, 90, false],
                 ['Retensi', 5, 100, true],
+            ],
+        ],
+        [
+            'name' => 'Support Service 12 bulan',
+            'category' => ProjectCategory::SupportService,
+            'notes' => 'Satu termin per bulan, ditagih setiap tanggal 1 saat periode layanan dimulai. Bulan terakhir menampung sisa pembulatan.',
+            'details' => [
+                ['Bulan ke-1', 8.33, 0, false],
+                ['Bulan ke-2', 8.33, 0, false],
+                ['Bulan ke-3', 8.33, 0, false],
+                ['Bulan ke-4', 8.33, 0, false],
+                ['Bulan ke-5', 8.33, 0, false],
+                ['Bulan ke-6', 8.33, 0, false],
+                ['Bulan ke-7', 8.33, 0, false],
+                ['Bulan ke-8', 8.33, 0, false],
+                ['Bulan ke-9', 8.33, 0, false],
+                ['Bulan ke-10', 8.33, 0, false],
+                ['Bulan ke-11', 8.33, 0, false],
+                ['Bulan ke-12', 8.37, 0, false],
             ],
         ],
     ];

@@ -11,6 +11,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class MsTermHdForm
@@ -35,10 +36,8 @@ class MsTermHdForm
 
                     Select::make('category')
                         ->label('Alur Kerja')
-                        ->options(collect(ProjectCategory::cases())
-                            ->reject(fn (ProjectCategory $category): bool => $category === ProjectCategory::SupportService)
-                            ->mapWithKeys(fn (ProjectCategory $category): array => [$category->value => $category->label()])
-                            ->all())
+                        ->options(ProjectCategory::options())
+                        ->live()
                         ->placeholder('Semua alur kerja')
                         ->helperText('Template hanya muncul di quotation dengan alur kerja tipe project yang sama. Kosongkan bila berlaku untuk semua.'),
 
@@ -53,7 +52,7 @@ class MsTermHdForm
                 ]),
 
             Section::make('Baris Termin')
-                ->description('Total persentase 100%. Threshold progres tidak boleh sama antartermin. Termin retensi wajib threshold 100%.')
+                ->description('Total persentase 100% (boleh 2 desimal). Threshold progres tidak boleh sama antartermin dan termin retensi wajib threshold 100%. Support Service: minimal 12 termin bulanan, threshold diabaikan.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
@@ -72,8 +71,9 @@ class MsTermHdForm
                             filled($state['term_name'] ?? null) ? $state['term_name'] : 'Termin baru',
                             $state['percentage'] ?? 0,
                         ))
-                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                            $error = app(TermScheduleRules::class)->firstError(is_array($value) ? $value : []);
+                        ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            $isMonthly = $get('category') === ProjectCategory::SupportService->value;
+                            $error = app(TermScheduleRules::class)->firstError(is_array($value) ? $value : [], $isMonthly);
 
                             if ($error !== null) {
                                 $fail($error);
@@ -86,8 +86,9 @@ class MsTermHdForm
                                 ->maxLength(128),
                             TextInput::make('percentage')
                                 ->label('Persentase')
-                                ->integer()
-                                ->minValue(1)
+                                ->numeric()
+                                ->step(0.01)
+                                ->minValue(0.01)
                                 ->maxValue(100)
                                 ->required()
                                 ->suffix('%'),

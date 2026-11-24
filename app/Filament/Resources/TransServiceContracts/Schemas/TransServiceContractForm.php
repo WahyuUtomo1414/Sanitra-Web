@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Filament\Resources\TransServiceContracts\Schemas;
+
+use App\Enums\ProjectCategory;
+use App\Enums\ServiceType;
+use App\Enums\Status\ProjectStatus;
+use App\Models\MsEmployee;
+use App\Models\TransProjectHd;
+use App\Models\TransServiceContract;
+use App\Services\ServiceContract\ServicePeriodPlanner;
+use Carbon\CarbonImmutable;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Throwable;
+
+class TransServiceContractForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Kontrak')
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    TextInput::make('code')
+                        ->label('Nomor Kontrak')
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->placeholder('Akan di-generate otomatis saat disimpan'),
+                    Select::make('project_hd_id')
+                        ->label('Project')
+                        ->options(fn (): array => self::projectOptions())
+                        ->default(fn (): ?int => request()->integer('project') ?: null)
+                        ->searchable()
+                        ->required()
+                        ->disabledOn('edit')
+                        ->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                    DatePicker::make('transaction_date')
+                        ->label('Tanggal Kontrak')
+                        ->default(today())
+                        ->required()
+                        ->live(),
+                    TextInput::make('location')
+                        ->label('Lokasi IPAL')
+                        ->required()
+                        ->maxLength(255),
+                    Radio::make('service_type')
+                        ->label('Jenis Layanan')
+                        ->options(ServiceType::options())
+                        ->descriptions(collect(ServiceType::cases())->mapWithKeys(fn (ServiceType $type): array => [$type->value => $type->description()])->all())
+                        ->default(ServiceType::Full->value)
+                        ->required()
+                        ->live(),
+                    CheckboxList::make('service_days')
+                        ->label('Hari Layanan')
+                        ->options(TransServiceContract::DAY_NAMES)
+                        ->columns(4)
+                        ->helperText('Pilih tepat 3 hari.')
+                        ->visible(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value)
+                        ->required(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value),
+                    DatePicker::make('start_date')
+                        ->label('Mulai Pelaksanaan')
+                        ->helperText('Wajib tanggal 1.')
+                        ->required()
+                        ->live(),
+                    DatePicker::make('end_date')
+                        ->label('Akhir Pelaksanaan')
+                        ->helperText('Wajib tanggal terakhir bulan. Masa kontrak minimal 12 bulan.')
+                        ->required()
+                        ->live(),
+                    Text::make(fn (Get $get): string => self::summary($get('start_date'), $get('end_date')))
+                        ->columnSpanFull(),
+                    Select::make('supervisor_employee_id')
+                        ->label('Supervisor')
+                        ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan.')
+                        ->options(fn (): array => self::employeeOptions())
+                        ->searchable(),
+                    Textarea::make('notes')
+                        ->label('Catatan')
+                        ->columnSpanFull(),
+                ]),
+
+            Section::make('Operator Lapangan')
+                ->description('Operator yang bertugas mengisi Lembar Kerja Harian. Pilih satu operator utama (tercetak di "Disiapkan oleh").')
+                ->columnSpanFull()
+                ->visibleOn('create')
+                ->schema([
+                    Repeater::make('operators')
+                        ->hiddenLabel()
+                        ->addActionLabel('Tambah Operator')
+                        ->minItems(1)
+                        ->defaultItems(1)
+                        ->columns(2)
+                        ->schema([
+                            Select::make('employee_id')
+                                ->label('Operator')
+                                ->options(fn (): array => self::employeeOptions())
+                                ->searchable()
+                                ->required(),
+                            Toggle::make('is_primary')
+                                ->label('Operator Utama')
+                                ->inline(false),
+                        ]),
+                ]),
+        ]);
+    }
+
+    /** @return array<int, string> */
+    public static function projectOptions(): array
+    {
+        return TransProjectHd::query()
+            ->whereHas('projectType', fn (Builder $query) => $query->where('category', ProjectCategory::SupportService->value))
+            ->whereHas('status', fn (Builder $query) => $query->where('code', ProjectStatus::OnProgress->value))
+            ->whereDoesntHave('serviceContract', fn (Builder $query) => $query->withTrashed())
+            ->with('client')
+            ->orderByDesc('id')
+            ->get()
+            ->mapWithKeys(fn (TransProjectHd $project): array => [$project->id => $project->code.' — '.$project->project_name.' ('.$project->client?->name.')'])
+            ->all();
+    }
+
+    /** @return array<int, string> */
+    public static function employeeOptions(): array
+    {
+        return MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    private static function typeValue(mixed $state): ?string
+    {
+        return $state instanceof ServiceType ? $state->value : $state;
+    }
+
+    private static function summary(mixed $start, mixed $end): string
+    {
+        if (blank($start) || blank($end)) {
+            return 'Jumlah bulan dan tanggal pengingat perpanjangan dihitung setelah tanggal pelaksanaan diisi.';
+        }
+
+        try {
+            $startDate = CarbonImmutable::parse($start);
+            $endDate = CarbonImmutable::parse($end);
+        } catch (Throwable) {
+            return '';
+        }
+
+        return sprintf(
+            'Masa pelaksanaan %d bulan (perlu %d termin bulanan di sales order). Pengingat perpanjangan ke Marketing: %s.',
+            ServicePeriodPlanner::monthCount($startDate, $endDate),
+            ServicePeriodPlanner::monthCount($startDate, $endDate),
+            ServicePeriodPlanner::renewalReminderDate($endDate)->locale('id')->translatedFormat('d F Y'),
+        );
+    }
+}

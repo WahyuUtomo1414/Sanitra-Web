@@ -20,7 +20,7 @@ class MsTermDt extends Model
         return [
             'active' => 'boolean',
             'is_retention' => 'boolean',
-            'percentage' => 'integer',
+            'percentage' => 'float',
             'progress_threshold' => 'integer',
         ];
     }

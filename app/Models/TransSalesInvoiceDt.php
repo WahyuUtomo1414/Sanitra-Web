@@ -22,6 +22,7 @@ class TransSalesInvoiceDt extends Model
     {
         return [
             'amount' => 'decimal:6',
+            'percentage' => 'float',
         ];
     }
 

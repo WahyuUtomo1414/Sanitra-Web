@@ -30,6 +30,8 @@ class EmployeeSeeder extends SanitraSeeder
             ['Dewi Rahayu', EmployeePosition::Finance],
             ['Siti Lestari', EmployeePosition::Admin],
             ['Hendra Gunawan', EmployeePosition::Ppic],
+            ['Joko Prasetyo', EmployeePosition::Operator],
+            ['Agus Salim', EmployeePosition::Supervisor],
         ] as [$name, $position]) {
             $employee = $this->coded(MsEmployee::class, AutoCodePrefix::MsEmployee,
                 ['position' => $position->value, 'company_id' => $company->id],

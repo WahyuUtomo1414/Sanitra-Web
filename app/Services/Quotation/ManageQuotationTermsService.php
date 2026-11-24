@@ -2,11 +2,13 @@
 
 namespace App\Services\Quotation;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\QuotationStatus;
 use App\Enums\Status\TermStatus;
 use App\Models\MsStatus;
 use App\Models\TransSalesQuotationHd;
 use App\Models\TransSalesTerm;
+use App\Support\Terms\TermPercentage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +22,7 @@ class ManageQuotationTermsService
     {
         $data = Validator::make($data, [
             'term_name' => ['required', 'string', 'max:128'],
-            'percentage' => ['required', 'integer', 'between:1,100'],
+            'percentage' => ['required', 'numeric', 'decimal:0,2', 'between:0.01,100'],
             'progress_threshold' => ['required', 'integer', 'between:0,100'],
             'is_retention' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string'],
@@ -41,12 +43,19 @@ class ManageQuotationTermsService
 
             $sequence = $term?->sequence ?? ((int) $quotation->terms()->max('sequence') + 1);
             $siblings = $quotation->terms()->when($term, fn ($query) => $query->whereKeyNot($term->id));
+            $isMonthly = $quotation->projectType?->category === ProjectCategory::SupportService;
 
-            if ((clone $siblings)->where('progress_threshold', $data['progress_threshold'])->exists()) {
+            // Support Service: termin bulanan ditagih saat periode aktif (tanggal 1), bukan oleh progres.
+            if ($isMonthly) {
+                $data['progress_threshold'] = 0;
+                $data['is_retention'] = false;
+            }
+
+            if (! $isMonthly && (clone $siblings)->where('progress_threshold', $data['progress_threshold'])->exists()) {
                 throw ValidationException::withMessages(['progress_threshold' => 'Threshold progress sudah dipakai termin lain.']);
             }
 
-            if ((int) $data['percentage'] + (int) $siblings->sum('percentage') > 100) {
+            if (TermPercentage::exceedsTotal([...$siblings->pluck('percentage')->all(), $data['percentage']])) {
                 throw ValidationException::withMessages(['percentage' => 'Total persentase termin tidak boleh melebihi 100%.']);
             }
 

@@ -6,6 +6,7 @@ use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
+use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
 use App\Models\TransProjectPlanningHd;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -18,7 +19,13 @@ class ViewTransProjectHd extends ViewRecord
     public function getSubheading(): ?string
     {
         if ($this->record->status?->code === ProjectStatus::Blocked->value) {
-            return 'Project terkendala. Selesaikan kendala untuk melanjutkan.';
+            return $this->record->isSupportService()
+                ? 'Project terkendala: layanan ditangguhkan (LKH tidak dapat diisi). Termin bulanan tetap ditagih.'
+                : 'Project terkendala. Selesaikan kendala untuk melanjutkan.';
+        }
+
+        if ($this->record->isSupportService() && $this->record->serviceContract === null) {
+            return 'Project Support Service belum memiliki kontrak layanan.';
         }
 
         return $this->planning() !== null && ! $this->planning()->isFinal()
@@ -37,6 +44,14 @@ class ViewTransProjectHd extends ViewRecord
             Action::make('sCurve')->label('Kurva S')->icon('heroicon-o-chart-bar')->color('gray')
                 ->visible(fn (): bool => (bool) $this->planning()?->isFinal())
                 ->url(fn (): string => TransProjectHdResource::getUrl('kurva-s', ['record' => $this->record])),
+            Action::make('createServiceContract')->label('Buat Kontrak Layanan')->icon('heroicon-o-wrench-screwdriver')
+                ->authorize('Create:TransServiceContract')
+                ->visible(fn (): bool => $this->record->isSupportService() && $this->record->serviceContract === null
+                    && $this->record->status?->code === ProjectStatus::OnProgress->value)
+                ->url(fn (): string => TransServiceContractResource::getUrl('create', ['project' => $this->record->getKey()])),
+            Action::make('viewServiceContract')->label('Kontrak Layanan')->icon('heroicon-o-wrench-screwdriver')->color('gray')
+                ->visible(fn (): bool => $this->record->serviceContract !== null)
+                ->url(fn (): string => TransServiceContractResource::getUrl('view', ['record' => $this->record->serviceContract])),
             Action::make('createBast')->label('Buat BAST')->icon('heroicon-o-document-plus')
                 ->authorize('Create:TransBast')
                 ->visible(fn (): bool => $this->record->status?->code !== ProjectStatus::Cancelled->value)

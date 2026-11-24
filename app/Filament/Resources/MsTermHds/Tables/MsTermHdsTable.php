@@ -71,10 +71,7 @@ class MsTermHdsTable
             ->filters([
                 SelectFilter::make('category')
                     ->label('Alur Kerja')
-                    ->options([
-                        ProjectCategory::Konsultan->value => ProjectCategory::Konsultan->label(),
-                        ProjectCategory::Konstruksi->value => ProjectCategory::Konstruksi->label(),
-                    ]),
+                    ->options(ProjectCategory::options()),
                 TernaryFilter::make('active')
                     ->label('Status Aktif'),
                 TrashedFilter::make(),

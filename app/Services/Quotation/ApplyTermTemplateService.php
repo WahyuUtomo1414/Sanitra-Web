@@ -2,6 +2,7 @@
 
 namespace App\Services\Quotation;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\QuotationStatus;
 use App\Enums\Status\TermStatus;
 use App\Models\MsStatus;
@@ -38,10 +39,11 @@ class ApplyTermTemplateService
                 throw ValidationException::withMessages(['template' => 'Template termin tidak aktif atau tidak sesuai alur kerja tipe project.']);
             }
 
+            $isMonthly = $quotation->projectType?->category === ProjectCategory::SupportService;
             $details = $template->details()->get();
             $error = $this->rules->firstError($details->map(fn (MsTermDt $detail): array => $detail->only([
                 'term_name', 'percentage', 'progress_threshold', 'is_retention',
-            ])));
+            ])), $isMonthly);
 
             if ($error !== null) {
                 throw ValidationException::withMessages(['template' => $error]);
@@ -58,8 +60,8 @@ class ApplyTermTemplateService
                 $attributes = [
                     'term_name' => $detail->term_name,
                     'percentage' => $detail->percentage,
-                    'progress_threshold' => $detail->progress_threshold,
-                    'is_retention' => $detail->is_retention,
+                    'progress_threshold' => $isMonthly ? 0 : $detail->progress_threshold,
+                    'is_retention' => $isMonthly ? false : $detail->is_retention,
                     'notes' => $detail->notes,
                     'status_id' => $draftStatusId,
                 ];
