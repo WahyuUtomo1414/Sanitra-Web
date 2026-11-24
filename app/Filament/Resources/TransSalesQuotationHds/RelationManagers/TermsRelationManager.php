@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\TransSalesQuotationHds\RelationManagers;
 
 use App\Enums\Status\QuotationStatus;
+use App\Models\MsTermHd;
 use App\Models\TransSalesTerm;
+use App\Services\Quotation\ApplyTermTemplateService;
 use App\Services\Quotation\ManageQuotationTermsService;
 use App\Support\Formatting\IndonesianMoneyFormatter;
 use App\Traits\NotifiesServiceErrors;
@@ -11,12 +13,17 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Gate;
 
 class TermsRelationManager extends RelationManager
 {
@@ -36,6 +43,8 @@ class TermsRelationManager extends RelationManager
             TextInput::make('progress_threshold')->label('Threshold Progres')
                 ->integer()->minValue(0)->maxValue(100)->required()->suffix('%')
                 ->helperText('Progress minimal agar termin dapat ditagih. Isi 0 bila ditagih saat project dimulai. Tidak boleh sama dengan termin lain.'),
+            Toggle::make('is_retention')->label('Retensi')
+                ->helperText('Penanda termin retensi (dana ditahan sampai pemeliharaan selesai). Termin retensi wajib threshold 100%.'),
             Textarea::make('notes')->label('Catatan'),
         ]);
     }
@@ -49,11 +58,37 @@ class TermsRelationManager extends RelationManager
                 TextColumn::make('term_name')->label('Termin')->searchable(),
                 TextColumn::make('percentage')->label('Persentase')->suffix('%'),
                 TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
+                IconColumn::make('is_retention')->label('Retensi')->boolean(),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('status.name')->label('Status')->badge(),
             ])
             ->headerActions([
+                Action::make('applyTemplate')
+                    ->label('Pakai Template')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->canApplyTemplate())
+                    ->modalHeading('Pakai Template Termin')
+                    ->modalDescription('Skema termin quotation ini akan diganti dengan isi template. Termin tetap bisa diubah setelahnya.')
+                    ->modalSubmitActionLabel('Pakai Template')
+                    ->schema([
+                        Select::make('template_id')
+                            ->label('Template Termin')
+                            ->options(fn (): array => $this->templateOptions())
+                            ->searchable()
+                            ->required(),
+                    ])
+                    ->action(function (array $data, Action $action, TermsRelationManager $livewire): void {
+                        abort_unless($this->canApplyTemplate(), 403);
+
+                        $template = MsTermHd::query()->findOrFail($data['template_id']);
+                        $count = $this->runServiceAction($action, fn (): int => app(ApplyTermTemplateService::class)
+                            ->execute($this->getOwnerRecord(), $template));
+
+                        Notification::make()->title("Template {$template->name} dipakai ({$count} termin).")->success()->send();
+                        $livewire->dispatch('refresh-page');
+                    }),
                 CreateAction::make()->visible(fn (): bool => $this->isDraft())
                     ->using(fn (array $data, Action $action): TransSalesTerm => $this->runServiceAction($action, fn (): TransSalesTerm => app(ManageQuotationTermsService::class)
                         ->save($this->getOwnerRecord(), $data)))
@@ -69,6 +104,19 @@ class TermsRelationManager extends RelationManager
                         ->delete($this->getOwnerRecord(), $record)))
                     ->after(fn (TermsRelationManager $livewire) => $livewire->dispatch('refresh-page')),
             ]);
+    }
+
+    private function canApplyTemplate(): bool
+    {
+        return $this->isDraft() && Gate::allows('update', $this->getOwnerRecord());
+    }
+
+    /** @return array<int, string> */
+    private function templateOptions(): array
+    {
+        $category = $this->getOwnerRecord()->loadMissing('projectType')->projectType?->category;
+
+        return MsTermHd::query()->usableFor($category)->orderBy('name')->pluck('name', 'id')->all();
     }
 
     private function isDraft(): bool

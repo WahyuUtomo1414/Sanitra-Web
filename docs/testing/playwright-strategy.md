@@ -8,6 +8,7 @@
 | Resource master (§2.2) | 10 file `resources/ms-*.spec.ts` | 60 passed / 36 skipped / 0 failed (6 Nov, 2x run) |
 | Resource transaksi (§2.3) | `resources/trans-project-hd.spec.ts` | Lulus (22 Nov, 2x run penuh) |
 | Daftar transaksi, smoke (§2.3) | `resources/transaksi-smoke.spec.ts` (2 test) | Lulus (22 Nov, 2x berturut-turut) |
+| Template Termin (§2.2) | `resources/ms-term.spec.ts` (CRUD master + 3 test) | Lulus (24 Nov, 14 passed / 12 skipped) |
 | Flow Quotation → SO (§2.4) | `flows/umum/quotation-to-so.spec.ts` | Versi tanpa DP lulus (22 Nov, 2x run penuh) |
 | Flow Konsultan (§2.4) | `flows/konsultan/alur-project.spec.ts` (4 test), `bast.spec.ts` (2) | Lulus (22 Nov, 2x run penuh) |
 | Flow Konsultan, kasus tambahan (§2.4) | `flows/konsultan/alur-positif.spec.ts` (2), `alur-negatif.spec.ts` (5), `akses-role.spec.ts` (1), `bast-negatif.spec.ts` (6) | Lulus (22 Nov, run pertama dan run penuh) |
@@ -71,6 +72,7 @@ Staging (kalau nanti ada) dipakai sebagai **smoke test tambahan sebelum deploy**
       ms-*.spec.ts              # 10 resource master
       trans-project-hd.spec.ts
       transaksi-smoke.spec.ts   # daftar transaksi: akses role, cari, filter status, Unduh Excel
+      ms-term.spec.ts  # Template Termin: CRUD, validasi skema, Pakai Template di quotation
     flows/                      # dikelompokkan per tipe project sejak 22 November 2026
       helpers/
         quotation-helpers.ts

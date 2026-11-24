@@ -12,6 +12,7 @@ enum AutoCodePrefix: string
     case MsItemCategory = 'IC';
     case MsItem = 'ITM';
     case MsBankAccount = 'BNK';
+    case MsTerm = 'TOP';
 
     // Transaksi (format: PREFIX/YY/MM/4 digit, reset per bulan)
     case TransSalesQuotationHd = 'QUO';

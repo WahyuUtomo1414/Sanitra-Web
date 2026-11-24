@@ -13,6 +13,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -41,6 +42,8 @@ class TermsRelationManager extends RelationManager
                         TextEntry::make('sequence')->label('Urutan'),
                         TextEntry::make('percentage')->label('Persentase')->suffix('%'),
                         TextEntry::make('progress_threshold')->label('Threshold Progress')->suffix('%'),
+                        TextEntry::make('is_retention')->label('Retensi')
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Ya' : 'Tidak'),
                         TextEntry::make('amount')->label('Nilai')
                             ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                         TextEntry::make('status.name')->label('Status')->badge()
@@ -60,6 +63,7 @@ class TermsRelationManager extends RelationManager
                 TextColumn::make('term_name')->label('Termin')->searchable(),
                 TextColumn::make('percentage')->label('Persentase')->suffix('%'),
                 TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
+                IconColumn::make('is_retention')->label('Retensi')->boolean(),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('status.name')->label('Status')->badge()

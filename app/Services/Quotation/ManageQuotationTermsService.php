@@ -22,8 +22,15 @@ class ManageQuotationTermsService
             'term_name' => ['required', 'string', 'max:128'],
             'percentage' => ['required', 'integer', 'between:1,100'],
             'progress_threshold' => ['required', 'integer', 'between:0,100'],
+            'is_retention' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string'],
         ])->validate();
+
+        $data['is_retention'] = (bool) ($data['is_retention'] ?? false);
+
+        if ($data['is_retention'] && (int) $data['progress_threshold'] !== TermScheduleRules::RETENTION_THRESHOLD) {
+            throw ValidationException::withMessages(['progress_threshold' => 'Termin retensi harus memakai threshold progres 100%.']);
+        }
 
         return DB::transaction(function () use ($quotation, $data, $term): TransSalesTerm {
             $quotation = $this->editableQuotation($quotation);
@@ -48,6 +55,7 @@ class ManageQuotationTermsService
                 'term_name' => $data['term_name'],
                 'percentage' => $data['percentage'],
                 'progress_threshold' => $data['progress_threshold'],
+                'is_retention' => $data['is_retention'],
                 'notes' => $data['notes'] ?? null,
             ];
 

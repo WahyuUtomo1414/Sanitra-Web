@@ -23,6 +23,7 @@ class TransSalesTerm extends Model
     {
         return [
             'amount' => 'decimal:6',
+            'is_retention' => 'boolean',
         ];
     }
 

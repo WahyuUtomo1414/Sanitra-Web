@@ -9,6 +9,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) lulus 22 November (2x run penuh). |
 | BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Spesifikasinya di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus 2 test di project Teknis. |
 | Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan di MySQL lokal; spec E2E lulus di server E2E 22 November (2x run penuh). Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
+| Template Termin | Dikerjakan 24 November 2026 di `main`: master skema termin (2 tabel), tombol Pakai Template di quotation, penanda retensi, 4 template awal. Migration dan seeder belum dijalankan di MySQL lokal. Rancangan: [termin/](termin/README.md). |
 | Support Service | Masuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), belum dikerjakan; menunggu template Lembar Kerja Harian dan Laporan Pemeliharaan. Belum ada paket task. |
 
 | Folder | Isi |
@@ -16,6 +17,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | [konsultan/](konsultan/README.md) | Alur project Konsultan dan kendala project |
 | [bast/](bast/README.md) | Modul BAST satu tabel |
 | [konstruksi/](konstruksi/README.md) | Alur project Konstruksi: checklist tahap, Planning, Kurva S |
+| [termin/](termin/README.md) | Template Termin (master skema termin) dan Pakai Template di quotation |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Paket-paket ini mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 

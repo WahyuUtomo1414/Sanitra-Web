@@ -11,6 +11,7 @@ use App\Models\MsEmployee;
 use App\Models\MsItem;
 use App\Models\MsItemCategory;
 use App\Models\MsProjectType;
+use App\Models\MsTermHd;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +43,7 @@ class SanitraMasterSeeder extends Seeder
                     ItemSeeder::class,
                     BankAccountSeeder::class,
                     StatusSeeder::class,
+                    TermSeeder::class,
                 ]);
             });
         } finally {
@@ -63,6 +65,7 @@ class SanitraMasterSeeder extends Seeder
             AutoCodePrefix::MsItemCategory->value => MsItemCategory::class,
             AutoCodePrefix::MsItem->value => MsItem::class,
             AutoCodePrefix::MsBankAccount->value => MsBankAccount::class,
+            AutoCodePrefix::MsTerm->value => MsTermHd::class,
         ] as $prefix => $modelClass) {
             $highestNumber = 0;
 
