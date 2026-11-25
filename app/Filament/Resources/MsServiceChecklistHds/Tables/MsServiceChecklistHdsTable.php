@@ -32,7 +32,7 @@ class MsServiceChecklistHdsTable
                 IconColumn::make('active')->label('Aktif')->boolean(),
             ])
             ->filters([
-                SelectFilter::make('section')->label('Bagian')->options(ServiceChecklistSection::options()),
+                SelectFilter::make('section')->label('Bagian')->options(ServiceChecklistSection::masterOptions()),
                 TernaryFilter::make('active')->label('Status Aktif'),
                 TrashedFilter::make(),
             ])

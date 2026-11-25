@@ -27,4 +27,14 @@ enum ServiceChecklistSection: string
     {
         return collect(self::cases())->mapWithKeys(fn (self $section): array => [$section->value => $section->value.'. '.$section->label()])->all();
     }
+
+    /**
+     * Bagian yang punya master. Bagian D (Lain-lain) diketik operator langsung di LKH.
+     *
+     * @return array<string, string>
+     */
+    public static function masterOptions(): array
+    {
+        return collect(self::options())->except(self::D->value)->all();
+    }
 }

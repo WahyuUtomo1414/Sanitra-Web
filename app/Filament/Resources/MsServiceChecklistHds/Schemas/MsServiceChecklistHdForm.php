@@ -25,7 +25,7 @@ class MsServiceChecklistHdForm
                 ->schema([
                     Select::make('section')
                         ->label('Bagian')
-                        ->options(ServiceChecklistSection::options())
+                        ->options(ServiceChecklistSection::masterOptions())
                         ->required(),
                     TextInput::make('group_name')
                         ->label('Nama Grup')
