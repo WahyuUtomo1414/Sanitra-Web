@@ -36,7 +36,7 @@ class MsProjectTypeForm
                         ->options(ProjectCategory::options())
                         ->helperText(fn (?MsProjectType $record): string => $record?->isCategoryLocked()
                             ? 'Terkunci karena tipe sudah dipakai quotation atau project.'
-                            : 'Menentukan cara tahap dijalankan: Konsultan = ubah status, Konstruksi = centang. Tidak dapat diubah setelah tipe dipakai.')
+                            : 'Menentukan cara tahap dijalankan: Konsultan = ubah status, Konstruksi = centang, Support Service = tanpa tahap (progres dari periode layanan yang ditutup). Tidak dapat diubah setelah tipe dipakai.')
                         ->disabled(fn (?MsProjectType $record): bool => (bool) $record?->isCategoryLocked())
                         ->required(),
                 ]),
