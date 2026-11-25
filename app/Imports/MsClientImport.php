@@ -47,13 +47,19 @@ class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
                 continue;
             }
 
-            if ($address === '') {
-                $this->errors[] = "Baris {$rowNum}: kolom 'alamat' wajib diisi.";
+            if ($email === '' || $phone === '' || $address === '') {
+                $this->errors[] = "Baris {$rowNum}: email, telepon, dan alamat wajib diisi.";
 
                 continue;
             }
 
-            if ($email !== '' && MsClient::where('email', $email)->exists()) {
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($name) > 128 || mb_strlen($email) > 128 || mb_strlen($phone) > 18) {
+                $this->errors[] = "Baris {$rowNum}: nama, email, atau telepon tidak valid.";
+
+                continue;
+            }
+
+            if (MsClient::where('email', $email)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: email '{$email}' sudah digunakan.";
 
                 continue;

@@ -48,7 +48,7 @@ class MsEmployeeImport implements ToCollection, WithHeadingRow, WithLimit
             }
 
             if (EmployeePosition::tryFrom($position) === null) {
-                $this->errors[] = "Baris {$rowNum}: jabatan harus Owner, Marketing, Teknis, atau Finance.";
+                $this->errors[] = "Baris {$rowNum}: jabatan '{$position}' tidak dikenal. Gunakan: ".implode(', ', array_column(EmployeePosition::cases(), 'value')).'.';
 
                 continue;
             }
