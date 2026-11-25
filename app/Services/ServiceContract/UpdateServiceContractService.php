@@ -48,6 +48,8 @@ class UpdateServiceContractService
                 throw new DomainException('Tanggal dan jenis layanan tidak dapat diubah karena periode layanan sudah berjalan.');
             }
 
+            CreateServiceContractService::ensureSupervisor($data['supervisor_employee_id'] ?? null, $contract->supervisor_employee_id);
+
             $months = ServicePeriodPlanner::validateDates(CarbonImmutable::parse($data['transaction_date']), $start, $end);
 
             $contract->update([

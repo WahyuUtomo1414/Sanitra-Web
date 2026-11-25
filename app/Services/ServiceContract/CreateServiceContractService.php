@@ -3,6 +3,7 @@
 namespace App\Services\ServiceContract;
 
 use App\Enums\AutoCodePrefix;
+use App\Enums\EmployeePosition;
 use App\Enums\ServiceType;
 use App\Enums\Status\ProjectStatus;
 use App\Enums\Status\ServiceContractStatus;
@@ -156,13 +157,25 @@ class CreateServiceContractService
     /** @param  array<string, mixed>  $data */
     private static function ensureEmployees(TransProjectHd $project, array $data): void
     {
-        $employeeIds = collect($data['operators'])->pluck('employee_id')
-            ->push($data['supervisor_employee_id'] ?? null)->filter()->map(fn ($id): int => (int) $id)->unique();
+        $operatorIds = collect($data['operators'])->pluck('employee_id')->map(fn ($id): int => (int) $id)->unique();
+        $validOperators = MsEmployee::query()->whereKey($operatorIds->all())->activeWithPosition(EmployeePosition::Operator)->count();
 
-        $validCount = MsEmployee::query()->whereKey($employeeIds->all())->where('active', true)->count();
+        if ($validOperators !== $operatorIds->count()) {
+            throw ValidationException::withMessages(['operators' => 'Operator harus karyawan aktif berjabatan Operator.']);
+        }
 
-        if ($validCount !== $employeeIds->count()) {
-            throw ValidationException::withMessages(['operators' => 'Operator dan supervisor harus karyawan aktif.']);
+        self::ensureSupervisor($data['supervisor_employee_id'] ?? null);
+    }
+
+    /** Supervisor (opsional) harus karyawan aktif berjabatan Supervisor; $currentId boleh dipertahankan saat ubah kontrak. */
+    public static function ensureSupervisor(int|string|null $supervisorId, int|string|null $currentId = null): void
+    {
+        if (blank($supervisorId) || (filled($currentId) && (int) $supervisorId === (int) $currentId)) {
+            return;
+        }
+
+        if (! MsEmployee::query()->whereKey($supervisorId)->activeWithPosition(EmployeePosition::Supervisor)->exists()) {
+            throw ValidationException::withMessages(['supervisor_employee_id' => 'Supervisor harus karyawan aktif berjabatan Supervisor.']);
         }
     }
 }

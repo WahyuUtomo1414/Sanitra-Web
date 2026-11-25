@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransServiceContracts\Schemas;
 
+use App\Enums\EmployeePosition;
 use App\Enums\ProjectCategory;
 use App\Enums\ServiceType;
 use App\Enums\Status\ProjectStatus;
@@ -89,8 +90,8 @@ class TransServiceContractForm
                         ->columnSpanFull(),
                     Select::make('supervisor_employee_id')
                         ->label('Supervisor')
-                        ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan.')
-                        ->options(fn (): array => self::employeeOptions())
+                        ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan. Hanya karyawan berjabatan Supervisor.')
+                        ->options(fn (?TransServiceContract $record): array => self::employeeOptions(EmployeePosition::Supervisor, $record?->supervisor_employee_id))
                         ->searchable(),
                     Textarea::make('notes')
                         ->label('Catatan')
@@ -111,7 +112,7 @@ class TransServiceContractForm
                         ->schema([
                             Select::make('employee_id')
                                 ->label('Operator')
-                                ->options(fn (): array => self::employeeOptions())
+                                ->options(fn (): array => self::employeeOptions(EmployeePosition::Operator))
                                 ->searchable()
                                 ->required(),
                             Toggle::make('is_primary')
@@ -136,10 +137,19 @@ class TransServiceContractForm
             ->all();
     }
 
-    /** @return array<int, string> */
-    public static function employeeOptions(): array
+    /**
+     * Karyawan aktif berjabatan tertentu. Karyawan yang sudah terpilih tetap ditampilkan walau jabatannya berubah.
+     *
+     * @return array<int, string>
+     */
+    public static function employeeOptions(EmployeePosition $position, int|string|null $selectedId = null): array
     {
-        return MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all();
+        return MsEmployee::query()
+            ->where(fn (Builder $query) => $query->activeWithPosition($position)
+                ->when(filled($selectedId), fn (Builder $selected) => $selected->orWhereKey($selectedId)))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
     }
 
     private static function typeValue(mixed $state): ?string

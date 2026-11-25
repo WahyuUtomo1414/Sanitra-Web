@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransServiceContracts\RelationManagers;
 
+use App\Enums\EmployeePosition;
 use App\Filament\Resources\TransServiceContracts\Schemas\TransServiceContractForm;
 use App\Models\TransServiceContractOperator;
 use App\Services\ServiceContract\ManageContractOperatorsService;
@@ -47,7 +48,7 @@ class OperatorsRelationManager extends RelationManager
                     ->visible(fn (): bool => $this->canManage())
                     ->schema([
                         Select::make('employee_id')->label('Operator')
-                            ->options(fn (): array => TransServiceContractForm::employeeOptions())->searchable()->required(),
+                            ->options(fn (): array => TransServiceContractForm::employeeOptions(EmployeePosition::Operator))->searchable()->required(),
                         DatePicker::make('start_date')->label('Mulai Tugas')->default(today())->required(),
                         Toggle::make('is_primary')->label('Jadikan Operator Utama'),
                         Textarea::make('notes')->label('Catatan'),

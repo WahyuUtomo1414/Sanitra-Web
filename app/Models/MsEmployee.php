@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\EmployeePosition;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -21,6 +23,12 @@ class MsEmployee extends Model
     protected function casts(): array
     {
         return ['active' => 'boolean'];
+    }
+
+    /** Karyawan aktif dengan jabatan tertentu (misalnya Operator atau Supervisor untuk kontrak layanan). */
+    public function scopeActiveWithPosition(Builder $query, EmployeePosition $position): void
+    {
+        $query->where('active', true)->where('position', $position->value);
     }
 
     public function company(): BelongsTo

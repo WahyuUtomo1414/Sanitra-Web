@@ -2,6 +2,7 @@
 
 namespace App\Services\ServiceContract;
 
+use App\Enums\EmployeePosition;
 use App\Models\MsEmployee;
 use App\Models\TransServiceContract;
 use App\Models\TransServiceContractOperator;
@@ -30,8 +31,8 @@ class ManageContractOperatorsService
         return DB::transaction(function () use ($contract, $data): TransServiceContractOperator {
             $contract = TransServiceContract::query()->lockForUpdate()->findOrFail($contract->id);
 
-            if (! MsEmployee::query()->whereKey($data['employee_id'])->where('active', true)->exists()) {
-                throw ValidationException::withMessages(['employee_id' => 'Operator harus karyawan aktif.']);
+            if (! MsEmployee::query()->whereKey($data['employee_id'])->activeWithPosition(EmployeePosition::Operator)->exists()) {
+                throw ValidationException::withMessages(['employee_id' => 'Operator harus karyawan aktif berjabatan Operator.']);
             }
 
             $start = CarbonImmutable::parse($data['start_date']);
