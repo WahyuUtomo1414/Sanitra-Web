@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ActivityLogs\Tables;
 
+use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Models\User;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -42,7 +43,7 @@ class ActivityLogsTable
                     ->options(['created' => 'Created', 'updated' => 'Updated', 'deleted' => 'Deleted', 'restored' => 'Restored']),
                 SelectFilter::make('subject_type')
                     ->label('Tipe Entitas')
-                    ->options(fn (): array => Activity::query()
+                    ->options(fn (): array => ActivityLogResource::scopeToVisibleActivities(Activity::query())
                         ->whereNotNull('subject_type')
                         ->distinct()
                         ->pluck('subject_type', 'subject_type')
@@ -50,6 +51,7 @@ class ActivityLogsTable
                         ->all()),
                 SelectFilter::make('causer_id')
                     ->label('Dilakukan Oleh')
+                    ->visible(fn (): bool => ActivityLogResource::canSeeAllActivities())
                     ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['value'] ?? null, fn (Builder $query, int|string $id): Builder => $query
