@@ -33,7 +33,7 @@ return new class extends Migration
             $this->addAuditColumns($table);
 
             $table->index(['status_id', 'transaction_date']);
-            $table->index(['renewal_reminder_date', 'renewal_reminded_at']);
+            $table->index(['renewal_reminder_date', 'renewal_reminded_at'], 'idx_service_contract_renewal');
         });
 
         Schema::create('trans_service_contract_operator', function (Blueprint $table) {
