@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransProjectHds\Pages;
 
+use App\Filament\Resources\TransProjectHds\Schemas\TransProjectHdForm;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
 use App\Models\TransSalesOrderHd;
@@ -17,6 +18,12 @@ class CreateTransProjectHd extends CreateRecord
     use NotifiesServiceErrors;
 
     protected static string $resource = TransProjectHdResource::class;
+
+    /** SO yang datang dari tombol "Buat Project" langsung menampilkan klien, perusahaan, dan tipenya. */
+    protected function afterFill(): void
+    {
+        $this->data = [...$this->data, ...TransProjectHdForm::orderDetails($this->data['order_hd_id'] ?? null)];
+    }
 
     protected function handleRecordCreation(array $data): Model
     {

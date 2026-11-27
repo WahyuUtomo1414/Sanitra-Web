@@ -72,9 +72,24 @@ class TransProjectHdForm
 
     private static function fillOrderDetails(Get $get, Set $set): void
     {
-        $order = self::orders()->find($get('order_hd_id'));
-        $set('order_client', $order?->client?->name);
-        $set('order_company', $order?->company?->legal_name);
-        $set('order_type', $order?->projectType?->display_name);
+        foreach (self::orderDetails($get('order_hd_id')) as $field => $value) {
+            $set($field, $value);
+        }
+    }
+
+    /**
+     * Klien, perusahaan, dan tipe dari Sales Order terpilih (tampilan saja, tidak disimpan).
+     *
+     * @return array{order_client: ?string, order_company: ?string, order_type: ?string}
+     */
+    public static function orderDetails(int|string|null $orderId): array
+    {
+        $order = filled($orderId) ? self::orders()->find($orderId) : null;
+
+        return [
+            'order_client' => $order?->client?->name,
+            'order_company' => $order?->company?->legal_name,
+            'order_type' => $order?->projectType?->display_name,
+        ];
     }
 }
