@@ -216,6 +216,8 @@ class StagesRelationManager extends RelationManager
                 Action::make('updateStageStatus')->label('Ubah Status')
                     ->authorize('UpdateStageStatus:TransProjectHd')
                     ->visible(fn (TransProjectDt $record): bool => ! $this->isConstruction() && $this->isRunning() && ! $record->isLocked())
+                    ->modalHeading(fn (TransProjectDt $record): string => 'Ubah Status · Tahap '.$record->sequence.' · '.$record->work_name)
+                    ->fillForm(fn (TransProjectDt $record): array => ['status' => $record->status?->code])
                     ->schema([$this->statusField(), Textarea::make('notes')->label('Catatan')])
                     ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',
                         fn () => app(UpdateProjectStageStatusService::class)->execute($record, ProjectStageStatus::from($data['status']), $data['notes'] ?? null))),
