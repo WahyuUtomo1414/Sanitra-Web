@@ -101,12 +101,14 @@ class FinalizeProjectPlanningService
         $projectStart = $project->start_date->toDateString();
         $projectEnd = $project->end_date->toDateString();
 
+        $undated = [];
+
         foreach ($stages->values() as $index => $stage) {
             /** @var TransProjectPlanningDt $stage */
             $position = $index + 1;
 
             if ($stage->start_date === null || $stage->end_date === null) {
-                $messages[] = sprintf('Tahap %d belum punya tanggal.', $position);
+                $undated[] = $position;
 
                 continue;
             }
@@ -123,6 +125,34 @@ class FinalizeProjectPlanningService
             }
         }
 
+        if ($undated !== []) {
+            $messages[] = sprintf('Tahap %s belum punya tanggal.', $this->positionRanges($undated));
+        }
+
         return $messages;
+    }
+
+    /**
+     * Ringkas nomor tahap berurutan menjadi rentang, mis. [1, 2, 3, 5] → "1–3, 5".
+     *
+     * @param  list<int>  $positions
+     */
+    private function positionRanges(array $positions): string
+    {
+        $ranges = [];
+        $start = $previous = array_shift($positions);
+
+        foreach ([...$positions, null] as $position) {
+            if ($position === $previous + 1) {
+                $previous = $position;
+
+                continue;
+            }
+
+            $ranges[] = $start === $previous ? (string) $start : $start.'–'.$previous;
+            $start = $previous = $position;
+        }
+
+        return implode(', ', $ranges);
     }
 }

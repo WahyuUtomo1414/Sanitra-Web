@@ -13,9 +13,10 @@ use App\Services\Project\SaveProjectPlanningService;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -23,10 +24,15 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Callout;
-use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
@@ -35,15 +41,15 @@ use Illuminate\Validation\ValidationException;
 /**
  * Halaman Planning project Konstruksi (paket B). Project selain Konstruksi → 403;
  * project Konstruksi tanpa planning (dibuat sebelum paket B) → 404.
+ *
+ * Tahap planning tampil sebagai tabel: tambah/ubah lewat modal, hapus, dan urutkan dengan seret. Setiap aksi
+ * langsung tersimpan (planning Draft), sehingga tidak ada tombol Simpan Draft.
  */
-class ManageProjectPlanning extends Page
+class ManageProjectPlanning extends Page implements HasTable
 {
-    use InteractsWithRecord, NotifiesServiceErrors;
+    use InteractsWithRecord, InteractsWithTable, NotifiesServiceErrors;
 
     protected static string $resource = TransProjectHdResource::class;
-
-    /** @var array<string, mixed> */
-    public array $data = [];
 
     private ?TransProjectPlanningHd $planningCache = null;
 
@@ -61,8 +67,6 @@ class ManageProjectPlanning extends Page
         $this->record = $this->resolveRecord($record);
         abort_unless(static::canAccess(['record' => $this->getRecord()]), 403);
         abort_if($this->planning() === null, 404);
-
-        $this->fillForm();
     }
 
     public function getTitle(): string|Htmlable
@@ -92,6 +96,9 @@ class ManageProjectPlanning extends Page
                         ->state(fn (): string => $this->isFinal()
                             ? ($this->planning()->finalizedBy?->name ?? '—').' · '.$this->planning()->finalized_at?->translatedFormat('d M Y H:i')
                             : '—'),
+                    TextEntry::make('planning_notes')->label('Catatan planning')->columnSpanFull()
+                        ->state(fn (): ?string => $this->planning()->notes)
+                        ->placeholder('—'),
                 ]),
             ]),
             Callout::make('Siap difinalisasi')->success()->columnSpanFull()
@@ -100,41 +107,119 @@ class ManageProjectPlanning extends Page
                 ->description(fn (): Htmlable => new HtmlString(collect($this->missingRequirements())
                     ->map(fn (string $message): string => e($message))->implode('<br>')))
                 ->visible(fn (): bool => ! $this->isFinal() && $this->missingRequirements() !== []),
-            EmbeddedSchema::make('form'),
+            EmbeddedTable::make(),
         ]);
     }
 
-    public function form(Schema $schema): Schema
+    public function table(Table $table): Table
     {
-        $project = $this->project();
-        $start = $project->start_date->toDateString();
-        // Akhir hari: nilai tersimpan diisi jam saat ini oleh state cast Filament, jadi batas tanggal saja
-        // akan menolak tahap yang berakhir tepat di tanggal selesai project.
-        $end = $project->end_date->copy()->endOfDay()->toDateTimeString();
+        return $table
+            ->heading('Tahap planning')
+            ->description(fn (): ?string => $this->canManage() ? 'Seret ikon urutan untuk mengubah urutan tahap.' : null)
+            ->query(fn () => TransProjectPlanningDt::query()->where('planning_hd_id', $this->planning()->getKey()))
+            ->defaultSort('sequence')
+            ->paginated(false)
+            ->modelLabel('tahap')
+            ->pluralModelLabel('tahap')
+            ->reorderable('sequence', fn (): bool => $this->canManage())
+            ->columns([
+                TextColumn::make('sequence')->label('No')->width('1%'),
+                TextColumn::make('work_name')->label('Nama Tahap')->wrap()
+                    ->description(fn (TransProjectPlanningDt $record): ?string => $record->notes),
+                TextColumn::make('progress_weight')->label('Bobot')->suffix('%')->alignEnd()
+                    ->summarize(Sum::make()->label('Total')->suffix('%')),
+                TextColumn::make('start_date')->label('Mulai')->date('d M Y')
+                    ->placeholder('Belum diisi'),
+                TextColumn::make('end_date')->label('Selesai')->date('d M Y')
+                    ->placeholder('Belum diisi'),
+                TextColumn::make('duration')->label('Durasi')
+                    ->state(fn (TransProjectPlanningDt $record): ?string => $record->durationDays() > 0 ? $record->durationDays().' hari' : null)
+                    ->placeholder('—'),
+                TextColumn::make('work_detail')->label('Detail Pekerjaan')->wrap()
+                    ->bulleted()->listWithLineBreaks()->limitList(3)->expandableLimitedList()
+                    ->placeholder('—'),
+            ])
+            ->headerActions([
+                Action::make('fillEmptyDates')->label('Isi Tanggal Kosong')->icon('heroicon-o-calendar-days')
+                    ->color('gray')->outlined()
+                    ->visible(fn (): bool => $this->canManage() && $this->planning()->stages()
+                        ->where(fn ($query) => $query->whereNull('start_date')->orWhereNull('end_date'))->exists())
+                    ->requiresConfirmation()
+                    ->modalHeading('Isi tanggal kosong?')
+                    ->modalDescription('Tahap yang belum punya tanggal diisi dengan periode project. Tanggal yang sudah diisi tidak berubah.')
+                    ->modalSubmitActionLabel('Ya, isi')
+                    ->action(function (Action $action): void {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
+                        $filled = $this->runServiceAction($action, fn (): int => app(SaveProjectPlanningService::class)->fillEmptyDates($this->planning()));
+                        Notification::make()->title($filled.' tahap diisi tanggal periode project.')->success()->send();
+                        $this->resetPlanning();
+                    }),
+                CreateAction::make()->label('Tambah Tahap')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->schema(fn (): array => $this->stageFormComponents(null))
+                    ->using(function (array $data, Action $action): TransProjectPlanningDt {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
 
-        return $schema->statePath('data')->disabled(fn (): bool => $this->isFinal())->components([
-            Textarea::make('notes')->label('Catatan planning')->rows(2)->columnSpanFull(),
-            Repeater::make('stages')->label('Tahap planning')->columnSpanFull()
-                ->reorderable()->collapsible()->cloneable(false)
-                ->addActionLabel('Tambah Tahap')
-                ->minItems(1)
-                ->itemLabel(fn (array $state, ?int $index): string => sprintf(
-                    '%s%s — %s%%',
-                    $index === null ? '' : ($index + 1).'. ',
-                    filled($state['work_name'] ?? null) ? $state['work_name'] : 'Tahap baru',
-                    $state['progress_weight'] ?? 0,
-                ))
-                ->columns(['default' => 1, 'md' => 4])
-                ->schema([
-                    Hidden::make('id'),
-                    TextInput::make('work_name')->label('Nama Tahap')->required()->maxLength(128)->live(onBlur: true)->columnSpan(['md' => 2]),
-                    TextInput::make('progress_weight')->label('Bobot')->suffix('%')->integer()->minValue(1)->maxValue(100)->required()->live(onBlur: true),
-                    DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end),
-                    DatePicker::make('end_date')->label('Selesai')->native(false)->minDate($start)->maxDate($end)->afterOrEqual('start_date'),
-                    PointListTextarea::make('work_detail')->label('Detail Pekerjaan')->columnSpan(['md' => 2]),
-                    Textarea::make('notes')->label('Catatan')->rows(2)->columnSpan(['md' => 1]),
-                ]),
-        ]);
+                        return $this->runServiceAction($action, fn (): TransProjectPlanningDt => app(SaveProjectPlanningService::class)
+                            ->saveStage($this->planning(), $data));
+                    })
+                    ->after(fn () => $this->resetPlanning())
+                    ->createAnother(false),
+            ])
+            ->recordActions([
+                EditAction::make()
+                    ->visible(fn (): bool => $this->canManage())
+                    ->schema(fn (TransProjectPlanningDt $record): array => $this->stageFormComponents($record))
+                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Ubah Tahap '.$record->sequence.' · '.$record->work_name)
+                    // Tanggal kosong terisi periode project, sama dengan bawaan Tambah Tahap.
+                    ->mutateRecordDataUsing(fn (array $data): array => [
+                        ...$data,
+                        'start_date' => $data['start_date'] ?? $this->project()->start_date->toDateString(),
+                        'end_date' => $data['end_date'] ?? $this->project()->end_date->toDateString(),
+                    ])
+                    ->using(function (TransProjectPlanningDt $record, array $data, Action $action): TransProjectPlanningDt {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
+
+                        return $this->runServiceAction($action, fn (): TransProjectPlanningDt => app(SaveProjectPlanningService::class)
+                            ->saveStage($this->planning(), $data, $record));
+                    })
+                    ->after(fn () => $this->resetPlanning()),
+                DeleteAction::make()
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Hapus tahap '.$record->work_name.'?')
+                    ->using(function (TransProjectPlanningDt $record, Action $action): bool {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
+                        $this->runServiceAction($action, fn () => app(SaveProjectPlanningService::class)->deleteStage($this->planning(), $record));
+
+                        return true;
+                    })
+                    ->after(fn () => $this->resetPlanning()),
+            ])
+            ->emptyStateHeading('Belum ada tahap')
+            ->emptyStateDescription('Tambahkan tahap planning, lalu lengkapi bobot dan tanggalnya.');
+    }
+
+    /**
+     * Urutan disimpan lewat service (bukan update massal bawaan tabel) supaya unique (planning_hd_id, sequence)
+     * tidak bentrok dan planning Final tetap terkunci.
+     *
+     * @param  array<int|string>  $order
+     */
+    public function reorderTable(array $order, int|string|null $draggedRecordKey = null): void
+    {
+        if (! $this->canManage()) {
+            return;
+        }
+
+        Gate::authorize('ManagePlanning:TransProjectHd');
+
+        try {
+            app(SaveProjectPlanningService::class)->reorderStages($this->planning(), $order);
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
+        }
+
+        $this->resetPlanning();
     }
 
     protected function getHeaderActions(): array
@@ -142,15 +227,20 @@ class ManageProjectPlanning extends Page
         return [
             Action::make('backToProject')->label('Kembali ke Project')->color('gray')
                 ->url(fn (): string => TransProjectHdResource::getUrl('view', ['record' => $this->project()])),
-            Action::make('savePlanning')->label('Simpan Draft')
+            Action::make('editNotes')->label('Ubah Catatan')->icon('heroicon-o-pencil-square')->color('gray')
                 ->authorize('ManagePlanning:TransProjectHd')
-                ->visible(fn (): bool => ! $this->isFinal() && Gate::allows('ManagePlanning:TransProjectHd'))
-                ->action(fn () => $this->save()),
+                ->visible(fn (): bool => $this->canManage())
+                ->modalHeading('Catatan planning')
+                ->fillForm(fn (): array => ['notes' => $this->planning()->notes])
+                ->schema([Textarea::make('notes')->label('Catatan planning')->rows(4)])
+                ->action(function (array $data, Action $action): void {
+                    $this->runServiceAction($action, fn () => app(SaveProjectPlanningService::class)->saveNotes($this->planning(), $data['notes'] ?? null));
+                    $this->resetPlanning();
+                })
+                ->successNotificationTitle('Catatan planning disimpan.'),
             Action::make('finalizePlanning')->label('Finalisasi')->color('success')
                 ->authorize('ManagePlanning:TransProjectHd')
-                ->visible(fn (): bool => ! $this->isFinal()
-                    && $this->missingRequirements() === []
-                    && Gate::allows('ManagePlanning:TransProjectHd'))
+                ->visible(fn (): bool => $this->canManage() && $this->missingRequirements() === [])
                 ->requiresConfirmation()
                 ->modalHeading('Finalisasi planning')
                 ->modalDescription(fn (): string => sprintf(
@@ -159,24 +249,6 @@ class ManageProjectPlanning extends Page
                 ))
                 ->action(fn (Action $action) => $this->finalize($action)),
         ];
-    }
-
-    public function save(): void
-    {
-        Gate::authorize('ManagePlanning:TransProjectHd');
-        $state = $this->form->getState();
-
-        try {
-            app(SaveProjectPlanningService::class)->execute($this->planning(), $state['stages'] ?? [], $state['notes'] ?? null);
-        } catch (DomainException|ValidationException $exception) {
-            $this->notifyServiceError($exception);
-
-            return;
-        }
-
-        $this->resetPlanning();
-        $this->fillForm();
-        Notification::make()->title('Planning disimpan.')->success()->send();
     }
 
     public function finalize(Action $action): void
@@ -189,22 +261,36 @@ class ManageProjectPlanning extends Page
         $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->project()]));
     }
 
-    private function fillForm(): void
+    /**
+     * Form modal tahap ($stage = tahap yang diubah, null saat menambah). Tanggal bawaan mengikuti periode project dan dibatasi di dalamnya.
+     *
+     * @return array<int, mixed>
+     */
+    private function stageFormComponents(?TransProjectPlanningDt $stage): array
     {
-        $planning = $this->planning();
+        $project = $this->project();
+        $start = $project->start_date->toDateString();
+        // Akhir hari: nilai tersimpan diisi jam saat ini oleh state cast Filament, jadi batas tanggal saja
+        // akan menolak tahap yang berakhir tepat di tanggal selesai project.
+        $end = $project->end_date->copy()->endOfDay()->toDateTimeString();
 
-        $this->form->fill([
-            'notes' => $planning->notes,
-            'stages' => $planning->stages()->get()->map(fn (TransProjectPlanningDt $stage): array => [
-                'id' => $stage->id,
-                'work_name' => $stage->work_name,
-                'work_detail' => $stage->work_detail,
-                'progress_weight' => $stage->progress_weight,
-                'start_date' => $stage->start_date?->toDateString(),
-                'end_date' => $stage->end_date?->toDateString(),
-                'notes' => $stage->notes,
-            ])->all(),
-        ]);
+        return [
+            Grid::make(['default' => 1, 'md' => 2])->schema([
+                TextInput::make('work_name')->label('Nama Tahap')->required()->maxLength(128)->columnSpanFull(),
+                TextInput::make('progress_weight')->label('Bobot')->suffix('%')->integer()->minValue(1)->maxValue(100)->required()
+                    ->helperText(fn (): string => sprintf(
+                        'Total bobot tahap lain: %d%%.',
+                        $this->planning()->totalWeight() - (int) $stage?->progress_weight,
+                    ))
+                    ->columnSpanFull(),
+                DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end)
+                    ->default($start)->helperText('Bawaan: tanggal mulai project'),
+                DatePicker::make('end_date')->label('Selesai')->native(false)->minDate($start)->maxDate($end)
+                    ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),
+                PointListTextarea::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
+                Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
+            ]),
+        ];
     }
 
     private function project(): TransProjectHd
@@ -226,6 +312,11 @@ class ManageProjectPlanning extends Page
     private function isFinal(): bool
     {
         return (bool) $this->planning()?->isFinal();
+    }
+
+    private function canManage(): bool
+    {
+        return ! $this->isFinal() && Gate::allows('ManagePlanning:TransProjectHd');
     }
 
     /** @return list<string> */

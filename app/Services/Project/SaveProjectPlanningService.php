@@ -3,26 +3,129 @@
 namespace App\Services\Project;
 
 use App\Enums\Status\PlanningStatus;
+use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
+use Closure;
 use DomainException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Fluent;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Paket B (KS-10): menyimpan seluruh isi repeater planning Draft sekaligus. Draf boleh
- * disimpan dengan total bobot ≠ 100 atau tanggal kosong; kelengkapan dipaksa saat finalisasi.
+ * Paket B (KS-10): mengubah planning Draft per tahap (tambah, ubah, hapus, urutkan) dari tabel halaman
+ * Planning. Draf boleh disimpan dengan total bobot ≠ 100 atau tanggal kosong; kelengkapan dipaksa saat
+ * finalisasi. Tanggal yang sudah diisi harus berada di dalam periode project.
  */
 class SaveProjectPlanningService
 {
-    /** @param array<int|string, array<string, mixed>> $stages */
-    public function execute(TransProjectPlanningHd $planning, array $stages, ?string $notes): void
+    /**
+     * Simpan satu tahap. Tahap baru ditaruh di urutan terakhir.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function saveStage(TransProjectPlanningHd $planning, array $data, ?TransProjectPlanningDt $stage = null): TransProjectPlanningDt
     {
-        $stages = $this->validateStages(array_values($stages));
+        $data = $this->validateStage($data);
 
-        DB::transaction(function () use ($planning, $stages, $notes): void {
+        return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project) use ($data, $stage): TransProjectPlanningDt {
+            $this->ensureWithinPeriod($data, $project->start_date->toDateString(), $project->end_date->toDateString());
+
+            $attributes = [
+                'work_name' => $data['work_name'],
+                'work_detail' => $data['work_detail'] ?? null,
+                'progress_weight' => (int) $data['progress_weight'],
+                'start_date' => $data['start_date'] ?? null,
+                'end_date' => $data['end_date'] ?? null,
+                'notes' => filled($data['notes'] ?? null) ? $data['notes'] : null,
+            ];
+
+            if ($stage !== null) {
+                $stage = $this->ownedStage($planning, $stage);
+                $stage->update($attributes);
+
+                return $stage;
+            }
+
+            $stage = $planning->stages()->create([
+                ...$attributes,
+                'sequence' => (int) $planning->stages()->withTrashed()->max('sequence') + 1,
+                'project_workflow_id' => null,
+            ]);
+            $this->resequence($planning, $planning->stages()->pluck('id'));
+
+            return $stage->refresh();
+        });
+    }
+
+    public function deleteStage(TransProjectPlanningHd $planning, TransProjectPlanningDt $stage): void
+    {
+        $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($stage): void {
+            $this->ownedStage($planning, $stage)->delete();
+            $this->resequence($planning, $planning->stages()->pluck('id'));
+        });
+    }
+
+    /**
+     * @param  array<int, int|string>  $orderedIds  ID tahap aktif dalam urutan baru.
+     */
+    public function reorderStages(TransProjectPlanningHd $planning, array $orderedIds): void
+    {
+        $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($orderedIds): void {
+            $orderedIds = collect($orderedIds)->map(fn (int|string $id): int => (int) $id)->values();
+            $activeIds = $planning->stages()->pluck('id');
+
+            if ($orderedIds->count() !== $activeIds->count() || $orderedIds->diff($activeIds)->isNotEmpty()) {
+                throw ValidationException::withMessages(['stages' => 'Urutan tahap tidak sesuai dengan planning ini.']);
+            }
+
+            $this->resequence($planning, $orderedIds);
+        });
+    }
+
+    /**
+     * Isi tanggal tahap yang masih kosong dengan periode project. Mengembalikan jumlah tahap yang diisi.
+     */
+    public function fillEmptyDates(TransProjectPlanningHd $planning): int
+    {
+        return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project): int {
+            $filled = 0;
+
+            foreach ($planning->stages()->lockForUpdate()->get() as $stage) {
+                if ($stage->start_date !== null && $stage->end_date !== null) {
+                    continue;
+                }
+
+                $stage->update([
+                    'start_date' => $stage->start_date ?? $project->start_date,
+                    'end_date' => $stage->end_date ?? $project->end_date,
+                ]);
+                $filled++;
+            }
+
+            return $filled;
+        });
+    }
+
+    public function saveNotes(TransProjectPlanningHd $planning, ?string $notes): void
+    {
+        $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($notes): void {
+            $planning->update(['notes' => filled($notes) ? $notes : null]);
+        });
+    }
+
+    /**
+     * Kunci project dan planning, pastikan project berjalan dan planning masih Draft, lalu jalankan perubahan.
+     *
+     * @template TResult
+     *
+     * @param  Closure(TransProjectPlanningHd, TransProjectHd): TResult  $callback
+     * @return TResult
+     */
+    private function mutate(TransProjectPlanningHd $planning, Closure $callback): mixed
+    {
+        return DB::transaction(function () use ($planning, $callback): mixed {
             [, $project] = ProjectMutation::lockProject($planning->project);
             ProjectMutation::ensureRunning($project);
             $planning = TransProjectPlanningHd::query()->with('status')->lockForUpdate()->findOrFail($planning->getKey());
@@ -31,100 +134,78 @@ class SaveProjectPlanningService
                 throw new DomainException('Planning final tidak dapat diubah.');
             }
 
-            $this->ensureWithinPeriod($stages, $project->start_date->toDateString(), $project->end_date->toDateString());
-
-            $current = $planning->stages()->withTrashed()->lockForUpdate()->get()->keyBy('id');
-            $active = $current->reject(fn (TransProjectPlanningDt $stage): bool => $stage->trashed());
-            $kept = collect($stages)->pluck('id')->filter()->map(fn ($id): int => (int) $id);
-
-            if ($kept->diff($active->keys())->isNotEmpty()) {
-                throw ValidationException::withMessages(['stages' => 'Tahap tidak termasuk planning ini.']);
-            }
-
-            // Kosongkan urutan lama lebih dulu agar unique (planning_hd_id, sequence) tidak bentrok.
-            $temporarySequence = max((int) $current->max('sequence'), count($stages));
-            foreach ($current as $stage) {
-                $planning->stages()->withTrashed()->whereKey($stage->id)->update(['sequence' => ++$temporarySequence]);
-                if (! $stage->trashed() && ! $kept->contains($stage->id)) {
-                    $stage->delete();
-                }
-            }
-
-            foreach ($stages as $index => $data) {
-                $attributes = [
-                    'sequence' => $index + 1,
-                    'work_name' => $data['work_name'],
-                    'work_detail' => $data['work_detail'] ?? null,
-                    'progress_weight' => (int) $data['progress_weight'],
-                    'start_date' => $data['start_date'] ?? null,
-                    'end_date' => $data['end_date'] ?? null,
-                    'notes' => $data['notes'] ?? null,
-                ];
-                $stage = $active->get((int) ($data['id'] ?? 0));
-
-                if ($stage !== null) {
-                    $stage->refresh()->update($attributes);
-                } else {
-                    $planning->stages()->create([...$attributes, 'project_workflow_id' => null]);
-                }
-            }
-
-            $planning->update(['notes' => filled($notes) ? $notes : null]);
+            return $callback($planning, $project);
         });
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $stages
-     * @return list<array<string, mixed>>
-     */
-    private function validateStages(array $stages): array
+    private function ownedStage(TransProjectPlanningHd $planning, TransProjectPlanningDt $stage): TransProjectPlanningDt
     {
-        $validator = Validator::make(['stages' => $stages], [
-            'stages' => ['required', 'array', 'min:1'],
-            'stages.*.id' => ['nullable', 'integer', 'distinct'],
-            'stages.*.work_name' => ['required', 'string', 'max:128'],
-            'stages.*.work_detail' => ['nullable', 'array'],
-            'stages.*.work_detail.*' => ['string', 'max:255'],
-            'stages.*.progress_weight' => ['required', 'integer', 'between:1,100'],
-            'stages.*.start_date' => ['nullable', 'date'],
-            'stages.*.end_date' => ['nullable', 'date'],
-            'stages.*.notes' => ['nullable', 'string'],
-        ], [
-            'stages.required' => 'Planning harus memiliki minimal satu tahap.',
-            'stages.*.work_name.required' => 'Nama tahap ke-:position wajib diisi.',
-            'stages.*.progress_weight.required' => 'Bobot tahap ke-:position wajib diisi.',
-            'stages.*.progress_weight.between' => 'Bobot tahap ke-:position harus 1 sampai 100.',
-            'stages.*.start_date.date' => 'Tanggal Mulai pada tahap ke-:position tidak valid.',
-            'stages.*.end_date.date' => 'Tanggal Selesai pada tahap ke-:position tidak valid.',
-            'stages.*.end_date.after_or_equal' => 'Tanggal Selesai pada tahap ke-:position harus sama dengan atau setelah Tanggal Mulai.',
-        ]);
+        $owned = $planning->stages()->lockForUpdate()->find($stage->getKey());
 
-        $validator->sometimes(
-            'stages.*.end_date',
-            'after_or_equal:stages.*.start_date',
-            fn (Fluent $input, mixed $stage): bool => $stage instanceof Fluent
-                && filled($stage->start_date) && filled($stage->end_date),
-        );
+        if ($owned === null) {
+            throw ValidationException::withMessages(['stages' => 'Tahap tidak termasuk planning ini.']);
+        }
 
-        return $validator->validate()['stages'];
+        return $owned;
     }
 
     /**
-     * Tanggal yang sudah diisi harus berada di dalam periode project, termasuk saat Draft.
+     * Beri urutan 1..n sesuai daftar ID. Semua urutan lama, termasuk milik tahap terhapus (soft delete tetap
+     * terkena unique (planning_hd_id, sequence)), dipindah dulu ke angka sementara di atas urutan tertinggi.
+     * Tahap terhapus tetap di angka sementara itu.
      *
-     * @param  list<array<string, mixed>>  $stages
+     * @param  Collection<int, int>  $orderedIds
      */
-    private function ensureWithinPeriod(array $stages, string $projectStart, string $projectEnd): void
+    private function resequence(TransProjectPlanningHd $planning, Collection $orderedIds): void
     {
-        foreach ($stages as $index => $stage) {
-            foreach (['start_date' => 'Tanggal Mulai', 'end_date' => 'Tanggal Selesai'] as $field => $label) {
-                $date = filled($stage[$field] ?? null) ? date('Y-m-d', strtotime((string) $stage[$field])) : null;
+        $all = $planning->stages()->withTrashed()->get(['id', 'sequence']);
+        $temporary = (int) $all->max('sequence') + $all->count();
 
-                if ($date !== null && ($date < $projectStart || $date > $projectEnd)) {
-                    throw ValidationException::withMessages([
-                        'stages' => sprintf('%s pada tahap ke-%d berada di luar periode project.', $label, $index + 1),
-                    ]);
-                }
+        foreach ($all as $stage) {
+            $planning->stages()->withTrashed()->whereKey($stage->id)->update(['sequence' => ++$temporary]);
+        }
+
+        foreach ($orderedIds->values() as $index => $id) {
+            $planning->stages()->whereKey($id)->update(['sequence' => $index + 1]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function validateStage(array $data): array
+    {
+        $rules = [
+            'work_name' => ['required', 'string', 'max:128'],
+            'work_detail' => ['nullable', 'array'],
+            'work_detail.*' => ['string', 'max:255'],
+            'progress_weight' => ['required', 'integer', 'between:1,100'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string'],
+        ];
+
+        if (filled($data['start_date'] ?? null) && filled($data['end_date'] ?? null)) {
+            $rules['end_date'][] = 'after_or_equal:start_date';
+        }
+
+        return Validator::make($data, $rules, [
+            'work_name.required' => 'Nama tahap wajib diisi.',
+            'progress_weight.required' => 'Bobot wajib diisi.',
+            'progress_weight.between' => 'Bobot harus 1 sampai 100.',
+            'end_date.after_or_equal' => 'Tanggal Selesai harus sama dengan atau setelah Tanggal Mulai.',
+        ])->validate();
+    }
+
+    /** @param  array<string, mixed>  $stage */
+    private function ensureWithinPeriod(array $stage, string $projectStart, string $projectEnd): void
+    {
+        foreach (['start_date' => 'Tanggal Mulai', 'end_date' => 'Tanggal Selesai'] as $field => $label) {
+            $date = filled($stage[$field] ?? null) ? date('Y-m-d', strtotime((string) $stage[$field])) : null;
+
+            if ($date !== null && ($date < $projectStart || $date > $projectEnd)) {
+                throw ValidationException::withMessages([$field => sprintf('%s berada di luar periode project.', $label)]);
             }
         }
     }
