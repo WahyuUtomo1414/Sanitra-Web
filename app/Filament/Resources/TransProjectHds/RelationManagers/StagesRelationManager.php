@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
+use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Filament\Forms\Components\PointListRepeater;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectDt;
@@ -131,7 +132,8 @@ class StagesRelationManager extends RelationManager
                         DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)
                             ->default(fn (): ?string => $this->getOwnerRecord()->start_date?->toDateString())
                             ->helperText('Bawaan: tanggal mulai project.'),
-                        DatePicker::make('end_date')->label('Tanggal Selesai')->native(false)
+                        DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
+                            ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Tanggal Mulai')
                             ->default(fn (): ?string => $this->getOwnerRecord()->end_date?->toDateString())
                             ->helperText('Bawaan: tanggal selesai project.'),
                     ])])
@@ -182,7 +184,8 @@ class StagesRelationManager extends RelationManager
                         $this->workDetailField(),
                         Grid::make(2)->schema([
                             DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
-                            DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
+                            DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
+                                ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Tanggal Mulai'),
                         ]),
                     ])
                     ->successNotificationTitle('Tahap berhasil diperbarui.')

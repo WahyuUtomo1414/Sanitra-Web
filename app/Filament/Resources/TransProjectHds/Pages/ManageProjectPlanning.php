@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransProjectHds\Pages;
 
 use App\Enums\Status\PlanningStatus;
+use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Filament\Forms\Components\PointListRepeater;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
@@ -285,7 +286,8 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->columnSpanFull(),
                 DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end)
                     ->default($start)->helperText('Bawaan: tanggal mulai project'),
-                DatePicker::make('end_date')->label('Selesai')->native(false)->minDate($start)->maxDate($end)
+                DatePickerWithPresets::make('end_date')->label('Selesai')->minDate($start)->maxDate($end)
+                    ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Mulai')
                     ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),
                 PointListRepeater::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
