@@ -344,6 +344,18 @@
         column-gap: 1rem;
         align-items: start;
     }
+    /*
+     * x-float Filament memasang inline "display: block" saat panel terbuka, sehingga grid di atas kalah.
+     * Paksa grid hanya saat panel terbuka (inline display: none tetap menyembunyikan), dan lebarkan panel
+     * (bawaannya 16rem) agar kalender tetap selebar biasa di kanan preset.
+     */
+    @media (min-width: 40.0625rem) {
+        .fi-fo-date-time-picker-panel.sanitra-date-presets-panel[style*="display: block"] {
+            display: grid !important;
+            grid-template-columns: auto 14rem;
+            width: max-content;
+        }
+    }
     .sanitra-date-presets-panel > * { grid-column: 2; }
     .sanitra-date-presets-panel > .sanitra-date-presets {
         grid-column: 1;
