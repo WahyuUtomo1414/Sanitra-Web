@@ -9,7 +9,7 @@ registerMasterResourceTests({
   nameField: 'Nama Grup',
   access: { 'super-admin': 'write', teknis: 'read' },
   fillCreate: async (page, name) => {
-    await selectOption(page, 'Bagian', 'D. Lain-lain');
+    await selectOption(page, 'Bagian', 'B. Pemeliharaan Peralatan');
     await page.getByRole('textbox', { name: /^Nama Grup\*?$/ }).fill(name);
     await page.getByRole('spinbutton', { name: /^Urutan dalam Bagian\*?$/ }).fill('9');
     await page.getByRole('textbox', { name: /^Nama Pekerjaan\*?$/ }).fill('Pemeriksaan tambahan');

@@ -30,7 +30,7 @@ test('marketing can add client contacts and documents', async ({ page }, testInf
 
   await page.getByRole('link', { name: 'Ubah' }).click();
   await page.getByRole('tab', { name: 'Kontak Klien' }).click();
-  await page.getByRole('button', { name: 'Buat ms client contact' }).click();
+  await page.getByRole('button', { name: 'Buat kontak' }).click();
   await page.getByRole('textbox', { name: 'Nama Kontak' }).fill('Kontak E2E');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('contact@example.test');
   await page.getByRole('switch', { name: 'Kontak Utama' }).check();
@@ -38,7 +38,7 @@ test('marketing can add client contacts and documents', async ({ page }, testInf
   await expect(page.getByRole('row', { name: /Kontak E2E/ })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Dokumen Klien' }).click();
-  await page.getByRole('button', { name: 'Buat ms document' }).click();
+  await page.getByRole('button', { name: 'Buat dokumen' }).click();
   await page.getByRole('textbox', { name: 'Nama Dokumen' }).fill('Dokumen E2E');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'e2e.png',

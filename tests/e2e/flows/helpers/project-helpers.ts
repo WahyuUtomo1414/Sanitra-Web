@@ -116,17 +116,20 @@ export async function uncheckStage(page: Page, stageName: string, reason: string
 }
 
 /**
- * Aksi tahap yang berhasil me-redirect ke halaman View (StagesRelationManager::runAction). Tunggu halaman
- * termuat ulang, lalu buka tab Tahap lewat openTab: tanpa ini assertion bisa membaca tabel lama, atau panel
- * yang tertahan di "Loading..." setelah redirect. `.fi-modal` toBeHidden tidak bisa dijadikan penanda karena
- * pembungkusnya bisa dilaporkan hidden walau modal masih terbuka.
+ * Aksi tahap yang berhasil disegarkan di tempat (StagesRelationManager::runAction). Tunggu respons Livewire dan
+ * notifikasi sukses, lalu buka tab Tahap lewat openTab: tanpa ini assertion bisa membaca tabel lama.
+ * `.fi-modal` toBeHidden tidak bisa dijadikan penanda karena pembungkusnya bisa dilaporkan hidden walau modal
+ * masih terbuka.
  */
 export async function submitAndReloadStages(page: Page, dialog: Locator): Promise<void> {
   const submit = dialog.locator('button[type="submit"]');
   await expect(submit).toBeEnabled();
-  const reloaded = page.waitForEvent('load');
+  // Sejak 27 November 2026 aksi tahap menyegarkan di tempat (tanpa redirect): tunggu respons Livewire aksi itu
+  // dan notifikasi sukses, lalu buka tab Tahap lagi.
+  const updated = page.waitForResponse((response) => response.url().includes('/livewire') && response.request().method() === 'POST');
   await submit.click();
-  await reloaded;
+  await updated;
+  await expect(page.getByText('Tahap berhasil diperbarui.').last()).toBeVisible();
   await openTab(page, 'Tahap');
 }
 
