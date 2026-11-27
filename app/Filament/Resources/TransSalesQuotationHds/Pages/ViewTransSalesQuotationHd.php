@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransSalesQuotationHds\Pages;
 
 use App\Enums\RoleName;
 use App\Enums\Status\QuotationStatus;
+use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Filament\Resources\TransSalesQuotationHds\TransSalesQuotationHdResource;
 use App\Services\Quotation\ApproveQuotationService;
 use App\Services\Quotation\QuotationPdfDataService;
@@ -35,6 +36,13 @@ class ViewTransSalesQuotationHd extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('viewOrder')
+                ->label(fn (): string => 'Lihat Sales Order '.$this->record->order?->code)
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->outlined()
+                ->visible(fn (): bool => $this->record->order !== null && TransSalesOrderHdResource::canView($this->record->order))
+                ->url(fn (): ?string => $this->record->order ? TransSalesOrderHdResource::getUrl('view', ['record' => $this->record->order]) : null),
             EditAction::make()
                 ->label('Ubah Detail')
                 ->icon('heroicon-o-pencil-square')

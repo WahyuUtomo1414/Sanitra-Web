@@ -46,7 +46,11 @@ class UpdateProjectStageStatusService
 
             $before = $stage->status_id;
             $after = ProjectMutation::statusId(ProjectStageStatus::type()->value, $newStatus->value);
-            $stage->update(['status_id' => $after, 'notes' => $notes !== '' ? $notes : $stage->notes]);
+            $stage->update([
+                'status_id' => $after,
+                'notes' => $notes !== '' ? $notes : $stage->notes,
+                ...$this->fillMissingDates($stage, $newStatus),
+            ]);
 
             $progress = $this->recalculate->execute($project);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Status, $before, $after, $progress, $notes !== '' ? $notes : null);
@@ -55,6 +59,27 @@ class UpdateProjectStageStatusService
 
             return $stage->refresh();
         });
+    }
+
+    /**
+     * Tahap tanpa tanggal (misalnya data lama): mulai dicatat saat Sedang Dikerjakan, selesai saat Selesai.
+     *
+     * @return array{start_date?: string, end_date?: string}
+     */
+    private function fillMissingDates(TransProjectDt $stage, ProjectStageStatus $newStatus): array
+    {
+        $dates = [];
+        $today = today()->toDateString();
+
+        if (in_array($newStatus, [ProjectStageStatus::OnProgress, ProjectStageStatus::Completed], true) && $stage->start_date === null) {
+            $dates['start_date'] = $today;
+        }
+
+        if ($newStatus === ProjectStageStatus::Completed && $stage->end_date === null) {
+            $dates['end_date'] = $today;
+        }
+
+        return $dates;
     }
 
     private function rank(ProjectStageStatus $status): int

@@ -24,6 +24,7 @@ class TransSalesQuotationHdsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('code')->label('Nomor')->searchable()->sortable(),
                 TextColumn::make('transaction_date')->label('Tanggal')->date('d M Y')->sortable(),

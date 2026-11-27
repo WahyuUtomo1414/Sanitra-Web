@@ -51,7 +51,7 @@ class TransProjectHdForm
                         return MsEmployee::query()->where('company_id', $companyId)->where('active', true)
                             ->orderBy('name')->pluck('name', 'id')->all();
                     }),
-                DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)->required(),
+                DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)->required()->default(fn (): string => today()->toDateString()),
                 DatePicker::make('end_date')->label('Tanggal Selesai')->native(false)->required()->afterOrEqual('start_date'),
                 Textarea::make('notes')->label('Catatan')->columnSpanFull(),
             ]),

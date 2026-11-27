@@ -59,7 +59,7 @@ class ManageProjectStagesService
                 }
                 $attributes = [
                     'sequence' => $index + 1,
-                    ...$this->stageDetails($data),
+                    ...$this->stageDetails($data, $project),
                     'progress_weight' => $data['progress_weight'],
                 ];
                 if ($stage !== null) {
@@ -134,7 +134,7 @@ class ManageProjectStagesService
                 throw new DomainException('Tahap sudah ditagih dan terkunci.');
             }
 
-            $stage->update($this->stageDetails($details));
+            $stage->update($this->stageDetails($details, $project));
         });
     }
 
@@ -195,13 +195,14 @@ class ManageProjectStagesService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function stageDetails(array $data): array
+    private function stageDetails(array $data, TransProjectHd $project): array
     {
+        // Tanggal kosong memakai periode project sebagai bawaan rencana tahap.
         return [
             'work_name' => $data['work_name'],
             'work_detail' => $data['work_detail'] ?? null,
-            'start_date' => $data['start_date'] ?? null,
-            'end_date' => $data['end_date'] ?? null,
+            'start_date' => filled($data['start_date'] ?? null) ? $data['start_date'] : $project->start_date,
+            'end_date' => filled($data['end_date'] ?? null) ? $data['end_date'] : $project->end_date,
         ];
     }
 }

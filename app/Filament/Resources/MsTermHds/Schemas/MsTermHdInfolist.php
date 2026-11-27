@@ -53,7 +53,7 @@ class MsTermHdInfolist
                             TextEntry::make('term_name'),
                             TextEntry::make('percentage')->suffix('%'),
                             TextEntry::make('progress_threshold')->suffix('%'),
-                            IconEntry::make('is_retention')->boolean(),
+                            IconEntry::make('is_retention')->boolean()->trueColor('warning')->falseIcon('heroicon-o-minus')->falseColor('gray'),
                             TextEntry::make('notes')->placeholder('-'),
                         ]),
                 ]),

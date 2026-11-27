@@ -12,6 +12,7 @@ use App\Models\TransServiceDailyHd;
 use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
+use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         MsCompany::observe(MsCompanyObserver::class);
         MsEmployee::observe(MsEmployeeObserver::class);
         TransProjectDt::observe(TransProjectDtObserver::class);
+
+        // Tanggal di form ditampilkan "27 Nov 2026", sama dengan tampilan tabel dan detail.
+        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->defaultDateDisplayFormat('d M Y'));
 
         Relation::morphMap([
             'client' => MsClient::class,

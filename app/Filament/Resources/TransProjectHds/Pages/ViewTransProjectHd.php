@@ -11,10 +11,18 @@ use App\Models\TransProjectPlanningHd;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Livewire\Attributes\On;
 
 class ViewTransProjectHd extends ViewRecord
 {
     protected static string $resource = TransProjectHdResource::class;
+
+    /** Dipicu relation manager Tahap: progres, status, dan aksi header ikut diperbarui tanpa memuat ulang halaman. */
+    #[On('project-updated')]
+    public function refreshProject(): void
+    {
+        $this->record->refresh();
+    }
 
     public function getSubheading(): ?string
     {

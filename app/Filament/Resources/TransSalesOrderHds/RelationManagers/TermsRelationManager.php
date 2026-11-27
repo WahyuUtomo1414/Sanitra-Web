@@ -65,7 +65,10 @@ class TermsRelationManager extends RelationManager
                 TextColumn::make('term_name')->label('Termin')->searchable(),
                 TextColumn::make('percentage')->label('Persentase')->suffix('%'),
                 TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
-                IconColumn::make('is_retention')->label('Retensi')->boolean(),
+                IconColumn::make('is_retention')->label('Retensi')->boolean()
+                    ->trueIcon('heroicon-o-check-circle')->trueColor('warning')
+                    ->falseIcon('heroicon-o-minus')->falseColor('gray')
+                    ->visibleFrom('md'),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('status.name')->label('Status')->badge()

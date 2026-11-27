@@ -40,7 +40,11 @@ class ItemsRelationManager extends RelationManager
             Select::make('item_id')->label('Item')
                 ->options(fn () => MsItem::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
                 ->searchable()->preload()->required()->live()
-                ->afterStateUpdated(fn (Set $set) => $set('unit_id', null)),
+                // Item dengan satu unit aktif langsung terpilih unitnya.
+                ->afterStateUpdated(function (Get $get, Set $set): void {
+                    $unitIds = MsItemUnit::query()->where('item_id', $get('item_id'))->where('active', true)->pluck('unit_id');
+                    $set('unit_id', $unitIds->count() === 1 ? $unitIds->first() : null);
+                }),
             Select::make('unit_id')->label('Unit')
                 ->options(fn (Get $get) => MsItemUnit::query()->where('item_id', $get('item_id'))
                     ->where('active', true)->with('unit')->get()

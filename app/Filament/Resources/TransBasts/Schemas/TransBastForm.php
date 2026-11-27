@@ -56,7 +56,9 @@ class TransBastForm
             ]),
             Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
                 Select::make('handover_by')->label('Pihak yang Menyerahkan')->searchable()->required()->columnSpanFull()
-                    ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id')),
+                    ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
+                    ->default(fn (): ?int => self::requestedProject()?->pic_employee_id)
+                    ->helperText('Bawaan: PIC project.'),
                 TextInput::make('receiver_name')->label('Nama Penerima')->required()->maxLength(128),
                 TextInput::make('receiver_position')->label('Jabatan Penerima')->maxLength(128),
                 Textarea::make('notes')->label('Catatan')->helperText('Catatan internal, tidak dicetak di dokumen.')->columnSpanFull(),
@@ -101,5 +103,9 @@ class TransBastForm
         $set('work_name', $stage?->work_name ?? $project->project_name);
         $set('period_start', ($stage?->start_date ?? $project->start_date)?->toDateString());
         $set('period_end', ($stage?->end_date ?? $project->end_date)?->toDateString());
+
+        if (blank($get('handover_by'))) {
+            $set('handover_by', $project->pic_employee_id);
+        }
     }
 }

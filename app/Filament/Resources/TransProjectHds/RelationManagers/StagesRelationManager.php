@@ -127,8 +127,12 @@ class StagesRelationManager extends RelationManager
                         TextInput::make('work_name')->label('Nama Tahap')->maxLength(128)->required(),
                         TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->maxValue(100)->suffix('%')->required(),
                         $this->workDetailField()->columnSpanFull(),
-                        DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
-                        DatePicker::make('end_date')->label('Tanggal Selesai')->native(false),
+                        DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)
+                            ->default(fn (): ?string => $this->getOwnerRecord()->start_date?->toDateString())
+                            ->helperText('Bawaan: tanggal mulai project.'),
+                        DatePicker::make('end_date')->label('Tanggal Selesai')->native(false)
+                            ->default(fn (): ?string => $this->getOwnerRecord()->end_date?->toDateString())
+                            ->helperText('Bawaan: tanggal selesai project.'),
                     ])])
                     ->action(fn (array $data, Action $action) => $this->runAction($action, 'ManageStages:TransProjectHd',
                         fn () => app(ManageProjectStagesService::class)->execute($this->getOwnerRecord(), $data['stages']))),
@@ -350,6 +354,10 @@ class StagesRelationManager extends RelationManager
         Gate::authorize($permission);
 
         $this->runServiceAction($action, $callback);
-        $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->getOwnerRecord()]));
+
+        // Segarkan di tempat (bukan redirect) agar posisi layar dan tab Tahap tidak hilang.
+        $this->getOwnerRecord()->refresh();
+        $this->dispatch('project-updated');
+        Notification::make()->title('Tahap berhasil diperbarui.')->success()->send();
     }
 }

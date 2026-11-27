@@ -70,6 +70,13 @@ class PaymentsRelationManager extends RelationManager
                     ->visible(fn (TransSalesPayment $record): bool => $record->status?->code === PaymentStatus::Pending->value
                         && Gate::allows('Confirm:TransSalesPayment'))
                     ->requiresConfirmation()
+                    ->modalHeading('Konfirmasi pembayaran?')
+                    ->modalDescription(fn (TransSalesPayment $record): string => sprintf(
+                        'Pembayaran %s sebesar %s akan dikonfirmasi. Invoice dan termin terkait akan ditandai lunas.',
+                        $record->code,
+                        IndonesianMoneyFormatter::formatRupiah($record->amount),
+                    ))
+                    ->modalSubmitActionLabel('Ya, konfirmasi')
                     ->action(function (TransSalesPayment $record) {
                         Gate::authorize('Confirm:TransSalesPayment');
 

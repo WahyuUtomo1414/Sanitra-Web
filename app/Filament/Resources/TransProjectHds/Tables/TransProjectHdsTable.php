@@ -17,7 +17,7 @@ class TransProjectHdsTable
 {
     public static function configure(Table $table): Table
     {
-        return $table->columns([
+        return $table->defaultSort('id', 'desc')->columns([
             TextColumn::make('code')->label('Nomor Project')->searchable()->sortable(),
             TextColumn::make('project_name')->label('Nama Project')->searchable(),
             TextColumn::make('client.name')->label('Klien')->searchable(),

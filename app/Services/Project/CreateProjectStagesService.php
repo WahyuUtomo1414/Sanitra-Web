@@ -26,6 +26,9 @@ class CreateProjectStagesService
                 'work_name' => $workflow->name,
                 'work_detail' => $workflow->work_detail,
                 'progress_weight' => $workflow->progress_weight,
+                // Bawaan rencana tahap mengikuti periode project; PPIC dapat mengubahnya di Sunting Struktur Tahap.
+                'start_date' => $project->start_date,
+                'end_date' => $project->end_date,
                 'editable' => true,
                 'status_id' => $statusId,
             ]);

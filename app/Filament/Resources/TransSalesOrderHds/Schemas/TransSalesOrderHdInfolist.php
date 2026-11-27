@@ -6,6 +6,7 @@ use App\Enums\Status\OrderCloseReason;
 use App\Enums\Status\OrderStatus;
 use App\Enums\VatType;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
+use App\Filament\Resources\TransSalesQuotationHds\TransSalesQuotationHdResource;
 use App\Models\TransSalesOrderHd;
 use App\Support\Formatting\IndonesianMoneyFormatter;
 use Filament\Infolists\Components\TextEntry;
@@ -20,7 +21,10 @@ class TransSalesOrderHdInfolist
             Section::make('Informasi Sales Order')->columnSpanFull()->columns(2)->schema([
                 TextEntry::make('code')->label('Nomor Sales Order'),
                 TextEntry::make('transaction_date')->label('Tanggal')->date('d M Y'),
-                TextEntry::make('quotation.code')->label('Quotation Sumber'),
+                TextEntry::make('quotation.code')->label('Quotation Sumber')
+                    ->url(fn (TransSalesOrderHd $record): ?string => $record->quotation !== null && TransSalesQuotationHdResource::canView($record->quotation)
+                        ? TransSalesQuotationHdResource::getUrl('view', ['record' => $record->quotation])
+                        : null),
                 TextEntry::make('client.name')->label('Klien'),
                 TextEntry::make('company.legal_name')->label('Perusahaan Penerbit'),
                 TextEntry::make('projectType.display_name')->label('Tipe Proyek'),
