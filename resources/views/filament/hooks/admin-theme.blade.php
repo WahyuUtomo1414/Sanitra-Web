@@ -355,6 +355,19 @@
             grid-template-columns: auto 14rem;
             width: max-content;
         }
+        /* Preset banyak (hari + bulan): kolom kiri digulir vertikal agar tidak lebih tinggi dari kalender. */
+        .sanitra-date-presets-panel > .sanitra-date-presets {
+            max-height: 14rem;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        .sanitra-date-presets-panel .sanitra-date-presets-caption {
+            position: sticky;
+            top: 0;
+            background-color: white;
+            z-index: 1;
+        }
+        .dark .sanitra-date-presets-panel .sanitra-date-presets-caption { background-color: var(--gray-900); }
     }
     .sanitra-date-presets-panel > * { grid-column: 2; }
     .sanitra-date-presets-panel > .sanitra-date-presets {
