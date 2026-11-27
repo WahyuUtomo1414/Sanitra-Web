@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
 use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
+use App\Filament\Forms\Components\PointListRepeater;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
@@ -268,11 +269,7 @@ class StagesRelationManager extends RelationManager
 
     private function workDetailField(): Repeater
     {
-        return Repeater::make('work_detail')
-            ->label('Detail Pekerjaan')
-            ->simple(TextInput::make('point')->placeholder('Tulis poin pekerjaan')->trim()->maxLength(255)->required())
-            ->defaultItems(0)
-            ->addActionLabel('Tambah Poin');
+        return PointListRepeater::make('work_detail')->label('Detail Pekerjaan');
     }
 
     private function isRunning(): bool

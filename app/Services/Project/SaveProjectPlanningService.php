@@ -34,7 +34,7 @@ class SaveProjectPlanningService
 
             $attributes = [
                 'work_name' => $data['work_name'],
-                'work_detail' => $data['work_detail'] ?? null,
+                'work_detail' => filled($data['work_detail'] ?? null) ? array_values($data['work_detail']) : null,
                 'progress_weight' => (int) $data['progress_weight'],
                 'start_date' => $data['start_date'] ?? null,
                 'end_date' => $data['end_date'] ?? null,

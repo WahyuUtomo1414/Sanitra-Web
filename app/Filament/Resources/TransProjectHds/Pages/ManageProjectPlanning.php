@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\TransProjectHds\Pages;
 
 use App\Enums\Status\PlanningStatus;
-use App\Filament\Forms\Components\PointListTextarea;
+use App\Filament\Forms\Components\PointListRepeater;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
@@ -287,7 +287,7 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->default($start)->helperText('Bawaan: tanggal mulai project'),
                 DatePicker::make('end_date')->label('Selesai')->native(false)->minDate($start)->maxDate($end)
                     ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),
-                PointListTextarea::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
+                PointListRepeater::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             ]),
         ];
