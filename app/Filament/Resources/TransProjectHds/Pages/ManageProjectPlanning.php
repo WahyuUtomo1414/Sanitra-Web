@@ -30,6 +30,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -135,7 +136,10 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->placeholder('Belum diisi'),
                 TextColumn::make('duration')->label('Durasi')
                     ->state(fn (TransProjectPlanningDt $record): ?string => $record->durationDays() > 0 ? $record->durationDays().' hari' : null)
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    // Rentang jadwal (mulai paling awal s.d. selesai paling akhir), bukan jumlah durasi:
+                    // tahap yang tumpang tindih akan terhitung berkali-kali bila dijumlahkan.
+                    ->summarize(Summarizer::make()->label('Rentang')->using(fn (): string => $this->scheduleSpanLabel())),
                 TextColumn::make('work_detail')->label('Detail Pekerjaan')->wrap()
                     ->bulleted()->listWithLineBreaks()->limitList(3)->expandableLimitedList()
                     ->placeholder('—'),
@@ -296,6 +300,23 @@ class ManageProjectPlanning extends Page implements HasTable
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             ]),
         ];
+    }
+
+    /**
+     * Contoh: "29 hari (27 Nov – 25 Des 2026)". "—" bila belum ada tahap bertanggal.
+     */
+    private function scheduleSpanLabel(): string
+    {
+        $stages = $this->planning()->stages()->whereNotNull('start_date')->whereNotNull('end_date')->get(['start_date', 'end_date']);
+
+        if ($stages->isEmpty()) {
+            return '—';
+        }
+
+        $start = $stages->min('start_date');
+        $end = $stages->max('end_date');
+
+        return sprintf('%d hari (%s – %s)', $start->diffInDays($end) + 1, $start->translatedFormat('d M'), $end->translatedFormat('d M Y'));
     }
 
     private function project(): TransProjectHd
