@@ -8,7 +8,7 @@ use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 
 /**
- * DatePicker non-native dengan tombol preset "+N hari" di sisi kiri panel kalender.
+ * DatePicker non-native dengan tombol preset "+N hari" (dan opsional "+N bulan") di sisi kiri panel kalender.
  *
  * Tombol mengisi tanggal = tanggal dasar + N hari. Tanggal dasar diambil dari field lain di form
  * yang sama (presetRelativeTo), atau hari ini bila field itu kosong / tidak diatur. Perhitungan
@@ -25,6 +25,9 @@ class DatePickerWithPresets extends DatePicker
 
     /** @var array<int, int>|Closure */
     protected array|Closure $presetDays = [3, 7, 14, 30];
+
+    /** @var array<int, int>|Closure */
+    protected array|Closure $presetMonths = [];
 
     protected string|Closure|null $presetRelativeTo = null;
 
@@ -45,6 +48,29 @@ class DatePickerWithPresets extends DatePicker
         $this->presetDays = $days;
 
         return $this;
+    }
+
+    /**
+     * Tombol "+N bulan", tampil setelah tombol hari. Kosong = tanpa tombol bulan.
+     *
+     * @param  array<int, int>|Closure  $months
+     */
+    public function presetMonths(array|Closure $months): static
+    {
+        $this->presetMonths = $months;
+
+        return $this;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function getPresetMonths(): array
+    {
+        return array_values(array_filter(
+            array_map('intval', (array) $this->evaluate($this->presetMonths)),
+            fn (int $months): bool => $months > 0,
+        ));
     }
 
     /**
@@ -87,9 +113,12 @@ class DatePickerWithPresets extends DatePicker
     public function toEmbeddedHtml(): string
     {
         $html = parent::toEmbeddedHtml();
-        $days = $this->getPresetDays();
+        $presets = [
+            ...array_map(fn (int $count): array => [$count, 'day'], $this->getPresetDays()),
+            ...array_map(fn (int $count): array => [$count, 'month'], $this->getPresetMonths()),
+        ];
 
-        if ($days === [] || $this->isDisabled() || $this->isReadOnly()) {
+        if ($presets === [] || $this->isDisabled() || $this->isReadOnly()) {
             return $html;
         }
 
@@ -97,20 +126,20 @@ class DatePickerWithPresets extends DatePicker
             return $html;
         }
 
-        $presets = $this->presetsHtml($days);
+        $presetsHtml = $this->presetsHtml($presets);
 
         return preg_replace_callback(
             self::PANEL_PATTERN,
-            fn (array $match): string => 'class="fi-fo-date-time-picker-panel sanitra-date-presets-panel"'.$match[1].'>'.$presets,
+            fn (array $match): string => 'class="fi-fo-date-time-picker-panel sanitra-date-presets-panel"'.$match[1].'>'.$presetsHtml,
             $html,
             1,
         ) ?? $html;
     }
 
     /**
-     * @param  array<int, int>  $days
+     * @param  list<array{int, 'day'|'month'}>  $presets
      */
-    private function presetsHtml(array $days): string
+    private function presetsHtml(array $presets): string
     {
         $basePath = $this->getPresetRelativeToStatePath();
         $baseLabel = $this->evaluate($this->presetRelativeToLabel);
@@ -122,12 +151,13 @@ class DatePickerWithPresets extends DatePicker
             : 'Dihitung dari '.($baseLabel ?: 'tanggal dasar').'; hari ini bila masih kosong';
 
         $buttons = '';
-        foreach ($days as $count) {
+        foreach ($presets as [$count, $unit]) {
             $buttons .= sprintf(
-                '<button type="button" class="sanitra-date-preset" title="%s" x-on:click="%s">%d hari</button>',
+                '<button type="button" class="sanitra-date-preset" title="%s" x-on:click="%s">%d %s</button>',
                 e($title),
-                e($this->presetClickExpression($count, $basePath)),
+                e($this->presetClickExpression($count, $unit, $basePath)),
                 $count,
+                $unit === 'month' ? 'bulan' : 'hari',
             );
         }
 
@@ -140,10 +170,11 @@ class DatePickerWithPresets extends DatePicker
 
     /**
      * Ekspresi Alpine yang dievaluasi di scope dateTimePickerFormComponent Filament
-     * (focusedDate, selectDate, isOpen, togglePanelVisibility). Tanggal dirakit dari komponen
+     * (focusedDate, selectDate, getMaxDate, isOpen, togglePanelVisibility). Hasil yang melewati maxDate
+     * dipotong ke maxDate, karena selectDate() menolak tanggal di luar batas tanpa pesan. Tanggal dirakit dari komponen
      * Y-m-d lokal, bukan toISOString(), agar tidak bergeser hari karena zona waktu.
      */
-    private function presetClickExpression(int $days, ?string $basePath): string
+    private function presetClickExpression(int $count, string $unit, ?string $basePath): string
     {
         $base = $basePath === null
             ? "''"
@@ -155,7 +186,12 @@ class DatePickerWithPresets extends DatePicker
             const [year, month, day] = /^\d{4}-\d{2}-\d{2}$/.test(base)
                 ? base.split('-').map(Number)
                 : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
-            focusedDate = focusedDate.date(1).year(year).month(month - 1).date(day).add({$days}, 'day');
+            let target = focusedDate.date(1).year(year).month(month - 1).date(day).add({$count}, '{$unit}');
+            const max = getMaxDate();
+            if (max && target.isAfter(max, 'day')) {
+                target = target.date(1).year(max.year()).month(max.month()).date(max.date());
+            }
+            focusedDate = target;
             selectDate();
             if (isOpen()) { togglePanelVisibility(); }
             JS;

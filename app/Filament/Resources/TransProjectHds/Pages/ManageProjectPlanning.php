@@ -287,7 +287,7 @@ class ManageProjectPlanning extends Page implements HasTable
                 DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end)
                     ->default($start)->helperText('Bawaan: tanggal mulai project'),
                 DatePickerWithPresets::make('end_date')->label('Selesai')->minDate($start)->maxDate($end)
-                    ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Mulai')
+                    ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Mulai')
                     ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),
                 PointListRepeater::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),

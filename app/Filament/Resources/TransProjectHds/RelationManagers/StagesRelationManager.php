@@ -133,7 +133,7 @@ class StagesRelationManager extends RelationManager
                             ->default(fn (): ?string => $this->getOwnerRecord()->start_date?->toDateString())
                             ->helperText('Bawaan: tanggal mulai project.'),
                         DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
-                            ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Tanggal Mulai')
+                            ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Tanggal Mulai')
                             ->default(fn (): ?string => $this->getOwnerRecord()->end_date?->toDateString())
                             ->helperText('Bawaan: tanggal selesai project.'),
                     ])])
@@ -185,7 +185,7 @@ class StagesRelationManager extends RelationManager
                         Grid::make(2)->schema([
                             DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
                             DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
-                                ->presetDays([3, 7, 10, 14])->presetRelativeTo('start_date', 'Tanggal Mulai'),
+                                ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Tanggal Mulai'),
                         ]),
                     ])
                     ->successNotificationTitle('Tahap berhasil diperbarui.')
