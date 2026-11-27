@@ -21,6 +21,8 @@ class TermsRelationManager extends RelationManager
 {
     protected static string $relationship = 'terms';
 
+    protected static ?string $modelLabel = 'termin';
+
     protected static ?string $title = 'Skema Termin';
 
     public function form(Schema $schema): Schema

@@ -15,6 +15,8 @@ class InvoicesRelationManager extends RelationManager
 {
     protected static string $relationship = 'invoices';
 
+    protected static ?string $modelLabel = 'invoice';
+
     protected static ?string $title = 'Invoice';
 
     public function table(Table $table): Table

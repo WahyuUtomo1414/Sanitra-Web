@@ -11,6 +11,8 @@ class ItemsRelationManager extends RelationManager
 {
     protected static string $relationship = 'items';
 
+    protected static ?string $modelLabel = 'termin';
+
     protected static ?string $title = 'Termin yang Ditagih';
 
     public function table(Table $table): Table

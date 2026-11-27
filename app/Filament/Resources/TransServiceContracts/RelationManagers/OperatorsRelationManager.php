@@ -24,6 +24,8 @@ class OperatorsRelationManager extends RelationManager
 
     protected static string $relationship = 'operators';
 
+    protected static ?string $modelLabel = 'operator';
+
     protected static ?string $title = 'Operator Lapangan';
 
     public function isReadOnly(): bool

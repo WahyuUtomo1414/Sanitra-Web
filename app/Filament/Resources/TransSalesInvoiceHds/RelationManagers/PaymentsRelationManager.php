@@ -27,6 +27,14 @@ class PaymentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Pembayaran';
 
+    protected static ?string $modelLabel = 'pembayaran';
+
+    /** Halaman Lihat Invoice: Finance mencatat, mengonfirmasi, atau menolak pembayaran dari sini. */
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function table(Table $table): Table
     {
         return $table

@@ -12,6 +12,8 @@ class MonitoringRelationManager extends RelationManager
 {
     protected static string $relationship = 'monitoring';
 
+    protected static ?string $modelLabel = 'log monitoring';
+
     protected static ?string $title = 'Log Monitoring';
 
     public function table(Table $table): Table

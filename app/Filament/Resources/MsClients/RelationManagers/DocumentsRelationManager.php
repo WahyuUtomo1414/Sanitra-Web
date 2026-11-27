@@ -26,6 +26,8 @@ class DocumentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'documents';
 
+    protected static ?string $modelLabel = 'dokumen';
+
     protected static ?string $title = 'Dokumen Klien';
 
     public function form(Schema $schema): Schema

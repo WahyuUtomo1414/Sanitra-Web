@@ -21,6 +21,8 @@ class ContactsRelationManager extends RelationManager
 {
     protected static string $relationship = 'contacts';
 
+    protected static ?string $modelLabel = 'kontak';
+
     protected static ?string $title = 'Kontak Klien';
 
     public function form(Schema $schema): Schema

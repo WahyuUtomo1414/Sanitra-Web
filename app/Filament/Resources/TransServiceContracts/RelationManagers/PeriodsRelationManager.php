@@ -25,6 +25,8 @@ class PeriodsRelationManager extends RelationManager
 
     protected static string $relationship = 'periods';
 
+    protected static ?string $modelLabel = 'periode';
+
     protected static ?string $title = 'Periode Layanan';
 
     public function isReadOnly(): bool

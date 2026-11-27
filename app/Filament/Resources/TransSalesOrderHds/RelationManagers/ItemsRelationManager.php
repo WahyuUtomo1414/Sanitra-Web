@@ -15,6 +15,8 @@ class ItemsRelationManager extends RelationManager
 {
     protected static string $relationship = 'items';
 
+    protected static ?string $modelLabel = 'item';
+
     protected static ?string $title = 'Item Sales Order';
 
     public function infolist(Schema $schema): Schema

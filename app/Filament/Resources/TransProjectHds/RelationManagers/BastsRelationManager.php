@@ -16,6 +16,8 @@ class BastsRelationManager extends RelationManager
 {
     protected static string $relationship = 'basts';
 
+    protected static ?string $modelLabel = 'BAST';
+
     protected static ?string $title = 'BAST';
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool

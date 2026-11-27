@@ -35,6 +35,8 @@ class IssuesRelationManager extends RelationManager
 {
     protected static string $relationship = 'issues';
 
+    protected static ?string $modelLabel = 'kendala';
+
     protected static ?string $title = 'Kendala';
 
     public function isReadOnly(): bool
