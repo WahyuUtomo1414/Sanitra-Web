@@ -48,10 +48,15 @@ class CreateOrderInvoice extends Page
         abort_unless($this->order->terms()->whereHas('status', fn ($query) => $query
             ->where('code', TermStatus::ReadyToBill->value))->exists(), 404);
 
+        $readyTermIds = $this->order->terms()
+            ->whereHas('status', fn ($query) => $query->where('code', TermStatus::ReadyToBill->value))
+            ->pluck('id')->map(fn ($id): string => (string) $id)->all();
+
         $this->form->fill([
             'transaction_date' => now()->toDateString(),
             'due_date' => now()->addDays(14)->toDateString(),
-            'term_ids' => [],
+            // Satu termin siap tagih langsung tercentang; lebih dari satu dibiarkan dipilih Finance.
+            'term_ids' => count($readyTermIds) === 1 ? $readyTermIds : [],
         ]);
     }
 
