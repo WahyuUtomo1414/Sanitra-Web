@@ -172,10 +172,11 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->visible(fn (): bool => $this->canManage())
                     ->schema(fn (TransProjectPlanningDt $record): array => $this->stageFormComponents($record))
                     ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Ubah Tahap '.$record->sequence.' · '.$record->work_name)
-                    // Tanggal kosong terisi periode project, sama dengan bawaan Tambah Tahap.
-                    ->mutateRecordDataUsing(fn (array $data): array => [
+                    // Tanggal kosong: Mulai sehari setelah tahap sebelumnya selesai, Selesai = selesai project.
+                    ->mutateRecordDataUsing(fn (array $data, TransProjectPlanningDt $record): array => [
                         ...$data,
-                        'start_date' => $data['start_date'] ?? $this->project()->start_date->toDateString(),
+                        'start_date' => $data['start_date'] ?? app(SaveProjectPlanningService::class)
+                            ->suggestedStartDate($this->planning(), $this->project(), $record->sequence)->toDateString(),
                         'end_date' => $data['end_date'] ?? $this->project()->end_date->toDateString(),
                     ])
                     ->using(function (TransProjectPlanningDt $record, array $data, Action $action): TransProjectPlanningDt {
@@ -285,7 +286,9 @@ class ManageProjectPlanning extends Page implements HasTable
                     ))
                     ->columnSpanFull(),
                 DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end)
-                    ->default($start)->helperText('Bawaan: tanggal mulai project'),
+                    ->default(fn (): string => app(SaveProjectPlanningService::class)
+                        ->suggestedStartDate($this->planning(), $project)->toDateString())
+                    ->helperText('Bawaan: sehari setelah tahap sebelumnya selesai'),
                 DatePickerWithPresets::make('end_date')->label('Selesai')->minDate($start)->maxDate($end)
                     ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Mulai')
                     ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),

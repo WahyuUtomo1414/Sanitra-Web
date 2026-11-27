@@ -6,6 +6,7 @@ use App\Enums\Status\PlanningStatus;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
+use Carbon\CarbonInterface;
 use Closure;
 use DomainException;
 use Illuminate\Support\Collection;
@@ -85,27 +86,56 @@ class SaveProjectPlanningService
     }
 
     /**
-     * Isi tanggal tahap yang masih kosong dengan periode project. Mengembalikan jumlah tahap yang diisi.
+     * Isi tanggal tahap yang masih kosong, berurutan: Mulai = sehari setelah tahap sebelumnya selesai
+     * (lihat nextStartDate), Selesai = tanggal selesai project. Mengembalikan jumlah tahap yang diisi.
      */
     public function fillEmptyDates(TransProjectPlanningHd $planning): int
     {
         return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project): int {
             $filled = 0;
+            $previousEnd = null;
 
             foreach ($planning->stages()->lockForUpdate()->get() as $stage) {
-                if ($stage->start_date !== null && $stage->end_date !== null) {
-                    continue;
+                if ($stage->start_date === null || $stage->end_date === null) {
+                    $stage->update([
+                        'start_date' => $stage->start_date ?? self::nextStartDate($previousEnd, $project),
+                        'end_date' => $stage->end_date ?? $project->end_date,
+                    ]);
+                    $filled++;
                 }
 
-                $stage->update([
-                    'start_date' => $stage->start_date ?? $project->start_date,
-                    'end_date' => $stage->end_date ?? $project->end_date,
-                ]);
-                $filled++;
+                $previousEnd = $stage->end_date ?? $previousEnd;
             }
 
             return $filled;
         });
+    }
+
+    /**
+     * Tanggal Mulai bawaan untuk tahap baru atau tahap tanpa tanggal: sehari setelah tahap terakhir sebelum
+     * urutan $beforeSequence (null = semua tahap) yang punya tanggal selesai. Hanya nilai bawaan; PPIC tetap
+     * boleh mengubahnya, termasuk menyusun tahap yang tumpang tindih.
+     */
+    public function suggestedStartDate(TransProjectPlanningHd $planning, TransProjectHd $project, ?int $beforeSequence = null): CarbonInterface
+    {
+        $previousEnd = $planning->stages()
+            ->when($beforeSequence !== null, fn ($query) => $query->where('sequence', '<', $beforeSequence))
+            ->whereNotNull('end_date')
+            ->reorder('sequence', 'desc')
+            ->first()?->end_date;
+
+        return self::nextStartDate($previousEnd, $project);
+    }
+
+    /**
+     * Sehari setelah $previousEnd agar tidak ada hari yang dihitung dua tahap di Kurva S. Tanpa tahap
+     * sebelumnya, atau bila hasilnya melewati tanggal selesai project, kembali ke tanggal mulai project.
+     */
+    private static function nextStartDate(?CarbonInterface $previousEnd, TransProjectHd $project): CarbonInterface
+    {
+        $next = $previousEnd?->copy()->addDay();
+
+        return $next !== null && $next->lte($project->end_date) ? $next : $project->start_date->copy();
     }
 
     public function saveNotes(TransProjectPlanningHd $planning, ?string $notes): void
