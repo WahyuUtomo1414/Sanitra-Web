@@ -43,6 +43,13 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
 - Jangan commit `.env` atau `.claude/launch.json` (konfigurasi panel Browser milik app Claude desktop; tidak dipakai aplikasi).
 - Pesan commit berbahasa Indonesia dengan awalan `feat:`, `fix:`, atau `test e2e:`.
 
+### UI
+
+- Modal lihat/detail (schema `ViewAction`, infolist di modal) memakai `Grid::make(2)`:
+  - Field pendek (tanggal, status, nama, user) berpasangan dua per baris.
+  - Teks panjang (uraian, catatan, notes, lampiran) memakai `->columnSpanFull()`.
+  - Contoh: modal Detail di `IssuesRelationManager`.
+
 ### Komunikasi
 
 - Jawab pemilik project dalam **bahasa Indonesia**.

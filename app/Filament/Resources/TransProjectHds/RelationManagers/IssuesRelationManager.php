@@ -23,6 +23,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Grid;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Arr;
@@ -113,18 +114,20 @@ class IssuesRelationManager extends RelationManager
                     $this->reloadProject();
                 }),
             ViewAction::make()->label('Detail')->schema([
-                TextEntry::make('issue_date')->label('Tanggal Kendala')->date('d M Y'),
-                TextEntry::make('description')->label('Uraian Kendala'),
-                TextEntry::make('stage.work_name')->label('Tahap Terkait')->placeholder('—'),
-                TextEntry::make('status.name')->label('Status'),
-                TextEntry::make('resolvedBy.name')->label('Diselesaikan Oleh')->placeholder('—'),
-                TextEntry::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i')->placeholder('—'),
-                TextEntry::make('resolution_notes')->label('Catatan Penyelesaian')->placeholder('—'),
-                RepeatableEntry::make('documents')->label('Lampiran')->schema([
-                    TextEntry::make('name')->label('Lihat Lampiran')->openUrlInNewTab()
-                        ->url(fn (MsDocument $record): ?string => dirname($record->file_path) === $this->attachmentDirectory()
-                            ? Storage::disk('local')->temporaryUrl($record->file_path, now()->addMinutes(5))
-                            : null),
+                Grid::make(2)->schema([
+                    TextEntry::make('issue_date')->label('Tanggal Kendala')->date('d M Y'),
+                    TextEntry::make('status.name')->label('Status'),
+                    TextEntry::make('stage.work_name')->label('Tahap Terkait')->placeholder('—')->columnSpanFull(),
+                    TextEntry::make('description')->label('Uraian Kendala')->columnSpanFull(),
+                    TextEntry::make('resolvedBy.name')->label('Diselesaikan Oleh')->placeholder('—'),
+                    TextEntry::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i')->placeholder('—'),
+                    TextEntry::make('resolution_notes')->label('Catatan Penyelesaian')->placeholder('—')->columnSpanFull(),
+                    RepeatableEntry::make('documents')->label('Lampiran')->placeholder('—')->columnSpanFull()->schema([
+                        TextEntry::make('name')->label('Lihat Lampiran')->openUrlInNewTab()
+                            ->url(fn (MsDocument $record): ?string => dirname($record->file_path) === $this->attachmentDirectory()
+                                ? Storage::disk('local')->temporaryUrl($record->file_path, now()->addMinutes(5))
+                                : null),
+                    ]),
                 ]),
             ]),
         ]);
