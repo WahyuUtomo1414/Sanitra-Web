@@ -23,6 +23,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ItemsRelationManager extends RelationManager
 {
@@ -38,7 +40,12 @@ class ItemsRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('item_id')->label('Item')
-                ->options(fn () => MsItem::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
+                // Hanya item untuk alur kerja tipe project quotation ini; item baris yang sedang diubah tetap tampil.
+                ->options(fn (?Model $record) => MsItem::query()
+                    ->where(fn (Builder $query): Builder => $query
+                        ->usableFor($this->getOwnerRecord()->loadMissing('projectType')->projectType?->category)
+                        ->when($record?->item_id !== null, fn (Builder $query): Builder => $query->orWhereKey($record->item_id)))
+                    ->orderBy('name')->pluck('name', 'id'))
                 ->searchable()->preload()->required()->live()
                 // Item dengan satu unit aktif langsung terpilih unitnya.
                 ->afterStateUpdated(function (Get $get, Set $set): void {

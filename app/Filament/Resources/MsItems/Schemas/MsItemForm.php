@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsItems\Schemas;
 
+use App\Enums\ProjectCategory;
 use App\Models\MsItemCategory;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -48,6 +49,12 @@ class MsItemForm
                         ->searchable()
                         ->preload()
                         ->required(),
+
+                    Select::make('project_category')
+                        ->label('Alur Kerja')
+                        ->options(ProjectCategory::options())
+                        ->placeholder('Semua alur kerja')
+                        ->helperText('Item hanya muncul di quotation dengan alur kerja tipe project yang sama. Kosongkan bila berlaku untuk semua.'),
                 ]),
 
             Section::make('Media')

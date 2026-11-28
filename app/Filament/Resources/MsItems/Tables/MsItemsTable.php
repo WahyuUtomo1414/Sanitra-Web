@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsItems\Tables;
 
+use App\Enums\ProjectCategory;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -43,6 +44,12 @@ class MsItemsTable
                     ->label('Kategori')
                     ->sortable()
                     ->toggleable(),
+                TextColumn::make('project_category')
+                    ->label('Alur Kerja')
+                    ->badge()
+                    ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? 'Semua')
+                    ->placeholder('Semua')
+                    ->sortable(),
 
                 IconColumn::make('active')
                     ->label('Aktif')
@@ -75,6 +82,9 @@ class MsItemsTable
                     ->relationship('category', 'name')
                     ->searchable()
                     ->preload(),
+                SelectFilter::make('project_category')
+                    ->label('Alur Kerja')
+                    ->options(ProjectCategory::options()),
                 TernaryFilter::make('active')
                     ->label('Status Aktif'),
                 TrashedFilter::make(),

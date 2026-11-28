@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsItems\Schemas;
 
+use App\Enums\ProjectCategory;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -36,6 +37,10 @@ class MsItemInfolist
                 ->schema([
                     TextEntry::make('category.name')
                         ->label('Kategori'),
+                    TextEntry::make('project_category')
+                        ->label('Alur Kerja')
+                        ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? 'Semua alur kerja')
+                        ->placeholder('Semua alur kerja'),
                 ]),
 
             Section::make('Media')
