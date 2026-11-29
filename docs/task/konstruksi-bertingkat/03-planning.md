@@ -8,6 +8,8 @@ Halaman Planning (`ManageProjectPlanning`) hanya ada untuk Konstruksi, jadi tida
 
 ## 3.2 Tabel Planning
 
+![Mockup tabel Planning bertingkat](mockup/03-planning-tabel.png)
+
 | Kolom | Tahap dengan sub-pekerjaan | Tahap tanpa sub-pekerjaan / sub-pekerjaan |
 | --- | --- | --- |
 | No | `1` | `1.1` / `3` |
@@ -32,6 +34,8 @@ Rangkuman: Total bobot (dari tahap), Rentang jadwal (dari daun), jumlah tahap da
 | `suggestedStartDate()` | Berdasarkan daun sebelumnya. |
 
 Modal Tambah/Ubah:
+
+![Mockup modal Tambah Sub-pekerjaan](mockup/03-planning-modal-sub.png)
 
 - Tambah Tahap (header) dan **Tambah Sub-pekerjaan** (baris tahap).
 - Field tanggal dan preset tanggal (`DatePickerWithPresets`) hanya untuk daun.

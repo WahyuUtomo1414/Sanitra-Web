@@ -2,6 +2,8 @@
 
 Disetujui pemilik project (29 November 2026) setelah melihat mockup. Hanya tampilan; tidak ada input jadwal di sini.
 
+![Mockup halaman project Konstruksi dengan Gantt](mockup/05-project-gantt.png)
+
 ## 5.1 Header project Konstruksi
 
 - **Baris alur:** Planning final → Pelaksanaan → BAST I → Pemeliharaan → BAST II. Status tiap langkah dibaca dari data yang ada (status planning, progres, BAST bertanda tangan per tahap BAST I/II).

@@ -4,6 +4,8 @@
 
 ## 6.1 Grid seret (Gantt yang bisa diubah)
 
+![Mockup grid seret di halaman Planning](mockup/06-planning-grid-seret.png)
+
 - Hanya di halaman Planning berstatus Draft.
 - Seret bar daun = geser mulai dan selesai bersamaan; tarik ujung bar = ubah durasi. Satuan geser **hari** (grid minggu hanya tampilan).
 - Disimpan lewat `SaveProjectPlanningService::saveStage()` (validasi periode project tetap berlaku). Bar tahap berinduk tidak bisa diseret (tanggalnya hasil anak).

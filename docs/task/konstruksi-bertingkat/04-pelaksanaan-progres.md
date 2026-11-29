@@ -14,6 +14,24 @@ Tabel Konstruksi: No (`1`, `1.1`), Nama, Bobot (efektif untuk sub), Mulai–Sele
 
 ## 4.2 Centang
 
+![Mockup tab tahap Konstruksi dengan checkbox](mockup/04-pelaksanaan-centang.png)
+
+**Kontrol: checkbox di awal baris** (keputusan 29 November 2026), menggantikan tombol aksi "Centang" / "Batal Centang" yang sekarang ada di kolom aksi. Bukan radio button: radio untuk memilih satu dari beberapa pilihan, sedangkan setiap baris berdiri sendiri (selesai atau belum).
+
+| Baris | Tampilan checkbox | Bisa diklik |
+| --- | --- | --- |
+| Daun belum selesai | Kotak kosong | Ya → modal **Tandai selesai** (tanggal selesai bawaan hari ini, tidak boleh di masa depan; catatan opsional; info dampak ke tahap induk dan progres) |
+| Daun sudah selesai | Kotak hijau ✓ | Ya → modal **Batal centang** (alasan wajib, seperti sekarang) |
+| Tahap induk, semua anak selesai | Kotak hijau ✓ | Tidak (otomatis) |
+| Tahap induk, sebagian anak selesai | Kotak hijau — | Tidak (otomatis) |
+| Project Terkendala atau tahap terkunci (sudah ditagih) | Kotak abu-abu | Tidak; tooltip menjelaskan alasannya |
+
+Klik checkbox tidak langsung menyimpan; selalu lewat modal agar tanggal selesai (dasar realisasi Kurva S) tercatat benar.
+
+![Mockup modal Tandai selesai](mockup/04-modal-tandai-selesai.png)
+
+Aturan service:
+
 `CheckConstructionStageService` / `UncheckConstructionStageService`:
 
 - Hanya **daun** yang bisa dicentang; tahap berinduk ditolak ("Centang sub-pekerjaannya.").

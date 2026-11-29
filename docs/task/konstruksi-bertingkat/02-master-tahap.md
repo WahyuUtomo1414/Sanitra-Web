@@ -2,6 +2,8 @@
 
 Tab **Tahap Pekerjaan** di halaman Tipe Project (`WorkflowsRelationManager`). Konsultan tetap memakai tampilan datar yang ada sekarang.
 
+![Mockup tab Tahap Pekerjaan bertingkat](mockup/02-master-tahap.png)
+
 ## 2.1 Tampilan per alur kerja
 
 | Alur kerja | Tampilan |

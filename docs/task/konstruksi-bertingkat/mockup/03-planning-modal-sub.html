@@ -1,0 +1,49 @@
+<!doctype html><html lang='id'><head><meta charset='utf-8'><title>03-planning-modal-sub</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1f2937;font-size:14px}
+.page{padding:28px 32px;width:1424px;min-height:100vh}
+.crumb{color:#6b7280;font-size:13px;margin-bottom:4px}.h1{font-size:24px;font-weight:700;margin:0 0 18px}
+.head{display:flex;justify-content:space-between;align-items:flex-start}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:500}
+.btn.p{background:#15803d;border-color:#15803d;color:#fff}.btn.s{padding:4px 9px;font-size:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:16px}
+.ch{padding:14px 18px;border-bottom:1px solid #eef0f3;display:flex;justify-content:space-between;align-items:center}
+.ct{font-weight:600;font-size:15px}.cd{color:#6b7280;font-size:12.5px;margin-top:2px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#4b5563;background:#f9fafb;padding:9px 12px;border-bottom:1px solid #eef0f3}
+td{padding:9px 12px;border-bottom:1px solid #f1f3f5;vertical-align:middle;font-size:13px}
+tr.parent td{background:#fff}tr.child td{background:#fcfcfd}
+.no{color:#6b7280;width:46px}.sub{padding-left:30px;color:#374151}.sub:before{content:"└ ";color:#c0c4cc}
+.auto{color:#9ca3af;font-style:italic}.muted{color:#6b7280;font-size:12px}
+.badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:500}
+.b-gray{background:#f3f4f6;color:#4b5563}.b-green{background:#dcfce7;color:#166534}.b-amber{background:#fef3c7;color:#92400e}.b-red{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
+.chev{display:inline-block;width:16px;color:#6b7280}
+.act{color:#15803d;font-size:12.5px;margin-left:10px;font-weight:500}.act.r{color:#b91c1c}.act.g{color:#4b5563}
+.sum td{background:#f9fafb;font-weight:600;border-top:1px solid #e5e7eb}
+.note{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:7px 12px;font-size:12.5px;line-height:1.45;margin-top:8px}
+.tag{display:inline-block;background:#f97316;color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-size:11px;font-weight:700;margin-right:4px}
+.cb{display:inline-block;width:18px;height:18px;border:1.5px solid #9ca3af;border-radius:4px;vertical-align:middle;background:#fff}
+.cb.on{background:#15803d;border-color:#15803d;position:relative}.cb.on:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cb.part{background:#15803d;border-color:#15803d;position:relative}.cb.part:after{content:"";position:absolute;left:3px;top:7px;width:9px;height:2px;background:#fff}
+.cb.lock{background:#f3f4f6;border-color:#d1d5db}
+.prog{height:6px;background:#e5e7eb;border-radius:3px;width:70px;display:inline-block;vertical-align:middle;margin-right:6px}.prog i{display:block;height:6px;border-radius:3px;background:#15803d}
+.overlay{position:absolute;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:14px;width:560px;padding:22px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.field{margin-bottom:14px}.lab{font-size:13px;font-weight:500;margin-bottom:6px}.inp{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.k{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px}.k .v{font-size:24px;font-weight:700;margin-top:4px}
+.steps{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:13px}.steps span.l{color:#d1d5db}
+.g-wrap{padding:6px 18px 14px}.g-row{display:grid;grid-template-columns:46px 230px 60px 1fr;align-items:center;height:34px;border-bottom:1px solid #f1f3f5}
+.g-row.hd{height:42px;color:#6b7280;font-size:12px;border-bottom:1px solid #e5e7eb}
+.g-track{position:relative;height:100%;display:grid;grid-template-columns:repeat(17,1fr)}.g-track>span{border-left:1px solid #f1f3f5}
+.bar{position:absolute;border-radius:4px}
+</style></head><body><div class='page' style='position:relative'>
+<div style='height:640px'></div>
+<div class='overlay'><div class='modal'>
+<div style='display:flex;justify-content:space-between;margin-bottom:16px'><div style='font-weight:600;font-size:16px'>Tambah Sub-pekerjaan · 1 Mobilisasi</div><span class='muted'>✕</span></div>
+<div class='field'><div class='lab'>Nama Sub-pekerjaan *</div><div class='inp'>Peralatan</div></div>
+<div class='grid2'><div class='field'><div class='lab'>Mulai</div><div class='inp'>5 Okt 2026</div><div class='muted' style='margin-top:4px'>Bawaan: sehari setelah sub-pekerjaan sebelumnya selesai</div></div>
+<div class='field'><div class='lab'>Selesai</div><div class='inp'>8 Okt 2026</div><div style='display:flex;gap:6px;margin-top:6px'><span class='btn s'>3 hari</span><span class='btn s'>7 hari</span><span class='btn s'>14 hari</span><span class='btn s'>1 bulan</span></div></div></div>
+<div class='field' style='background:#f9fafb;border-radius:8px;padding:10px 12px'><div class='lab' style='margin:0'>Bobot</div><div class='muted'>Otomatis 2,5% (5% Mobilisasi ÷ 2 sub-pekerjaan)</div></div>
+<div class='field'><div class='lab'>Poin pekerjaan (opsional)</div><div class='inp' style='color:#9ca3af'>+ Tambah Poin</div></div>
+<div style='display:flex;gap:8px'><span class='btn p'>Simpan</span><span class='btn'>Batal</span></div>
+</div></div>
+</div></body></html>

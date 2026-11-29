@@ -24,6 +24,7 @@ Catatan klien menulis tahap dengan sub-pekerjaan di bawahnya (Mobilisasi → per
 | K6 | Progres project tetap bilangan bulat, **dibulatkan ke bawah** (22,5 → 22) supaya termin tidak siap tagih sebelum waktunya. Kurva S memakai desimal. |
 | K7 | Level 3 (1.1.1) tidak dibuat sebagai baris. Bila perlu, sub-pekerjaan boleh punya **poin teks** (`work_detail`, repeater "Tambah Poin" yang sudah ada). |
 | K8 | Poin teks lama milik tipe **Konstruksi** dimigrasikan menjadi sub-pekerjaan. Poin milik **Konsultan** tidak disentuh. |
+| K9 | Centang realisasi memakai **checkbox** di awal baris (bukan tombol aksi, bukan radio). Klik membuka modal tanggal selesai / alasan batal; checkbox tahap induk hanya penanda otomatis (paket 04 §4.2). |
 
 ## Cara memisahkan Konsultan dan Konstruksi (tabel sama)
 
@@ -33,6 +34,18 @@ Pembedanya `ms_project_type.category` (`ProjectCategory`), dibaca lewat `$projec
 2. **Migrasi data:** hanya baris milik tipe Konstruksi.
 3. **Service bersama** (`RecalculateProjectProgressService`, `CreateProjectStagesService`): cabang eksplisit per alur kerja. Jalur Konsultan memakai kode lama apa adanya.
 4. **UI:** relation manager tahap Konstruksi dipisah dari milik Konsultan (paket 04). Tab Konsultan tidak diubah.
+
+## Mockup
+
+Gambar rincian ada di [mockup/](mockup/) dan ditautkan dari tiap paket. Sumbernya `mockup/build.py` (HTML statis); perbarui gambar dengan `python3 build.py && ./render.sh` dari folder itu (butuh Google Chrome).
+
+| Gambar | Paket |
+| --- | --- |
+| `02-master-tahap.png` | 02 |
+| `03-planning-tabel.png`, `03-planning-modal-sub.png` | 03 |
+| `04-pelaksanaan-centang.png`, `04-modal-tandai-selesai.png` | 04 |
+| `05-project-gantt.png` | 05 |
+| `06-planning-grid-seret.png` | 06 |
 
 ## Urutan paket
 
