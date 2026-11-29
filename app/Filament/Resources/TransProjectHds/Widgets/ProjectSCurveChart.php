@@ -27,6 +27,7 @@ class ProjectSCurveChart extends ChartWidget
     {
         $result = app(BuildProjectSCurveService::class)->execute($this->record);
         $weeks = collect($result->weeks);
+        $baseline = app(BuildProjectSCurveService::class)->baselinePlanned($this->record);
 
         return [
             'labels' => $weeks->map(fn (SCurveWeek $week): array => [
@@ -59,6 +60,17 @@ class ProjectSCurveChart extends ChartWidget
                     'spanGaps' => false,
                     'fill' => false,
                 ],
+                ...($baseline === null ? [] : [[
+                    'type' => 'line',
+                    'label' => 'Rencana awal (v1)',
+                    'data' => $baseline,
+                    'borderColor' => 'rgb(148, 163, 184)',
+                    'borderDash' => [2, 3],
+                    'borderWidth' => 1.5,
+                    'pointRadius' => 0,
+                    'tension' => 0,
+                    'fill' => false,
+                ]]),
                 [
                     'type' => 'bar',
                     'label' => 'Periode kendala',

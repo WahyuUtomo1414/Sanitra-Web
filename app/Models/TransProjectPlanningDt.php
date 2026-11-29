@@ -50,6 +50,12 @@ class TransProjectPlanningDt extends Model
         return $this->belongsTo(MsProjectWorkflow::class, 'project_workflow_id');
     }
 
+    /** Baris versi planning sebelumnya yang disalin ke revisi ini. */
+    public function revisedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'revised_from_id');
+    }
+
     public function executionStage(): HasOne
     {
         return $this->hasOne(TransProjectDt::class, 'planning_dt_id');

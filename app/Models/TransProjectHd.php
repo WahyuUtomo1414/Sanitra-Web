@@ -107,20 +107,36 @@ class TransProjectHd extends Model
     }
 
     /**
-     * Planning versi terbaru (paket B). Paket ini hanya membuat versi 1 (KS-14).
+     * Planning versi terbaru (Draft revisi atau Final), paket B dan revisi paket 06 §6.2.
      */
     public function planning(): HasOne
     {
         return $this->hasOne(TransProjectPlanningHd::class, 'project_hd_id')->latestOfMany('version');
     }
 
+    /**
+     * Planning final versi terbaru: dasar tahap pelaksanaan dan rencana Kurva S. Saat revisi masih Draft,
+     * `planning()` menunjuk revisi itu, sedangkan relasi ini tetap ke versi final sebelumnya.
+     */
+    public function finalPlanning(): HasOne
+    {
+        return $this->hasOne(TransProjectPlanningHd::class, 'project_hd_id')->ofMany(
+            ['version' => 'max'],
+            fn ($query) => $query->whereHas('status', fn ($status) => $status
+                ->where('type', PlanningStatus::type()->value)
+                ->where('code', PlanningStatus::Final->value)),
+        );
+    }
+
+    /** Planning versi 1 (baseline) untuk garis pembanding Kurva S. */
+    public function baselinePlanning(): HasOne
+    {
+        return $this->hasOne(TransProjectPlanningHd::class, 'project_hd_id')->oldestOfMany('version');
+    }
+
     public function hasFinalPlanning(): bool
     {
-        return $this->planning()
-            ->whereHas('status', fn ($query) => $query
-                ->where('type', PlanningStatus::type()->value)
-                ->where('code', PlanningStatus::Final->value))
-            ->exists();
+        return $this->finalPlanning()->exists();
     }
 
     public function hasBilledTerm(): bool

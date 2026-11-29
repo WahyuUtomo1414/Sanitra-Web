@@ -60,12 +60,12 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 | 03 | [03-planning.md](03-planning.md) | Planning Draft bertingkat, finalisasi | Selesai, tampilan Draft belum dicek di browser |
 | 04 | [04-pelaksanaan-progres.md](04-pelaksanaan-progres.md) | Centang daun, progres, Kurva S, tab tahap Konstruksi tersendiri | Selesai |
 | 05 | [05-gantt-ringkasan.md](05-gantt-ringkasan.md) | Gantt dan kartu ringkasan di halaman project | Selesai |
-| 06 | [06-kemudahan-input.md](06-kemudahan-input.md) | Grid seret, revisi planning, import/unduh Excel, salin planning | Belum, perlu keputusan cakupan |
+| 06 | [06-kemudahan-input.md](06-kemudahan-input.md) | Grid seret, revisi planning, import/unduh Excel, salin planning | Selesai, revisi menunggu `migrate` |
 | 07 | [07-penutup.md](07-penutup.md) | Docs, ERD, uji regresi Konsultan, E2E | Belum |
 
 ## Yang dijalankan pemilik project
 
-- `php artisan migrate` di MySQL lokal setelah paket 01 (agent tidak menjalankan migrate).
+- `php artisan migrate` di MySQL lokal setelah paket 01 dan setelah paket 06 (kolom revisi). Agent tidak menjalankan migrate.
 - Izin menjalankan E2E (paket 07).
 
 ## Pertanyaan terbuka

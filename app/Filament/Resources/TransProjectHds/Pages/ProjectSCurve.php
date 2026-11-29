@@ -132,7 +132,7 @@ class ProjectSCurve extends Page
      */
     private function stageRows(): array
     {
-        $stages = $this->project()->planning()->firstOrFail()->stages()->with('executionStage')->get();
+        $stages = $this->project()->finalPlanning()->firstOrFail()->stages()->with('executionStage')->get();
         $numbers = TransProjectPlanningDt::displayNumbers($stages);
         $weights = TransProjectPlanningDt::effectiveWeights($stages);
         $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id');

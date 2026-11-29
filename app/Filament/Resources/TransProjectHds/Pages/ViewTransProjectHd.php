@@ -36,9 +36,13 @@ class ViewTransProjectHd extends ViewRecord
             return 'Project Support Service belum memiliki kontrak layanan.';
         }
 
-        return $this->planning() !== null && ! $this->planning()->isFinal()
-            ? 'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.'
-            : null;
+        if ($this->planning() !== null && ! $this->planning()->isFinal()) {
+            return $this->planning()->version > 1
+                ? sprintf('Revisi planning versi %d masih Draft. Tahap pelaksanaan disesuaikan setelah revisi difinalisasi.', $this->planning()->version)
+                : 'Planning belum difinalisasi. Tahap pelaksanaan dibuat setelah planning final.';
+        }
+
+        return null;
     }
 
     protected function getHeaderActions(): array
@@ -50,7 +54,7 @@ class ViewTransProjectHd extends ViewRecord
                 ->visible(fn (): bool => $this->planning() !== null)
                 ->url(fn (): string => TransProjectHdResource::getUrl('planning', ['record' => $this->record])),
             Action::make('sCurve')->label('Kurva S')->icon('heroicon-o-chart-bar')->color('gray')
-                ->visible(fn (): bool => (bool) $this->planning()?->isFinal())
+                ->visible(fn (): bool => $this->record->isConstruction() && $this->record->hasFinalPlanning())
                 ->url(fn (): string => TransProjectHdResource::getUrl('kurva-s', ['record' => $this->record])),
             Action::make('createServiceContract')->label('Buat Kontrak Layanan')->icon('heroicon-o-wrench-screwdriver')
                 ->authorize('Create:TransServiceContract')

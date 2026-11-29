@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
  *
  * @phpstan-type GanttBar array{offset: int, length: int}
  * @phpstan-type GanttRow array{id: int, parentId: ?int, number: string, name: string, isSub: bool, isParent: bool, weight: float, start: ?string, end: ?string, plan: ?GanttBar, actual: ?GanttBar, actualDone: bool, hasIssue: bool, duration: int}
- * @phpstan-type GanttData array{start: string, days: int, todayIndex: ?int, months: list<array{label: string, span: int}>, weeks: list<array{label: string, span: int}>, dayLabels: list<array{day: int, isSunday: bool}>, rows: list<GanttRow>, cumulative: list<array{label: string, span: int, planned: ?float, actual: ?float}>}
+ * @phpstan-type GanttData array{start: string, days: int, todayIndex: ?int, months: list<array{label: string, span: int}>, weeks: list<array{label: string, span: int}>, dayLabels: list<array{day: int, isSunday: bool}>, rows: list<GanttRow>, cumulative: list<array{label: string, span: int, plannedWeekly: ?float, planned: ?float, actual: ?float}>}
  */
 class BuildStageGanttService
 {
@@ -221,7 +221,7 @@ class BuildStageGanttService
                 'isSunday' => $start->addDays($index)->isSunday(),
             ])->all(),
             'rows' => $rows,
-            'cumulative' => $this->cumulative($days, $result),
+            'cumulative' => $this->cumulative($days, $result, $withActual),
         ];
     }
 
@@ -260,15 +260,15 @@ class BuildStageGanttService
             ->all();
     }
 
-    /** @return list<array{label: string, span: int, planned: ?float, actual: ?float}> */
-    private function cumulative(int $days, ?SCurveResult $result): array
+    /** @return list<array{label: string, span: int, plannedWeekly: ?float, planned: ?float, actual: ?float}> */
+    private function cumulative(int $days, ?SCurveResult $result, bool $withActual): array
     {
         $weeks = $this->weeks($days);
 
-        return collect($weeks)->map(function (array $week, int $index) use ($result): array {
+        return collect($weeks)->map(function (array $week, int $index) use ($result, $withActual): array {
             $scurveWeek = $result?->weeks[$index] ?? null;
 
-            return [...$week, 'planned' => $scurveWeek?->plannedCumulative, 'actual' => $scurveWeek?->actualCumulative];
+            return [...$week, 'plannedWeekly' => $scurveWeek?->plannedWeekly, 'planned' => $scurveWeek?->plannedCumulative, 'actual' => $withActual ? $scurveWeek?->actualCumulative : null];
         })->all();
     }
 }

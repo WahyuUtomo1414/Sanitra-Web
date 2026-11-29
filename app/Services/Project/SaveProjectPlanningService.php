@@ -98,11 +98,48 @@ class SaveProjectPlanningService
     {
         $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($stage): void {
             $stage = $this->ownedStage($planning, $stage);
+            $this->ensureRemovable($stage);
+            $stage->children()->get()->each(fn (TransProjectPlanningDt $child) => $this->ensureRemovable($child));
             $stage->children()->get()->each->delete();
             $stage->delete();
             $this->resequence($planning, $this->treeOrder($planning));
             $this->syncParentDates($planning);
         });
+    }
+
+    /**
+     * Dipakai import Excel: hapus satu tahap beserta sub-pekerjaannya sebelum isi baru ditulis. Baris yang tetap
+     * ada di file (kunci "induk|nama", huruf kecil) boleh dihapus walau sudah selesai, karena akan dibuat ulang
+     * dan dihubungkan lagi ke baris versi sebelumnya.
+     *
+     * @param  list<string>  $keptKeys
+     */
+    public function deleteStageForImport(TransProjectPlanningHd $planning, TransProjectPlanningDt $stage, array $keptKeys): void
+    {
+        $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($stage, $keptKeys): void {
+            $stage = $this->ownedStage($planning, $stage);
+
+            foreach ([...$stage->children()->get(), $stage] as $row) {
+                $key = mb_strtolower(($row->parent_id !== null ? $stage->work_name : '').'|'.$row->work_name);
+                if (! in_array($key, $keptKeys, true)) {
+                    $this->ensureRemovable($row);
+                }
+                $row->delete();
+            }
+        });
+    }
+
+    /**
+     * Revisi planning: baris yang tahap pelaksanaannya sudah selesai atau ditagih tidak boleh dihapus (06 §6.2).
+     */
+    private function ensureRemovable(TransProjectPlanningDt $stage): void
+    {
+        $execution = $stage->revisedFrom?->executionStage;
+
+        if ($execution !== null && ($execution->isChecked() || $execution->isLocked())) {
+            throw new DomainException(sprintf('"%s" sudah %s di pelaksanaan sehingga tidak boleh dihapus di revisi.',
+                $stage->work_name, $execution->isLocked() ? 'ditagih' : 'selesai'));
+        }
     }
 
     /**

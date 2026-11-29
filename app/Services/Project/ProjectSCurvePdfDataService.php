@@ -22,12 +22,12 @@ class ProjectSCurvePdfDataService
     public function execute(TransProjectHd $project): array
     {
         $result = $this->build->execute($project);
-        $project->load(['company.picEmployee', 'client', 'picEmployee', 'planning.finalizedBy']);
+        $project->load(['company.picEmployee', 'client', 'picEmployee', 'finalPlanning.finalizedBy']);
 
         return [
             ...$this->document->company($project->company),
             'project' => $project,
-            'planning' => $project->planning,
+            'planning' => $project->finalPlanning,
             'result' => $result,
             'chart' => $this->svg->dataUri($result),
             'printedAt' => now()->locale('id')->translatedFormat('d F Y H:i'),

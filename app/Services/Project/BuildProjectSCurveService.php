@@ -8,6 +8,7 @@ use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectIssue;
 use App\Models\TransProjectPlanningDt;
+use App\Models\TransProjectPlanningHd;
 use App\Services\Project\SCurve\SCurveCalculator;
 use App\Services\Project\SCurve\SCurveIssuePeriod;
 use App\Services\Project\SCurve\SCurveResult;
@@ -20,6 +21,9 @@ use DomainException;
  */
 class BuildProjectSCurveService
 {
+    /** @var list<array{weight: float, checked_at: CarbonImmutable}> Realisasi dari pemanggilan execute() terakhir. */
+    private array $lastActualStages = [];
+
     public function __construct(private SCurveCalculator $calculator) {}
 
     public function execute(TransProjectHd $project, ?CarbonImmutable $today = null): SCurveResult
@@ -29,19 +33,9 @@ class BuildProjectSCurveService
         }
 
         $today ??= CarbonImmutable::today();
-        $planning = $project->planning()->firstOrFail();
+        $planning = $project->finalPlanning()->firstOrFail();
 
-        // Bobot efektif baris daun (float): tahap induk 0, sub-pekerjaan = bobot tahap ÷ jumlah sub.
-        $planningStages = $planning->stages()->get();
-        $plannedWeights = TransProjectPlanningDt::effectiveWeights($planningStages);
-
-        $planned = $planningStages
-            ->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date !== null && $stage->end_date !== null && $plannedWeights[$stage->id] > 0)
-            ->map(fn (TransProjectPlanningDt $stage): array => [
-                'weight' => $plannedWeights[$stage->id],
-                'start' => CarbonImmutable::parse($stage->start_date),
-                'end' => CarbonImmutable::parse($stage->end_date),
-            ])->values()->all();
+        $planned = $this->plannedStages($planning);
 
         $actualWeights = TransProjectDt::effectiveWeights($project->stages()->get(['id', 'parent_id', 'progress_weight']));
 
@@ -66,7 +60,7 @@ class BuildProjectSCurveService
                 isOpen: $issue->resolved_at === null,
             ))->values()->all();
 
-        return $this->calculator->calculate(
+        $result = $this->calculator->calculate(
             projectStart: CarbonImmutable::parse($project->start_date),
             projectEnd: CarbonImmutable::parse($project->end_date),
             plannedStages: $planned,
@@ -75,5 +69,58 @@ class BuildProjectSCurveService
             isRunning: in_array($project->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true),
             issues: $issues,
         );
+
+        $this->lastActualStages = $actual;
+
+        return $result;
+    }
+
+    /**
+     * Rencana kumulatif per minggu dari planning versi 1 (baseline), selaras dengan minggu Kurva S versi
+     * final terbaru. Null bila belum ada revisi final (06 §6.2).
+     *
+     * @return list<float>|null
+     */
+    public function baselinePlanned(TransProjectHd $project, ?CarbonImmutable $today = null): ?array
+    {
+        $final = $project->finalPlanning()->first();
+        $baseline = $project->baselinePlanning()->first();
+
+        if ($final === null || $baseline === null || $final->is($baseline)) {
+            return null;
+        }
+
+        $today ??= CarbonImmutable::today();
+        $this->execute($project, $today);
+
+        $result = $this->calculator->calculate(
+            projectStart: CarbonImmutable::parse($project->start_date),
+            projectEnd: CarbonImmutable::parse($project->end_date),
+            plannedStages: $this->plannedStages($baseline),
+            actualStages: $this->lastActualStages,
+            today: $today,
+            isRunning: in_array($project->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true),
+        );
+
+        return array_map(fn ($week): float => $week->plannedCumulative, $result->weeks);
+    }
+
+    /**
+     * Baris daun bertanggal dengan bobot efektif (float): tahap induk 0, sub-pekerjaan = bobot tahap ÷ jumlah sub.
+     *
+     * @return list<array{weight: float, start: CarbonImmutable, end: CarbonImmutable}>
+     */
+    private function plannedStages(TransProjectPlanningHd $planning): array
+    {
+        $stages = $planning->stages()->get();
+        $weights = TransProjectPlanningDt::effectiveWeights($stages);
+
+        return $stages
+            ->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date !== null && $stage->end_date !== null && $weights[$stage->id] > 0)
+            ->map(fn (TransProjectPlanningDt $stage): array => [
+                'weight' => $weights[$stage->id],
+                'start' => CarbonImmutable::parse($stage->start_date),
+                'end' => CarbonImmutable::parse($stage->end_date),
+            ])->values()->all();
     }
 }

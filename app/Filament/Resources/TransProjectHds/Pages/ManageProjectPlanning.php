@@ -3,21 +3,30 @@
 namespace App\Filament\Resources\TransProjectHds\Pages;
 
 use App\Enums\Status\PlanningStatus;
+use App\Enums\Status\ProjectStatus;
+use App\Exports\ProjectPlanningExport;
 use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Filament\Forms\Components\PointListRepeater;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
+use App\Services\Project\BuildStageGanttService;
+use App\Services\Project\CopyProjectPlanningService;
+use App\Services\Project\CreatePlanningRevisionService;
 use App\Services\Project\FinalizeProjectPlanningService;
+use App\Services\Project\ImportProjectPlanningService;
 use App\Services\Project\SaveProjectPlanningService;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -28,6 +37,7 @@ use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -38,9 +48,12 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Halaman Planning project Konstruksi (paket B). Project selain Konstruksi → 403;
@@ -56,6 +69,13 @@ class ManageProjectPlanning extends Page implements HasTable
     protected static string $resource = TransProjectHdResource::class;
 
     private ?TransProjectPlanningHd $planningCache = null;
+
+    /**
+     * Hasil validasi import Excel yang menunggu konfirmasi di modal pratinjau.
+     *
+     * @var array{rows: list<array<string, mixed>>, errors: list<string>, totalWeight: int}|array{}
+     */
+    public array $pendingImport = [];
 
     /** @var array{numbers: array<int, string>, weights: array<int, float>, children: array<int, int>, stages: int, subStages: int}|null */
     private ?array $treeCache = null;
@@ -92,7 +112,7 @@ class ManageProjectPlanning extends Page implements HasTable
             Section::make('Ringkasan')->columnSpanFull()->schema([
                 Grid::make(['default' => 1, 'md' => 4])->schema([
                     TextEntry::make('planning_status')->label('Status planning')->badge()
-                        ->state(fn (): string => $this->isFinal() ? PlanningStatus::Final->label() : PlanningStatus::Draft->label())
+                        ->state(fn (): string => ($this->isFinal() ? PlanningStatus::Final->label() : PlanningStatus::Draft->label()).' · versi '.$this->planning()->version)
                         ->color(fn (): string => $this->isFinal() ? PlanningStatus::Final->color() : PlanningStatus::Draft->color()),
                     TextEntry::make('planning_weight')->label('Total bobot')->badge()
                         ->state(fn (): string => $this->planning()->totalWeight().' / 100')
@@ -103,6 +123,9 @@ class ManageProjectPlanning extends Page implements HasTable
                         ->state(fn (): string => $this->isFinal()
                             ? ($this->planning()->finalizedBy?->name ?? '—').' · '.$this->planning()->finalized_at?->translatedFormat('d M Y H:i')
                             : '—'),
+                    TextEntry::make('revision_reason')->label('Alasan revisi')->columnSpanFull()
+                        ->visible(fn (): bool => $this->planning()->version > 1)
+                        ->state(fn (): ?string => $this->planning()->revision_reason),
                     TextEntry::make('planning_notes')->label('Catatan planning')->columnSpanFull()
                         ->state(fn (): ?string => $this->planning()->notes)
                         ->placeholder('—'),
@@ -115,7 +138,68 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->map(fn (string $message): string => e($message))->implode('<br>')))
                 ->visible(fn (): bool => ! $this->isFinal() && $this->missingRequirements() !== []),
             EmbeddedTable::make(),
+            Section::make('Jadwal (Gantt)')->columnSpanFull()->collapsible()
+                ->description(fn (): string => $this->canManage()
+                    ? 'Ketik tanggal Mulai/Selesai, seret bar untuk menggeser, atau tarik ujung kanan bar untuk mengubah durasi. Tanggal tahap yang punya sub-pekerjaan otomatis.'
+                    : 'Rencana planning. Planning final tidak dapat diubah.')
+                ->schema([
+                    View::make('filament.resources.trans-project-hds.gantt')
+                        ->viewData(fn (): array => [
+                            'gantt' => app(BuildStageGanttService::class)->forPlanning($this->planning()),
+                            'showDates' => true,
+                            'editableDates' => $this->canManage(),
+                        ]),
+                ]),
         ]);
+    }
+
+    /**
+     * Ubah tanggal satu baris daun dari kolom tanggal grid (null = tidak diubah).
+     */
+    public function updateStageDates(int $stageId, ?string $startDate, ?string $endDate): void
+    {
+        $stage = $this->planning()->stages()->find($stageId);
+        if ($stage === null || ! $this->canManage()) {
+            return;
+        }
+
+        $this->saveStageDates($stage, $startDate ?? $stage->start_date?->toDateString(), $endDate ?? $stage->end_date?->toDateString());
+    }
+
+    /**
+     * Hasil seret bar Gantt: `move` menggeser mulai dan selesai, `end` hanya mengubah selesai. Satuan hari.
+     */
+    public function moveStage(int $stageId, int $days, string $mode): void
+    {
+        $stage = $this->planning()->stages()->find($stageId);
+        if ($stage === null || $stage->start_date === null || $stage->end_date === null || ! $this->canManage()) {
+            return;
+        }
+
+        $start = $mode === 'move' ? $stage->start_date->copy()->addDays($days) : $stage->start_date->copy();
+        $end = $stage->end_date->copy()->addDays($days);
+
+        $this->saveStageDates($stage, $start->toDateString(), $end->max($start)->toDateString());
+    }
+
+    private function saveStageDates(TransProjectPlanningDt $stage, ?string $startDate, ?string $endDate): void
+    {
+        Gate::authorize('ManagePlanning:TransProjectHd');
+
+        try {
+            app(SaveProjectPlanningService::class)->saveStage($this->planning(), [
+                'work_name' => $stage->work_name,
+                'progress_weight' => $stage->progress_weight,
+                'work_detail' => $stage->work_detail,
+                'notes' => $stage->notes,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ], $stage);
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
+        }
+
+        $this->resetPlanning();
     }
 
     public function table(Table $table): Table
@@ -283,17 +367,104 @@ class ManageProjectPlanning extends Page implements HasTable
                     $this->resetPlanning();
                 })
                 ->successNotificationTitle('Catatan planning disimpan.'),
+            ActionGroup::make([
+                Action::make('downloadExcel')->label('Unduh Excel')->icon('heroicon-o-arrow-down-tray')
+                    ->action(fn () => Excel::download(
+                        new ProjectPlanningExport($this->planning()),
+                        sprintf('planning-%s-v%d.xlsx', Str::slug($this->project()->code), $this->planning()->version),
+                    )),
+                Action::make('importExcel')->label('Import Excel')->icon('heroicon-o-arrow-up-tray')
+                    ->authorize('ManagePlanning:TransProjectHd')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalHeading('Import planning dari Excel')
+                    ->modalDescription('Pakai format dari Unduh Excel: No (1 = tahap, 1.1 = sub-pekerjaan), Nama, Bobot (hanya tahap), Mulai, Selesai (YYYY-MM-DD), Poin (dipisah |), Catatan. File divalidasi dan ditampilkan dulu sebelum disimpan.')
+                    ->schema([
+                        FileUpload::make('file')->label('File .xlsx')->required()->disk('local')->directory('tmp/planning-import')
+                            ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(5120),
+                    ])
+                    ->modalSubmitActionLabel('Periksa file')
+                    ->action(function (array $data): void {
+                        $path = (string) $data['file'];
+                        $this->pendingImport = app(ImportProjectPlanningService::class)->parse(Storage::disk('local')->path($path), $this->planning());
+                        Storage::disk('local')->delete($path);
+                        $this->replaceMountedAction('confirmImport');
+                    }),
+                Action::make('copyPlanning')->label('Salin dari Project Lain')->icon('heroicon-o-document-duplicate')
+                    ->authorize('ManagePlanning:TransProjectHd')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->modalHeading('Salin planning dari project lain')
+                    ->modalDescription('Tahap, sub-pekerjaan, bobot, poin, dan catatan disalin. Tanggal digeser sejauh selisih tanggal mulai kedua project lalu dipotong ke periode project ini. Isi planning Draft sekarang diganti.')
+                    ->schema([
+                        Select::make('source_project_id')->label('Project sumber')->required()->searchable()
+                            ->options(fn (): array => TransProjectHd::query()
+                                ->whereKeyNot($this->project()->getKey())
+                                ->where('project_type_id', $this->project()->project_type_id)
+                                ->whereHas('planning')
+                                ->latest('id')->limit(100)->get(['id', 'code', 'project_name'])
+                                ->mapWithKeys(fn (TransProjectHd $project): array => [$project->id => $project->code.' · '.$project->project_name])
+                                ->all()),
+                    ])
+                    ->modalSubmitActionLabel('Salin dan ganti')
+                    ->action(function (array $data, Action $action): void {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
+                        $count = $this->runServiceAction($action, fn (): int => app(CopyProjectPlanningService::class)
+                            ->execute($this->planning(), TransProjectHd::query()->findOrFail($data['source_project_id'])));
+                        $this->resetPlanning();
+                        Notification::make()->title($count.' baris planning disalin.')->success()->send();
+                    }),
+            ])->label('Excel & Salin')->icon('heroicon-o-table-cells')->color('gray')->button(),
+            Action::make('createRevision')->label('Buat Revisi')->icon('heroicon-o-document-duplicate')->color('gray')
+                ->authorize('ManagePlanning:TransProjectHd')
+                ->visible(fn (): bool => $this->isFinal() && $this->project()->status?->code === ProjectStatus::OnProgress->value)
+                ->modalHeading(fn (): string => 'Buat revisi planning versi '.($this->planning()->version + 1))
+                ->modalDescription('Planning final saat ini disalin menjadi Draft versi baru. Tahap pelaksanaan baru disesuaikan saat revisi difinalisasi; sub-pekerjaan yang sudah selesai atau ditagih tidak boleh dihapus. Versi lama tetap tersimpan sebagai pembanding Kurva S.')
+                ->schema([Textarea::make('reason')->label('Alasan revisi')->required()->rows(3)])
+                ->modalSubmitActionLabel('Buat revisi')
+                ->action(function (array $data, Action $action): void {
+                    $this->runServiceAction($action, fn () => app(CreatePlanningRevisionService::class)->execute($this->planning(), (string) $data['reason']));
+                    $this->resetPlanning();
+                    Notification::make()->title('Revisi planning dibuat. Ubah lalu finalisasi.')->success()->send();
+                }),
             Action::make('finalizePlanning')->label('Finalisasi')->color('success')
                 ->authorize('ManagePlanning:TransProjectHd')
                 ->visible(fn (): bool => $this->canManage() && $this->missingRequirements() === [])
                 ->requiresConfirmation()
                 ->modalHeading('Finalisasi planning')
-                ->modalDescription(fn (): string => sprintf(
-                    'Planning akan dikunci sebagai baseline dan %d tahap pelaksanaan dibuat. Planning final tidak dapat diubah.',
-                    $this->planning()->stages()->count(),
-                ))
+                ->modalDescription(fn (): string => $this->planning()->version > 1
+                    ? 'Revisi akan dikunci dan tahap pelaksanaan disesuaikan: baris baru ditambah, baris yang dihapus ikut dihapus, nama/bobot/tanggal diperbarui. Status selesai dan kunci invoice tetap.'
+                    : sprintf(
+                        'Planning akan dikunci sebagai baseline dan %d tahap pelaksanaan dibuat. Planning final tidak dapat diubah.',
+                        $this->planning()->stages()->count(),
+                    ))
                 ->action(fn (Action $action) => $this->finalize($action)),
         ];
+    }
+
+    /**
+     * Modal pratinjau import (dibuka dari aksi Import Excel lewat replaceMountedAction). Tombol Simpan hanya
+     * muncul bila semua baris valid.
+     */
+    public function confirmImportAction(): Action
+    {
+        return Action::make('confirmImport')
+            ->modalHeading('Pratinjau import planning')
+            ->modalWidth('5xl')
+            ->schema([
+                View::make('filament.resources.trans-project-hds.planning-import-preview')
+                    ->viewData(fn (): array => ['import' => $this->pendingImport]),
+            ])
+            ->modalSubmitAction(fn (Action $action): Action|false => ($this->pendingImport['errors'] ?? ['x']) === []
+                ? $action->label('Simpan, ganti isi planning')->color('success')
+                : false)
+            ->modalCancelActionLabel('Tutup')
+            ->action(function (Action $action): void {
+                Gate::authorize('ManagePlanning:TransProjectHd');
+                $count = $this->runServiceAction($action, fn (): int => app(ImportProjectPlanningService::class)
+                    ->apply($this->planning(), $this->pendingImport['rows'] ?? []));
+                $this->pendingImport = [];
+                $this->resetPlanning();
+                Notification::make()->title($count.' baris planning diimport.')->success()->send();
+            });
     }
 
     public function finalize(Action $action): void
@@ -302,7 +473,7 @@ class ManageProjectPlanning extends Page implements HasTable
 
         $this->runServiceAction($action, fn () => app(FinalizeProjectPlanningService::class)->execute($this->planning()));
 
-        Notification::make()->title('Planning difinalisasi. Tahap pelaksanaan dibuat.')->success()->send();
+        Notification::make()->title('Planning difinalisasi. Tahap pelaksanaan dibuat atau disesuaikan.')->success()->send();
         $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->project()]));
     }
 

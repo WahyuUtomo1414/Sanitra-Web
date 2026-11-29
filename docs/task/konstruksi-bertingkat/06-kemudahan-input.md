@@ -1,6 +1,6 @@
 # 06 — Kemudahan Input Planning
 
-**Belum dikerjakan sebelum pemilik project memutuskan cakupannya** (pertanyaan terbuka no. 2 di README). Urutan di bawah adalah urutan yang disarankan.
+Dikerjakan 29 November 2026 atas permintaan pemilik project ("kerjakan semuanya"). Cakupan terhadap kontrak Penawaran Tambahan tetap perlu dikonfirmasi ke klien.
 
 ## 6.1 Grid seret (Gantt yang bisa diubah)
 
@@ -33,3 +33,15 @@
 
 - Di planning Draft: pilih project Konstruksi lain → salin tahap, sub-pekerjaan, bobot, dan poin. Tanggal digeser relatif terhadap tanggal mulai project tujuan dan dipotong ke periode project.
 - Melengkapi master per jenis bangunan: jenis yang sering berulang sebaiknya dibuat sebagai tipe project tersendiri.
+
+## Hasil (29 November 2026)
+
+**6.1 Grid.** Section **Jadwal (Gantt)** di halaman Planning memakai komponen Gantt paket 05 dengan kolom Mulai/Selesai. Pada Draft: tanggal daun bisa diketik (`updateStageDates`), bar daun bisa diseret atau ditarik ujung kanannya (`moveStage`, Alpine `ganttDrag`), lalu disimpan lewat `SaveProjectPlanningService::saveStage()`. Baris Σ per minggu dan kumulatif dihitung ulang setelah bar dilepas (bukan saat diseret). Planning Final: mode baca.
+
+**6.2 Revisi.** Migration `2026_11_29_175030_add_revision_columns_to_project_planning_tables` (`trans_project_planning_hd.revision_reason`, `trans_project_planning_dt.revised_from_id`). Tombol **Buat Revisi** (planning Final, project berjalan, alasan wajib) → `CreatePlanningRevisionService` menyalin ke versi + 1 Draft. Finalisasi revisi (`FinalizeProjectPlanningService::syncRevision`) menyesuaikan tahap pelaksanaan: baris cocok diperbarui (status centang, tanggal selesai, kunci invoice tetap), baris baru ditambah, baris hilang dihapus; ditolak bila menghapus baris selesai/ditagih atau mengubah bobot tahap yang sudah ditagih. Hapus baris seperti itu di Draft revisi juga ditolak. `TransProjectHd::finalPlanning()` (final terbaru) dipakai Kurva S; `baselinePlanning()` (versi 1) digambar sebagai garis **Rencana awal (v1)** bila ada revisi final.
+
+**6.3 Excel.** Menu **Excel & Salin** → **Unduh Excel** (`ProjectPlanningExport`) dan **Import Excel** (`ImportProjectPlanningService`): Periksa file → modal pratinjau (baris error ditandai, Simpan hanya bila valid) → ganti isi planning Draft dalam satu transaksi. Pada revisi, baris dengan induk dan nama sama tetap terhubung ke versi sebelumnya. Tidak memakai `sys_import_log` (import planning bukan import master data).
+
+**6.4 Salin.** **Salin dari Project Lain** (`CopyProjectPlanningService`): project bertipe sama yang punya planning; memakai planning final terbaru sumber (atau Draft bila belum final); tanggal digeser selisih tanggal mulai lalu dipotong ke periode project.
+
+Diuji di tinker (transaksi di-rollback): salin dari PRO/26/11/0004 ke salinan project berperiode Feb–Mei 2027 (tanggal bergeser +122 hari), unduh lalu parse ulang tanpa error, file salah memunculkan error per baris dan total bobot, file benar mengganti isi planning bertingkat. Revisi belum diuji karena migration kolom revisi belum dijalankan.

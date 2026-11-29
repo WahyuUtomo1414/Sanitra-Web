@@ -136,7 +136,7 @@
                 @endforeach
 
                 {{-- Σ kumulatif per minggu (sama dengan Kurva S) --}}
-                @foreach ([['key' => 'planned', 'label' => 'Σ Rencana kumulatif'], ['key' => 'actual', 'label' => 'Σ Realisasi kumulatif']] as $line)
+                @foreach ([['key' => 'plannedWeekly', 'label' => 'Σ Rencana per minggu'], ['key' => 'planned', 'label' => 'Σ Rencana kumulatif'], ['key' => 'actual', 'label' => 'Σ Realisasi kumulatif']] as $line)
                     @continue($line['key'] === 'actual' && collect($gantt['cumulative'])->every(fn ($week) => $week['actual'] === null))
                     <div class="sanitra-gantt-row is-total">
                         <div class="sanitra-gantt-left"><span class="c-total">{{ $line['label'] }}</span></div>
@@ -156,6 +156,46 @@
     </div>
 
     @once
+        <script>
+            /** Seret bar daun (geser mulai+selesai) atau tarik ujung kanan (ubah selesai). Satuan hari. Paket 06 §6.1. */
+            window.ganttDrag = (id, offset, length, days) => ({
+                start(event) {
+                    if (event.button !== 0) {
+                        return;
+                    }
+
+                    const bar = this.$el;
+                    const mode = event.target.dataset.handle === 'end' ? 'end' : 'move';
+                    const dayWidth = () => parseFloat(getComputedStyle(bar).getPropertyValue('--gantt-day')) || 28;
+                    const startX = event.clientX;
+                    let delta = 0;
+                    event.preventDefault();
+
+                    const move = (moveEvent) => {
+                        delta = Math.round((moveEvent.clientX - startX) / dayWidth());
+                        if (mode === 'move') {
+                            delta = Math.max(-offset, Math.min(days - offset - length, delta));
+                            bar.style.transform = `translateX(${delta * dayWidth()}px)`;
+                        } else {
+                            delta = Math.max(1 - length, Math.min(days - offset - length, delta));
+                            bar.style.width = `calc(${length + delta} * var(--gantt-day))`;
+                        }
+                        bar.dataset.delta = delta;
+                    };
+
+                    const up = () => {
+                        window.removeEventListener('pointermove', move);
+                        window.removeEventListener('pointerup', up);
+                        if (delta !== 0) {
+                            this.$wire.moveStage(id, delta, mode);
+                        }
+                    };
+
+                    window.addEventListener('pointermove', move);
+                    window.addEventListener('pointerup', up);
+                },
+            });
+        </script>
         <style>
             .sanitra-gantt { --gantt-left: 340px; font-size: 0.8rem; }
             .sanitra-gantt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block-end: 0.5rem; }

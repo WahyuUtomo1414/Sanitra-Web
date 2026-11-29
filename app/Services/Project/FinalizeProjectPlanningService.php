@@ -5,6 +5,7 @@ namespace App\Services\Project;
 use App\Enums\ProjectMonitoringLogType;
 use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectStageStatus;
+use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
@@ -22,6 +23,7 @@ class FinalizeProjectPlanningService
     public function __construct(
         private RecalculateProjectProgressService $recalculate,
         private CheckTermReadyToBillService $checkTerms,
+        private CompleteProjectService $complete,
     ) {}
 
     public function execute(TransProjectPlanningHd $planning): TransProjectPlanningHd
@@ -35,7 +37,8 @@ class FinalizeProjectPlanningService
                 throw new DomainException('Planning sudah difinalisasi.');
             }
 
-            if ($project->stages()->exists()) {
+            $isRevision = $project->stages()->exists();
+            if ($isRevision && $planning->version <= 1) {
                 throw new DomainException('Project sudah memiliki tahap pelaksanaan.');
             }
 
@@ -49,6 +52,17 @@ class FinalizeProjectPlanningService
                 'finalized_at' => now(),
                 'finalized_by' => auth()->id(),
             ]);
+
+            if ($isRevision) {
+                $summary = $this->syncRevision($planning, $project);
+                $progress = $this->recalculate->execute($project);
+                ProjectMutation::record($project, null, ProjectMonitoringLogType::Planning, $project->status_id, $project->status_id, $progress,
+                    sprintf('Revisi planning versi %d difinalisasi: %s', $planning->version, $summary));
+                $this->checkTerms->execute($order, $progress['after']);
+                $this->complete->execute($project);
+
+                return $planning->refresh();
+            }
 
             $draftStageStatus = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value);
             $stages = $planning->stages()->get();
@@ -79,6 +93,92 @@ class FinalizeProjectPlanningService
 
             return $planning->refresh();
         });
+    }
+
+    /**
+     * Revisi difinalisasi: tahap pelaksanaan disesuaikan dengan revisi (06 §6.2). Baris dicocokkan lewat
+     * `revised_from_id` → tahap pelaksanaan yang `planning_dt_id`-nya baris versi sebelumnya. Status centang,
+     * tanggal selesai, dan kunci invoice baris yang cocok dipertahankan. Ditolak bila revisi menghapus baris
+     * yang sudah selesai atau ditagih, atau mengubah bobot tahap yang sudah ditagih.
+     *
+     * @return string Ringkasan perubahan untuk log monitoring.
+     */
+    private function syncRevision(TransProjectPlanningHd $planning, TransProjectHd $project): string
+    {
+        $planningStages = $planning->stages()->get();
+        $executions = $project->stages()->lockForUpdate()->get();
+        $executionByPlanning = $executions->keyBy('planning_dt_id');
+        $draftStatus = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value);
+
+        $matched = [];
+        foreach ($planningStages as $stage) {
+            $execution = $stage->revised_from_id !== null ? $executionByPlanning->get($stage->revised_from_id) : null;
+            if ($execution !== null) {
+                $matched[$stage->id] = $execution;
+            }
+        }
+
+        $problems = [];
+        $matchedIds = collect($matched)->map->id;
+        $removed = $executions->reject(fn (TransProjectDt $execution): bool => $matchedIds->contains($execution->id));
+        foreach ($removed as $execution) {
+            if ($execution->isChecked() || $execution->isLocked()) {
+                $problems[] = sprintf('"%s" sudah %s sehingga tidak boleh dihapus di revisi.', $execution->work_name, $execution->isLocked() ? 'ditagih' : 'selesai');
+            }
+        }
+
+        foreach ($planningStages as $stage) {
+            $execution = $matched[$stage->id] ?? null;
+            if ($execution !== null && $execution->isLocked() && $stage->parent_id === null && (int) $execution->progress_weight !== (int) $stage->progress_weight) {
+                $problems[] = sprintf('Bobot "%s" sudah ditagih sehingga tidak boleh diubah (%d%% → %d%%).', $stage->work_name, $execution->progress_weight, $stage->progress_weight);
+            }
+        }
+
+        if ($problems !== []) {
+            throw ValidationException::withMessages(['planning' => $problems]);
+        }
+
+        // Unique (project_hd_id, sequence) juga mengenai baris terhapus: pindahkan semua ke angka sementara dulu.
+        $temporary = (int) $project->stages()->withTrashed()->max('sequence') + $project->stages()->withTrashed()->count();
+        foreach ($project->stages()->withTrashed()->pluck('id') as $id) {
+            TransProjectDt::withTrashed()->whereKey($id)->update(['sequence' => ++$temporary]);
+        }
+
+        foreach ($removed as $execution) {
+            $execution->delete();
+        }
+
+        $executionIds = [];
+        $created = 0;
+        foreach ($planningStages as $stage) {
+            $attributes = [
+                'parent_id' => $stage->parent_id !== null ? $executionIds[$stage->parent_id] ?? null : null,
+                'planning_dt_id' => $stage->id,
+                'project_workflow_id' => $stage->project_workflow_id,
+                'sequence' => $stage->sequence,
+                'work_name' => $stage->work_name,
+                'work_detail' => $stage->work_detail,
+                'progress_weight' => $stage->parent_id !== null ? 0 : $stage->progress_weight,
+                'start_date' => $stage->start_date,
+                'end_date' => $stage->end_date,
+            ];
+
+            $execution = $matched[$stage->id] ?? null;
+            if ($execution !== null) {
+                $execution->update($attributes);
+            } else {
+                $execution = $project->stages()->create([...$attributes, 'editable' => true, 'status_id' => $draftStatus]);
+                $created++;
+            }
+
+            $executionIds[$stage->id] = $execution->id;
+        }
+
+        // Status tahap induk mengikuti sub-pekerjaannya setelah struktur berubah.
+        $project->stages()->whereNotNull('parent_id')->get()->unique('parent_id')
+            ->each(fn (TransProjectDt $child) => StageTree::syncParentCompletion($child));
+
+        return sprintf('%d baris disesuaikan, %d ditambah, %d dihapus.', count($matched), $created, $removed->count());
     }
 
     /**
