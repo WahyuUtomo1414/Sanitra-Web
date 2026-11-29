@@ -98,7 +98,7 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
 ## 4. Pekerjaan terbuka
 
 1. **Perbaikan UI Konstruksi.** Ini sedang berjalan; pemilik project memulai dari halaman Planning.
-   - Detail Pekerjaan di modal tahap planning sudah memakai repeater "Tambah Poin" (`App\Filament\Forms\Components\PointListRepeater`, dipakai juga oleh tahap pelaksanaan). Datanya tetap array JSON. `PointListTextarea` masih dipakai master Alur Kerja (`MsProjectWorkflowForm`).
+   - Detail Pekerjaan di modal tahap planning sudah memakai repeater "Tambah Poin" (`App\Filament\Forms\Components\PointListRepeater`, dipakai juga oleh tahap pelaksanaan dan Tahap Pekerjaan di Tipe Project). Datanya tetap array JSON. `PointListTextarea` sudah dihapus.
 2. **Spec E2E planning basi.** `tests/e2e/flows/helpers/planning-helpers.ts` (`planningItem`, `savePlanning`, `createConstructionProject`), `flows/konstruksi/planning.spec.ts`, dan `flows/konstruksi/kurva-s.spec.ts` masih memakai repeater dan Simpan Draft.
    - Usulan penyesuaian:
      - `createConstructionProject` cukup klik **Isi Tanggal Kosong**.
