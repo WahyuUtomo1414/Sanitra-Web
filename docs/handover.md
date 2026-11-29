@@ -106,6 +106,8 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
      - Urutan diuji lewat `reorderTable` Livewire.
      - Ganti teks "Tahap 1 belum punya tanggal." menjadi "Tahap 1–11 belum punya tanggal.".
    - Kerjakan saat pemilik project meminta E2E lagi.
+   - Resource Workflow Project sudah dihapus (29 Nov). Tahap pekerjaan sekarang relation manager **Tahap Pekerjaan** di halaman Tipe Project (`WorkflowsRelationManager`). Akibatnya `tests/e2e/resources/ms-project-workflow.spec.ts` dan bagian workflow di `trans-project-hd.spec.ts` basi.
+   - Katalog item disederhanakan (`ItemSeeder`): 3 item Konsultan, 3 Konstruksi, 2 Support Service, masing-masing dengan `project_category`. "Jasa Survei IPAL" yang dipakai `quotation-helpers.ts` tetap ada.
 3. **Uji manual** alur Konstruksi dan Support Service per role di browser.
 4. **Case negatif master** yang belum diuji:
    - field wajib kosong

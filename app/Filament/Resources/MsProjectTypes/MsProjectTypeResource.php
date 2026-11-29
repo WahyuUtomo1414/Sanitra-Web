@@ -6,6 +6,7 @@ use App\Filament\Resources\MsProjectTypes\Pages\CreateMsProjectType;
 use App\Filament\Resources\MsProjectTypes\Pages\EditMsProjectType;
 use App\Filament\Resources\MsProjectTypes\Pages\ListMsProjectTypes;
 use App\Filament\Resources\MsProjectTypes\Pages\ViewMsProjectType;
+use App\Filament\Resources\MsProjectTypes\RelationManagers\WorkflowsRelationManager;
 use App\Filament\Resources\MsProjectTypes\Schemas\MsProjectTypeForm;
 use App\Filament\Resources\MsProjectTypes\Schemas\MsProjectTypeInfolist;
 use App\Filament\Resources\MsProjectTypes\Tables\MsProjectTypesTable;
@@ -54,7 +55,7 @@ class MsProjectTypeResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            WorkflowsRelationManager::class,
         ];
     }
 

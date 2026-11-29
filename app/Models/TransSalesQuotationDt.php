@@ -35,7 +35,7 @@ class TransSalesQuotationDt extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(MsItem::class, 'item_id');
+        return $this->belongsTo(MsItem::class, 'item_id')->withTrashed();
     }
 
     public function unit(): BelongsTo
