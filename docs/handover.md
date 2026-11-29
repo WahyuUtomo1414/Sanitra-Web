@@ -2,7 +2,7 @@
 
 Serah terima untuk agent berikutnya (Claude, Codex, atau lainnya) yang melanjutkan pekerjaan di repository ini. Baca file ini sampai habis sebelum mengubah apa pun.
 
-**Terakhir diperbarui:** 27 November 2026. Branch aktif `feat/support-service` (HEAD `e16dcc9`), 17 commit di atas `main`, belum di-push.
+**Terakhir diperbarui:** 29 November 2026. Pekerjaan dipetakan ke 3 branch berurutan di atas `main`, belum di-push: `feat/support-service` (11 commit) → `fix/ux-konsultan` (6) → `feat/konstruksi` (16, branch aktif). Merge ke `main` harus urut; semuanya fast-forward. Lanjutkan pekerjaan Konstruksi dan master di `feat/konstruksi`.
 
 ## 1. Baca dulu
 
@@ -38,7 +38,7 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
 
 ### Git
 
-- Perubahan kecil di-commit ke branch yang sedang aktif. Jangan membuat branch baru per tugas kecil dan jangan commit langsung di `main`.
+- Perubahan kecil di-commit ke branch yang sedang aktif (sekarang `feat/konstruksi`). Jangan membuat branch baru per tugas kecil dan jangan commit langsung di `main`.
 - **Jangan push**, amend, rebase, atau reset tanpa diminta.
 - Jangan commit `.env` atau `.claude/launch.json` (konfigurasi panel Browser milik app Claude desktop; tidak dipakai aplikasi).
 - Pesan commit berbahasa Indonesia dengan awalan `feat:`, `fix:`, atau `test e2e:`.
