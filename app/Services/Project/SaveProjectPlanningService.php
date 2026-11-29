@@ -164,31 +164,58 @@ class SaveProjectPlanningService
     }
 
     /**
-     * Isi tanggal tahap yang masih kosong, berurutan: Mulai = sehari setelah tahap sebelumnya selesai
-     * (lihat nextStartDate), Selesai = tanggal selesai project. Hanya baris daun (sub-pekerjaan, atau tahap
-     * tanpa sub-pekerjaan); tanggal tahap induk dihitung ulang sesudahnya. Mengembalikan jumlah baris yang diisi.
+     * Susun jadwal otomatis untuk baris daun yang belum bertanggal: berurutan (tidak tumpang tindih) mulai sehari
+     * setelah baris bertanggal terakhir selesai (atau tanggal mulai project) sampai tanggal selesai project, dengan
+     * durasi sebanding bobot efektifnya. Baris yang sudah bertanggal tidak diubah; tanggal tahap induk dihitung
+     * ulang sesudahnya. Bila sisa hari lebih sedikit dari jumlah baris, jadwal memakai seluruh periode project.
+     * Mengembalikan jumlah baris yang diisi.
      */
     public function fillEmptyDates(TransProjectPlanningHd $planning): int
     {
         return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project): int {
-            $filled = 0;
-            $previousEnd = null;
+            $stages = $planning->stages()->lockForUpdate()->get();
+            $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id')->unique();
+            $weights = TransProjectPlanningDt::effectiveWeights($stages);
+            $byId = $stages->keyBy('id');
+            $leaves = collect($this->treeOrder($planning, $stages))
+                ->reject(fn (int $id): bool => $parentIds->contains($id))
+                ->map(fn (int $id): TransProjectPlanningDt => $byId[$id]);
+            $empty = $leaves->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date === null || $stage->end_date === null)->values();
 
-            foreach ($planning->stages()->leaves()->lockForUpdate()->get() as $stage) {
-                if ($stage->start_date === null || $stage->end_date === null) {
-                    $stage->update([
-                        'start_date' => $stage->start_date ?? self::nextStartDate($previousEnd, $project),
-                        'end_date' => $stage->end_date ?? $project->end_date,
-                    ]);
-                    $filled++;
-                }
+            if ($empty->isEmpty()) {
+                return 0;
+            }
 
-                $previousEnd = $stage->end_date ?? $previousEnd;
+            $projectStart = $project->start_date->copy()->startOfDay();
+            $projectEnd = $project->end_date->copy()->startOfDay();
+            $lastEnd = $leaves->whereNotNull('end_date')->max('end_date');
+            $windowStart = $lastEnd !== null && $lastEnd->lt($projectEnd) ? $lastEnd->copy()->addDay()->startOfDay() : $projectStart;
+            $days = (int) $windowStart->diffInDays($projectEnd) + 1;
+            if ($days < $empty->count()) {
+                $windowStart = $projectStart;
+                $days = (int) $projectStart->diffInDays($projectEnd) + 1;
+            }
+
+            $total = $empty->sum(fn (TransProjectPlanningDt $stage): float => max($weights[$stage->id] ?? 0.0, 0.0));
+            $share = fn (TransProjectPlanningDt $stage): float => $total > 0 ? max($weights[$stage->id] ?? 0.0, 0.0) / $total : 1 / $empty->count();
+
+            $cumulative = 0.0;
+            $nextFrom = 0;
+            foreach ($empty as $index => $stage) {
+                $from = min($nextFrom, $days - 1);
+                $cumulative += $share($stage);
+                $to = $index === $empty->count() - 1 ? $days - 1 : max($from, (int) round($cumulative * $days) - 1);
+                $nextFrom = $to + 1;
+
+                $stage->update([
+                    'start_date' => $stage->start_date ?? $windowStart->copy()->addDays(min($from, $days - 1)),
+                    'end_date' => $stage->end_date ?? $windowStart->copy()->addDays(min($to, $days - 1)),
+                ]);
             }
 
             $this->syncParentDates($planning);
 
-            return $filled;
+            return $empty->count();
         });
     }
 

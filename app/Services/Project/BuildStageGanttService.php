@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
  * dan per bulan. Dipakai halaman project (rencana vs realisasi) dan halaman Planning (rencana saja).
  *
  * @phpstan-type GanttBar array{offset: int, length: int}
- * @phpstan-type GanttRow array{id: int, parentId: ?int, number: string, name: string, isSub: bool, isParent: bool, weight: float, start: ?string, end: ?string, plan: ?GanttBar, actual: ?GanttBar, actualDone: bool, hasIssue: bool, duration: int}
+ * @phpstan-type GanttRow array{id: int, parentId: ?int, number: string, name: string, isSub: bool, isParent: bool, weight: float, start: ?string, end: ?string, plan: ?GanttBar, actual: ?GanttBar, actualDone: bool, checkedAt: ?string, hasIssue: bool, issueInChild: bool, duration: int, points: list<string>}
  * @phpstan-type GanttData array{start: string, days: int, todayIndex: ?int, months: list<array{label: string, span: int}>, weeks: list<array{label: string, span: int}>, dayLabels: list<array{day: int, isSunday: bool}>, rows: list<GanttRow>, cumulative: list<array{label: string, span: int, plannedWeekly: ?float, planned: ?float, actual: ?float}>}
  */
 class BuildStageGanttService
@@ -197,16 +197,19 @@ class BuildStageGanttService
                 'plan' => $planStart !== null && $planEnd !== null ? $this->bar($offset($planStart), $offset($planEnd), $days) : null,
                 'actual' => $actual,
                 'actualDone' => $actualDone,
+                'checkedAt' => $actualDone ? CarbonImmutable::parse($stage->checked_at)->toDateString() : null,
                 'hasIssue' => in_array($stage->id, $issueStageIds, true),
+                'issueInChild' => false,
                 'duration' => $planStart !== null && $planEnd !== null ? (int) $planStart->diffInDays($planEnd) + 1 : 0,
+                'points' => array_values(array_slice($stage->work_detail ?? [], 0, 3)),
             ];
         }
 
-        // Tahap induk ikut ditandai bila salah satu sub-pekerjaannya punya kendala terbuka.
+        // Tahap induk hanya diberi penanda (bukan bar merah) bila salah satu sub-pekerjaannya punya kendala terbuka.
         $parentsWithIssue = collect($rows)->where('hasIssue', true)->pluck('parentId')->filter()->all();
         foreach ($rows as $index => $row) {
             if (in_array($row['id'], $parentsWithIssue, true)) {
-                $rows[$index]['hasIssue'] = true;
+                $rows[$index]['issueInChild'] = true;
             }
         }
 

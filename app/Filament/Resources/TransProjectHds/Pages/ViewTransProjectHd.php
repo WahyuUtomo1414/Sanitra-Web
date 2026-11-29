@@ -48,7 +48,8 @@ class ViewTransProjectHd extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            // Project Selesai/Dibatalkan tidak bisa diubah (EditTransProjectHd menolak), jadi tombolnya disembunyikan.
+            EditAction::make()->visible(fn (): bool => ! in_array($this->record->status?->code, [ProjectStatus::Completed->value, ProjectStatus::Cancelled->value], true)),
             Action::make('planning')->icon('heroicon-o-calendar-days')->color('gray')
                 ->label(fn (): string => 'Planning ('.($this->planning()?->isFinal() ? PlanningStatus::Final->label() : PlanningStatus::Draft->label()).')')
                 ->visible(fn (): bool => $this->planning() !== null)
@@ -66,9 +67,27 @@ class ViewTransProjectHd extends ViewRecord
                 ->url(fn (): string => TransServiceContractResource::getUrl('view', ['record' => $this->record->serviceContract])),
             Action::make('createBast')->label('Buat BAST')->icon('heroicon-o-document-plus')
                 ->authorize('Create:TransBast')
-                ->visible(fn (): bool => $this->record->status?->code !== ProjectStatus::Cancelled->value)
+                ->visible(fn (): bool => $this->record->status?->code !== ProjectStatus::Cancelled->value && ! $this->constructionBastComplete())
                 ->url(fn (): string => TransBastResource::getUrl('create', ['project' => $this->record->getKey()])),
         ];
+    }
+
+    /**
+     * Project Konstruksi Selesai yang setiap tahap BAST-nya (BAST I, BAST II) sudah punya dokumen BAST: tidak ada
+     * serah terima tersisa, jadi tombol Buat BAST disembunyikan. Konsultan tetap boleh membuat BAST setelah Selesai.
+     */
+    private function constructionBastComplete(): bool
+    {
+        if (! $this->record->isConstruction() || $this->record->status?->code !== ProjectStatus::Completed->value) {
+            return false;
+        }
+
+        $bastStageIds = $this->record->stages()->whereNull('parent_id')->get(['id', 'work_name'])
+            ->filter(fn ($stage): bool => (bool) preg_match('/^BAST\s*I{1,2}$/i', trim((string) $stage->work_name)))
+            ->pluck('id');
+
+        return $bastStageIds->isNotEmpty()
+            && $bastStageIds->diff($this->record->basts()->whereNotNull('project_dt_id')->pluck('project_dt_id'))->isEmpty();
     }
 
     /**
