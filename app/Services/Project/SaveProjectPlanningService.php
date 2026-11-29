@@ -22,72 +22,114 @@ use Illuminate\Validation\ValidationException;
 class SaveProjectPlanningService
 {
     /**
-     * Simpan satu tahap. Tahap baru ditaruh di urutan terakhir.
+     * Simpan satu tahap atau sub-pekerjaan. Tahap baru ditaruh di urutan terakhir; sub-pekerjaan baru
+     * (`parent_id` diisi) di akhir tahapnya. Sub-pekerjaan tidak punya bobot sendiri (disimpan 0) dan
+     * tanggal tahap yang punya sub-pekerjaan dihitung dari sub-pekerjaannya.
      *
      * @param  array<string, mixed>  $data
      */
     public function saveStage(TransProjectPlanningHd $planning, array $data, ?TransProjectPlanningDt $stage = null): TransProjectPlanningDt
     {
-        $data = $this->validateStage($data);
+        $parentId = $stage !== null ? $stage->parent_id : ($data['parent_id'] ?? null);
+        $isSubStage = filled($parentId);
+        $data = $this->validateStage($data, requiresWeight: ! $isSubStage);
 
-        return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project) use ($data, $stage): TransProjectPlanningDt {
+        return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project) use ($data, $stage, $isSubStage, $parentId): TransProjectPlanningDt {
+            $stage = $stage !== null ? $this->ownedStage($planning, $stage) : null;
+            $hasChildren = $stage !== null && $stage->children()->exists();
+
+            if ($hasChildren) {
+                unset($data['start_date'], $data['end_date']);
+            }
+
             $this->ensureWithinPeriod($data, $project->start_date->toDateString(), $project->end_date->toDateString());
 
             $attributes = [
                 'work_name' => $data['work_name'],
                 'work_detail' => filled($data['work_detail'] ?? null) ? array_values($data['work_detail']) : null,
-                'progress_weight' => (int) $data['progress_weight'],
+                'progress_weight' => $isSubStage ? 0 : (int) $data['progress_weight'],
                 'start_date' => $data['start_date'] ?? null,
                 'end_date' => $data['end_date'] ?? null,
                 'notes' => filled($data['notes'] ?? null) ? $data['notes'] : null,
             ];
 
             if ($stage !== null) {
-                $stage = $this->ownedStage($planning, $stage);
-                $stage->update($attributes);
+                // Tahap yang punya sub-pekerjaan: tanggal dihitung, dan poinnya tidak ada di form.
+                if ($hasChildren) {
+                    unset($attributes['start_date'], $attributes['end_date']);
 
-                return $stage;
+                    if (! array_key_exists('work_detail', $data)) {
+                        unset($attributes['work_detail']);
+                    }
+                }
+
+                $stage->update($attributes);
+                $this->syncParentDates($planning);
+
+                return $stage->refresh();
+            }
+
+            if ($isSubStage) {
+                $parent = $planning->stages()->find($parentId);
+                if ($parent === null) {
+                    throw ValidationException::withMessages(['parent_id' => 'Tahap induk tidak termasuk planning ini.']);
+                }
+
+                StageTree::assertValidParent(new TransProjectPlanningDt(['planning_hd_id' => $planning->getKey()]), $parent, $project->projectType?->category, 'work_name');
             }
 
             $stage = $planning->stages()->create([
                 ...$attributes,
+                'parent_id' => $isSubStage ? (int) $parentId : null,
                 'sequence' => (int) $planning->stages()->withTrashed()->max('sequence') + 1,
                 'project_workflow_id' => null,
             ]);
-            $this->resequence($planning, $planning->stages()->pluck('id'));
+            $this->resequence($planning, $this->treeOrder($planning));
+            $this->syncParentDates($planning);
 
             return $stage->refresh();
         });
     }
 
+    /**
+     * Hapus tahap beserta sub-pekerjaannya, atau satu sub-pekerjaan.
+     */
     public function deleteStage(TransProjectPlanningHd $planning, TransProjectPlanningDt $stage): void
     {
         $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($stage): void {
-            $this->ownedStage($planning, $stage)->delete();
-            $this->resequence($planning, $planning->stages()->pluck('id'));
+            $stage = $this->ownedStage($planning, $stage);
+            $stage->children()->get()->each->delete();
+            $stage->delete();
+            $this->resequence($planning, $this->treeOrder($planning));
+            $this->syncParentDates($planning);
         });
     }
 
     /**
+     * Urutan dari seret-lepas. Tahap membawa sub-pekerjaannya; sub-pekerjaan hanya berpindah di dalam
+     * tahapnya (posisi relatif terhadap saudaranya yang dipakai).
+     *
      * @param  array<int, int|string>  $orderedIds  ID tahap aktif dalam urutan baru.
      */
     public function reorderStages(TransProjectPlanningHd $planning, array $orderedIds): void
     {
         $this->mutate($planning, function (TransProjectPlanningHd $planning) use ($orderedIds): void {
             $orderedIds = collect($orderedIds)->map(fn (int|string $id): int => (int) $id)->values();
-            $activeIds = $planning->stages()->pluck('id');
+            $stages = $planning->stages()->get(['id', 'parent_id', 'sequence']);
 
-            if ($orderedIds->count() !== $activeIds->count() || $orderedIds->diff($activeIds)->isNotEmpty()) {
+            if ($orderedIds->count() !== $stages->count() || $orderedIds->diff($stages->pluck('id'))->isNotEmpty()) {
                 throw ValidationException::withMessages(['stages' => 'Urutan tahap tidak sesuai dengan planning ini.']);
             }
 
-            $this->resequence($planning, $orderedIds);
+            $position = $orderedIds->flip();
+            $this->resequence($planning, $this->treeOrder($planning, $stages->sortBy(fn (TransProjectPlanningDt $stage): int => $position[$stage->id])->values()));
         });
     }
 
     /**
      * Isi tanggal tahap yang masih kosong, berurutan: Mulai = sehari setelah tahap sebelumnya selesai
-     * (lihat nextStartDate), Selesai = tanggal selesai project. Mengembalikan jumlah tahap yang diisi.
+     * (lihat nextStartDate), Selesai = tanggal selesai project. Hanya baris daun (sub-pekerjaan, atau tahap
+     * tanpa sub-pekerjaan); tanggal tahap induk dihitung ulang sesudahnya. Mengembalikan jumlah baris yang diisi.
      */
     public function fillEmptyDates(TransProjectPlanningHd $planning): int
     {
@@ -95,7 +137,7 @@ class SaveProjectPlanningService
             $filled = 0;
             $previousEnd = null;
 
-            foreach ($planning->stages()->lockForUpdate()->get() as $stage) {
+            foreach ($planning->stages()->leaves()->lockForUpdate()->get() as $stage) {
                 if ($stage->start_date === null || $stage->end_date === null) {
                     $stage->update([
                         'start_date' => $stage->start_date ?? self::nextStartDate($previousEnd, $project),
@@ -106,6 +148,8 @@ class SaveProjectPlanningService
 
                 $previousEnd = $stage->end_date ?? $previousEnd;
             }
+
+            $this->syncParentDates($planning);
 
             return $filled;
         });
@@ -119,6 +163,7 @@ class SaveProjectPlanningService
     public function suggestedStartDate(TransProjectPlanningHd $planning, TransProjectHd $project, ?int $beforeSequence = null): CarbonInterface
     {
         $previousEnd = $planning->stages()
+            ->leaves()
             ->when($beforeSequence !== null, fn ($query) => $query->where('sequence', '<', $beforeSequence))
             ->whereNotNull('end_date')
             ->reorder('sequence', 'desc')
@@ -184,9 +229,9 @@ class SaveProjectPlanningService
      * terkena unique (planning_hd_id, sequence)), dipindah dulu ke angka sementara di atas urutan tertinggi.
      * Tahap terhapus tetap di angka sementara itu.
      *
-     * @param  Collection<int, int>  $orderedIds
+     * @param  Collection<int, int>|list<int>  $orderedIds
      */
-    private function resequence(TransProjectPlanningHd $planning, Collection $orderedIds): void
+    private function resequence(TransProjectPlanningHd $planning, Collection|array $orderedIds): void
     {
         $all = $planning->stages()->withTrashed()->get(['id', 'sequence']);
         $temporary = (int) $all->max('sequence') + $all->count();
@@ -195,8 +240,53 @@ class SaveProjectPlanningService
             $planning->stages()->withTrashed()->whereKey($stage->id)->update(['sequence' => ++$temporary]);
         }
 
-        foreach ($orderedIds->values() as $index => $id) {
+        foreach (collect($orderedIds)->values() as $index => $id) {
             $planning->stages()->whereKey($id)->update(['sequence' => $index + 1]);
+        }
+    }
+
+    /**
+     * ID tahap aktif dalam urutan datar: tiap tahap langsung diikuti sub-pekerjaannya.
+     *
+     * @param  Collection<int, TransProjectPlanningDt>|null  $stages  Urutan sumber; bawaan urutan sekarang.
+     * @return list<int>
+     */
+    private function treeOrder(TransProjectPlanningHd $planning, ?Collection $stages = null): array
+    {
+        $stages ??= $planning->stages()->get(['id', 'parent_id', 'sequence']);
+        $ids = $stages->pluck('id');
+        $isChild = fn (TransProjectPlanningDt $stage): bool => $stage->parent_id !== null && $ids->contains($stage->parent_id);
+
+        $order = [];
+        foreach ($stages->reject($isChild) as $root) {
+            $order[] = $root->id;
+            foreach ($stages->filter(fn (TransProjectPlanningDt $stage): bool => $isChild($stage) && $stage->parent_id === $root->id) as $child) {
+                $order[] = $child->id;
+            }
+        }
+
+        return $order;
+    }
+
+    /**
+     * Tanggal tahap yang punya sub-pekerjaan = Mulai paling awal s.d. Selesai paling akhir sub-pekerjaannya.
+     */
+    private function syncParentDates(TransProjectPlanningHd $planning): void
+    {
+        $stages = $planning->stages()->get(['id', 'parent_id', 'start_date', 'end_date']);
+
+        foreach ($stages->whereNotNull('parent_id')->groupBy('parent_id') as $parentId => $children) {
+            $parent = $stages->firstWhere('id', $parentId);
+            if ($parent === null) {
+                continue;
+            }
+
+            $start = $children->pluck('start_date')->filter()->min();
+            $end = $children->pluck('end_date')->filter()->max();
+
+            if ($parent->start_date?->toDateString() !== $start?->toDateString() || $parent->end_date?->toDateString() !== $end?->toDateString()) {
+                $planning->stages()->whereKey($parentId)->update(['start_date' => $start, 'end_date' => $end]);
+            }
         }
     }
 
@@ -204,13 +294,13 @@ class SaveProjectPlanningService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function validateStage(array $data): array
+    private function validateStage(array $data, bool $requiresWeight = true): array
     {
         $rules = [
             'work_name' => ['required', 'string', 'max:128'],
             'work_detail' => ['nullable', 'array'],
             'work_detail.*' => ['string', 'max:255'],
-            'progress_weight' => ['required', 'integer', 'between:1,100'],
+            'progress_weight' => $requiresWeight ? ['required', 'integer', 'between:1,100'] : ['nullable'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],

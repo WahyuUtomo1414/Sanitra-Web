@@ -53,8 +53,12 @@ class FinalizeProjectPlanningService
             $draftStageStatus = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value);
             $stages = $planning->stages()->get();
 
+            $executionIds = [];
+
+            // Urutan datar: tahap induk selalu dibuat sebelum sub-pekerjaannya, sehingga parent_id bisa dipetakan.
             foreach ($stages as $stage) {
-                $project->stages()->create([
+                $executionIds[$stage->id] = $project->stages()->create([
+                    'parent_id' => $stage->parent_id !== null ? $executionIds[$stage->parent_id] ?? null : null,
                     'planning_dt_id' => $stage->id,
                     'project_workflow_id' => $stage->project_workflow_id,
                     'sequence' => $stage->sequence,
@@ -65,7 +69,7 @@ class FinalizeProjectPlanningService
                     'end_date' => $stage->end_date,
                     'editable' => true,
                     'status_id' => $draftStageStatus,
-                ]);
+                ])->id;
             }
 
             $progress = $this->recalculate->execute($project);
@@ -93,34 +97,41 @@ class FinalizeProjectPlanningService
         }
 
         $messages = [];
-        $total = (int) $stages->sum('progress_weight');
+        $total = (int) $stages->whereNull('parent_id')->sum('progress_weight');
         if ($total !== 100) {
             $messages[] = sprintf('Total bobot %d%%, harus 100%%.', $total);
         }
 
         $projectStart = $project->start_date->toDateString();
         $projectEnd = $project->end_date->toDateString();
+        $numbers = TransProjectPlanningDt::displayNumbers($stages);
+        $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id')->unique();
 
         $undated = [];
 
+        // Tanggal hanya diperiksa di baris daun; tanggal tahap yang punya sub-pekerjaan dihitung dari sub-pekerjaannya.
         foreach ($stages->values() as $index => $stage) {
             /** @var TransProjectPlanningDt $stage */
-            $position = $index + 1;
+            if ($parentIds->contains($stage->id)) {
+                continue;
+            }
+
+            $number = $numbers[$stage->id] ?? (string) ($index + 1);
 
             if ($stage->start_date === null || $stage->end_date === null) {
-                $undated[] = $position;
+                $undated[$index] = $number;
 
                 continue;
             }
 
             if ($stage->end_date->lt($stage->start_date)) {
-                $messages[] = sprintf('Tanggal Selesai pada tahap ke-%d sebelum Tanggal Mulai.', $position);
+                $messages[] = sprintf('Tanggal Selesai pada tahap %s sebelum Tanggal Mulai.', $number);
             }
 
             foreach (['start_date' => 'Tanggal Mulai', 'end_date' => 'Tanggal Selesai'] as $field => $label) {
                 $date = $stage->{$field}->toDateString();
                 if ($date < $projectStart || $date > $projectEnd) {
-                    $messages[] = sprintf('%s pada tahap ke-%d berada di luar periode project.', $label, $position);
+                    $messages[] = sprintf('%s pada tahap %s berada di luar periode project.', $label, $number);
                 }
             }
         }
@@ -133,23 +144,27 @@ class FinalizeProjectPlanningService
     }
 
     /**
-     * Ringkas nomor tahap berurutan menjadi rentang, mis. [1, 2, 3, 5] → "1–3, 5".
+     * Ringkas baris berurutan menjadi rentang nomor tampilan, mis. baris 0, 1, 2, 5 bernomor 1.1, 1.2, 2, 4
+     * → "1.1–2, 4". Kunci = posisi baris dalam urutan datar, nilai = nomor tampilan.
      *
-     * @param  list<int>  $positions
+     * @param  array<int, string>  $positions
      */
     private function positionRanges(array $positions): string
     {
         $ranges = [];
-        $start = $previous = array_shift($positions);
+        $start = $previous = null;
 
-        foreach ([...$positions, null] as $position) {
-            if ($position === $previous + 1) {
+        foreach ([...array_keys($positions), null] as $position) {
+            if ($position !== null && $previous !== null && $position === $previous + 1) {
                 $previous = $position;
 
                 continue;
             }
 
-            $ranges[] = $start === $previous ? (string) $start : $start.'–'.$previous;
+            if ($start !== null) {
+                $ranges[] = $start === $previous ? $positions[$start] : $positions[$start].'–'.$positions[$previous];
+            }
+
             $start = $previous = $position;
         }
 

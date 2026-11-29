@@ -48,6 +48,15 @@ Modal Tambah/Ubah:
 1. Validasi: total bobot tahap = 100; **setiap daun** punya tanggal (pesan rentang seperti sekarang, mis. "Tahap 1.1–3 belum punya tanggal."); tanggal di dalam periode project.
 2. Salin ke `trans_project_dt` dengan `parent_id` terpetakan, `planning_dt_id`, urutan datar, `progress_weight` (tahap) / 0 (sub), tanggal daun; tanggal tahap berinduk = min–max anak.
 
+## Hasil (29 November 2026)
+
+- `CreateProjectPlanningService` menyalin tahap dan sub-pekerjaan aktif (sub-pekerjaan dari tahap nonaktif dilewati), `parent_id` dipetakan, urutan 1..n.
+- `SaveProjectPlanningService`: `saveStage()` menerima `parent_id` untuk sub baru (validasi `StageTree`), tanggal tahap induk diabaikan lalu dihitung ulang (`syncParentDates`), poin tahap induk tidak terhapus saat diubah; `deleteStage()` ikut menghapus sub; `reorderStages()` memakai urutan pohon; `fillEmptyDates()` dan `suggestedStartDate()` hanya membaca daun.
+- `FinalizeProjectPlanningService`: total bobot dari tahap level 1; tanggal diperiksa di daun dengan nomor tampilan ("Tahap 1.1 belum punya tanggal."); tahap pelaksanaan dibuat dengan `parent_id` terpetakan.
+- Halaman Planning: No `1`/`1.1`, nama sub menjorok, bobot efektif abu-abu, tanggal induk abu-abu, Detail "n sub-pekerjaan", aksi **Sub** di baris tahap, form menyesuaikan jenis baris (sub tanpa bobot; induk tanpa tanggal dan poin, jadwal ditampilkan otomatis), konfirmasi hapus menyebut sub yang ikut terhapus.
+- Diuji lewat tinker dalam transaksi yang di-rollback (salinan project PRO/26/11/0004): salin master 11 tahap + 8 sub; tambah sub Galian A/B; tolak level 3; ubah induk (tanggal diabaikan); tukar urutan sub; Isi Tanggal Kosong; hapus Finishing beserta subnya; pesan kelengkapan; finalisasi membuat tahap pelaksanaan bertingkat.
+- Halaman Planning Final PRO/26/11/0004 dicek di browser (tetap datar, baseline tidak dikonversi). **Tampilan Draft belum dicek di browser** karena belum ada planning Draft di MySQL lokal; cek dengan membuat project Konstruksi baru dari SO.
+
 ## Selesai bila
 
 - Project Konstruksi baru: planning terisi tahap + sub-pekerjaan dari master.

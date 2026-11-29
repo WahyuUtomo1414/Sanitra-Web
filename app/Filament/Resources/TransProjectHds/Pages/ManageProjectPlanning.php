@@ -29,6 +29,7 @@ use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
@@ -38,6 +39,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -54,6 +56,9 @@ class ManageProjectPlanning extends Page implements HasTable
     protected static string $resource = TransProjectHdResource::class;
 
     private ?TransProjectPlanningHd $planningCache = null;
+
+    /** @var array{numbers: array<int, string>, weights: array<int, float>, children: array<int, int>, stages: int, subStages: int}|null */
+    private ?array $treeCache = null;
 
     public static function canAccess(array $parameters = []): bool
     {
@@ -117,7 +122,7 @@ class ManageProjectPlanning extends Page implements HasTable
     {
         return $table
             ->heading('Tahap planning')
-            ->description(fn (): ?string => $this->canManage() ? 'Seret ikon urutan untuk mengubah urutan tahap.' : null)
+            ->description(fn (): ?string => $this->canManage() ? 'Seret ikon urutan untuk mengubah urutan tahap (sub-pekerjaan ikut tahapnya). Bobot tahap dibagi rata ke sub-pekerjaannya; tanggal tahap yang punya sub-pekerjaan dihitung dari sub-pekerjaannya.' : null)
             ->query(fn () => TransProjectPlanningDt::query()->where('planning_hd_id', $this->planning()->getKey()))
             ->defaultSort('sequence')
             ->paginated(false)
@@ -125,14 +130,26 @@ class ManageProjectPlanning extends Page implements HasTable
             ->pluralModelLabel('tahap')
             ->reorderable('sequence', fn (): bool => $this->canManage())
             ->columns([
-                TextColumn::make('sequence')->label('No')->width('1%'),
+                TextColumn::make('sequence')->label('No')->width('1%')
+                    ->formatStateUsing(fn (TransProjectPlanningDt $record): string => $this->tree()['numbers'][$record->id] ?? (string) $record->sequence)
+                    ->color(fn (TransProjectPlanningDt $record): ?string => $record->parent_id !== null ? 'gray' : null),
                 TextColumn::make('work_name')->label('Nama Tahap')->wrap()
-                    ->description(fn (TransProjectPlanningDt $record): ?string => $record->notes),
-                TextColumn::make('progress_weight')->label('Bobot')->suffix('%')->alignEnd()
+                    ->weight(fn (TransProjectPlanningDt $record): ?string => $record->parent_id === null ? 'semibold' : null)
+                    ->extraAttributes(fn (TransProjectPlanningDt $record): array => $record->parent_id !== null ? ['style' => 'padding-inline-start: 1.5rem'] : [])
+                    ->description(fn (TransProjectPlanningDt $record): ?string => $record->notes)
+                    ->summarize(Summarizer::make()->label('Jumlah')
+                        ->using(fn (): string => sprintf('%d tahap, %d sub-pekerjaan', $this->tree()['stages'], $this->tree()['subStages']))),
+                TextColumn::make('progress_weight')->label('Bobot')->alignEnd()
+                    ->formatStateUsing(fn (TransProjectPlanningDt $record): string => $record->parent_id !== null
+                        ? Number::format($this->tree()['weights'][$record->id] ?? 0, maxPrecision: 2, locale: 'id').'%'
+                        : $record->progress_weight.'%')
+                    ->color(fn (TransProjectPlanningDt $record): ?string => $record->parent_id !== null || $this->childCount($record) > 0 ? 'gray' : null)
                     ->summarize(Sum::make()->label('Total')->suffix('%')),
                 TextColumn::make('start_date')->label('Mulai')->date('d M Y')
+                    ->color(fn (TransProjectPlanningDt $record): ?string => $this->childCount($record) > 0 ? 'gray' : null)
                     ->placeholder('Belum diisi'),
                 TextColumn::make('end_date')->label('Selesai')->date('d M Y')
+                    ->color(fn (TransProjectPlanningDt $record): ?string => $this->childCount($record) > 0 ? 'gray' : null)
                     ->placeholder('Belum diisi'),
                 TextColumn::make('duration')->label('Durasi')
                     ->state(fn (TransProjectPlanningDt $record): ?string => $record->durationDays() > 0 ? $record->durationDays().' hari' : null)
@@ -141,7 +158,12 @@ class ManageProjectPlanning extends Page implements HasTable
                     // tahap yang tumpang tindih akan terhitung berkali-kali bila dijumlahkan.
                     ->summarize(Summarizer::make()->label('Rentang')->using(fn (): string => $this->scheduleSpanLabel())),
                 TextColumn::make('work_detail')->label('Detail Pekerjaan')->wrap()
-                    ->bulleted()->listWithLineBreaks()->limitList(3)->expandableLimitedList()
+                    ->state(fn (TransProjectPlanningDt $record): array => $this->childCount($record) > 0
+                        ? [sprintf('%d sub-pekerjaan', $this->childCount($record))]
+                        : ($record->work_detail ?? []))
+                    ->bulleted(fn (TransProjectPlanningDt $record): bool => $this->childCount($record) === 0)
+                    ->listWithLineBreaks()->limitList(3)->expandableLimitedList()
+                    ->color(fn (TransProjectPlanningDt $record): ?string => $this->childCount($record) > 0 ? 'gray' : null)
                     ->placeholder('—'),
             ])
             ->headerActions([
@@ -151,7 +173,7 @@ class ManageProjectPlanning extends Page implements HasTable
                         ->where(fn ($query) => $query->whereNull('start_date')->orWhereNull('end_date'))->exists())
                     ->requiresConfirmation()
                     ->modalHeading('Isi tanggal kosong?')
-                    ->modalDescription('Tahap yang belum punya tanggal diisi dengan periode project. Tanggal yang sudah diisi tidak berubah.')
+                    ->modalDescription('Tahap dan sub-pekerjaan yang belum punya tanggal diisi berurutan sampai akhir periode project. Tanggal yang sudah diisi tidak berubah.')
                     ->modalSubmitActionLabel('Ya, isi')
                     ->action(function (Action $action): void {
                         Gate::authorize('ManagePlanning:TransProjectHd');
@@ -172,10 +194,24 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->createAnother(false),
             ])
             ->recordActions([
+                Action::make('addSubStage')->label('Sub')->tooltip('Tambah sub-pekerjaan')
+                    ->icon(Heroicon::OutlinedPlus)->color('gray')
+                    ->visible(fn (TransProjectPlanningDt $record): bool => $this->canManage() && $record->parent_id === null)
+                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Tambah sub-pekerjaan: '.($this->tree()['numbers'][$record->id] ?? '').' '.$record->work_name)
+                    ->modalDescription('Bobot tahap dibagi rata ke sub-pekerjaannya; tanggal tahap mengikuti sub-pekerjaannya.')
+                    ->schema(fn (TransProjectPlanningDt $record): array => $this->stageFormComponents(null, $record))
+                    ->modalSubmitActionLabel('Simpan')
+                    ->action(function (TransProjectPlanningDt $record, array $data, Action $action): void {
+                        Gate::authorize('ManagePlanning:TransProjectHd');
+                        $this->runServiceAction($action, fn (): TransProjectPlanningDt => app(SaveProjectPlanningService::class)
+                            ->saveStage($this->planning(), [...$data, 'parent_id' => $record->id]));
+                        Notification::make()->title('Sub-pekerjaan ditambahkan.')->success()->send();
+                        $this->resetPlanning();
+                    }),
                 EditAction::make()
                     ->visible(fn (): bool => $this->canManage())
                     ->schema(fn (TransProjectPlanningDt $record): array => $this->stageFormComponents($record))
-                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Ubah Tahap '.$record->sequence.' · '.$record->work_name)
+                    ->modalHeading(fn (TransProjectPlanningDt $record): string => ($record->parent_id !== null ? 'Ubah Sub-pekerjaan ' : 'Ubah Tahap ').($this->tree()['numbers'][$record->id] ?? $record->sequence).' · '.$record->work_name)
                     // Tanggal kosong: Mulai sehari setelah tahap sebelumnya selesai, Selesai = selesai project.
                     ->mutateRecordDataUsing(fn (array $data, TransProjectPlanningDt $record): array => [
                         ...$data,
@@ -192,7 +228,10 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->after(fn () => $this->resetPlanning()),
                 DeleteAction::make()
                     ->visible(fn (): bool => $this->canManage())
-                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Hapus tahap '.$record->work_name.'?')
+                    ->modalHeading(fn (TransProjectPlanningDt $record): string => 'Hapus '.($record->parent_id !== null ? 'sub-pekerjaan ' : 'tahap ').$record->work_name.'?')
+                    ->modalDescription(fn (TransProjectPlanningDt $record): string => $this->childCount($record) > 0
+                        ? sprintf('Tahap ini punya %d sub-pekerjaan yang ikut terhapus.', $this->childCount($record))
+                        : 'Baris ini dihapus dari planning.')
                     ->using(function (TransProjectPlanningDt $record, Action $action): bool {
                         Gate::authorize('ManagePlanning:TransProjectHd');
                         $this->runServiceAction($action, fn () => app(SaveProjectPlanningService::class)->deleteStage($this->planning(), $record));
@@ -268,35 +307,51 @@ class ManageProjectPlanning extends Page implements HasTable
     }
 
     /**
-     * Form modal tahap ($stage = tahap yang diubah, null saat menambah). Tanggal bawaan mengikuti periode project dan dibatasi di dalamnya.
+     * Form modal tahap ($stage = baris yang diubah, null saat menambah; $parent = tahap induk saat menambah
+     * sub-pekerjaan). Bobot hanya untuk tahap; tanggal hanya untuk baris daun. Tanggal bawaan mengikuti
+     * periode project dan dibatasi di dalamnya.
      *
      * @return array<int, mixed>
      */
-    private function stageFormComponents(?TransProjectPlanningDt $stage): array
+    private function stageFormComponents(?TransProjectPlanningDt $stage, ?TransProjectPlanningDt $parent = null): array
     {
         $project = $this->project();
         $start = $project->start_date->toDateString();
         // Akhir hari: nilai tersimpan diisi jam saat ini oleh state cast Filament, jadi batas tanggal saja
         // akan menolak tahap yang berakhir tepat di tanggal selesai project.
         $end = $project->end_date->copy()->endOfDay()->toDateTimeString();
+        $isSubStage = $parent !== null || $stage?->parent_id !== null;
+        $hasChildren = $stage !== null && $this->childCount($stage) > 0;
 
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                TextInput::make('work_name')->label('Nama Tahap')->required()->maxLength(128)->columnSpanFull(),
+                TextInput::make('work_name')->label($isSubStage ? 'Nama Sub-pekerjaan' : 'Nama Tahap')->required()->maxLength(128)->columnSpanFull(),
                 TextInput::make('progress_weight')->label('Bobot')->suffix('%')->integer()->minValue(1)->maxValue(100)->required()
+                    ->visible(! $isSubStage)
                     ->helperText(fn (): string => sprintf(
-                        'Total bobot tahap lain: %d%%.',
+                        'Total bobot tahap lain: %d%%.%s',
                         $this->planning()->totalWeight() - (int) $stage?->progress_weight,
+                        $hasChildren ? ' Dibagi rata ke '.$this->childCount($stage).' sub-pekerjaan.' : '',
                     ))
                     ->columnSpanFull(),
                 DatePicker::make('start_date')->label('Mulai')->native(false)->minDate($start)->maxDate($end)
-                    ->default(fn (): string => app(SaveProjectPlanningService::class)
+                    ->visible(! $hasChildren)
+                    ->default(fn (): string => $parent?->start_date?->toDateString() ?? app(SaveProjectPlanningService::class)
                         ->suggestedStartDate($this->planning(), $project)->toDateString())
-                    ->helperText('Bawaan: sehari setelah tahap sebelumnya selesai'),
+                    ->helperText($parent !== null ? 'Bawaan: tanggal mulai tahap' : 'Bawaan: sehari setelah tahap sebelumnya selesai'),
                 DatePickerWithPresets::make('end_date')->label('Selesai')->minDate($start)->maxDate($end)
+                    ->visible(! $hasChildren)
                     ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Mulai')
-                    ->afterOrEqual('start_date')->default($project->end_date->toDateString())->helperText('Bawaan: tanggal selesai project'),
-                PointListRepeater::make('work_detail')->label('Detail Pekerjaan')->columnSpanFull(),
+                    ->afterOrEqual('start_date')
+                    ->default($parent?->end_date?->toDateString() ?? $project->end_date->toDateString())
+                    ->helperText($parent !== null ? 'Bawaan: tanggal selesai tahap' : 'Bawaan: tanggal selesai project'),
+                TextEntry::make('derived_dates')->label('Jadwal')->columnSpanFull()
+                    ->visible($hasChildren)
+                    ->state(fn (): string => $stage?->start_date && $stage?->end_date
+                        ? $stage->start_date->translatedFormat('d M Y').' – '.$stage->end_date->translatedFormat('d M Y').' (otomatis dari sub-pekerjaan)'
+                        : 'Otomatis dari sub-pekerjaan (belum ada yang bertanggal)'),
+                PointListRepeater::make('work_detail')->label('Poin Pekerjaan')->columnSpanFull()
+                    ->visible(! $hasChildren),
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             ]),
         ];
@@ -333,6 +388,32 @@ class ManageProjectPlanning extends Page implements HasTable
     private function resetPlanning(): void
     {
         $this->planningCache = null;
+        $this->treeCache = null;
+    }
+
+    private function childCount(TransProjectPlanningDt $stage): int
+    {
+        return $this->tree()['children'][$stage->id] ?? 0;
+    }
+
+    /**
+     * Nomor tampilan, bobot efektif, dan jumlah sub-pekerjaan per baris; dihitung sekali per render.
+     *
+     * @return array{numbers: array<int, string>, weights: array<int, float>, children: array<int, int>, stages: int, subStages: int}
+     */
+    private function tree(): array
+    {
+        return $this->treeCache ??= (function (): array {
+            $stages = $this->planning()->stages()->get(['id', 'parent_id', 'sequence', 'progress_weight']);
+
+            return [
+                'numbers' => TransProjectPlanningDt::displayNumbers($stages),
+                'weights' => TransProjectPlanningDt::effectiveWeights($stages),
+                'children' => $stages->whereNotNull('parent_id')->countBy('parent_id')->all(),
+                'stages' => $stages->whereNull('parent_id')->count(),
+                'subStages' => $stages->whereNotNull('parent_id')->count(),
+            ];
+        })();
     }
 
     private function isFinal(): bool

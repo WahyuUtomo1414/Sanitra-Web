@@ -11,7 +11,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Paket B (KS-09): project Konstruksi dengan flag planning aktif dibuat tanpa tahap;
- * sebagai gantinya dibuat planning versi 1 Draft dari master workflow.
+ * sebagai gantinya dibuat planning versi 1 Draft dari master workflow, termasuk sub-pekerjaannya
+ * (docs/task/konstruksi-bertingkat/03-planning.md §3.1).
  */
 class CreateProjectPlanningService
 {
@@ -27,14 +28,25 @@ class CreateProjectPlanningService
             'status_id' => ProjectMutation::statusId(PlanningStatus::type()->value, PlanningStatus::Draft->value),
         ]);
 
-        foreach ($workflows as $workflow) {
-            $planning->stages()->create([
+        $activeIds = $workflows->pluck('id');
+        $planningIds = [];
+        $sequence = 0;
+
+        // Sub-pekerjaan ikut disalin bila tahap induknya juga aktif; parent_id dipetakan ke baris planning baru.
+        foreach ($workflows->sortBy('sequence') as $workflow) {
+            if ($workflow->parent_id !== null && ! $activeIds->contains($workflow->parent_id)) {
+                continue;
+            }
+
+            $stage = $planning->stages()->create([
+                'parent_id' => $workflow->parent_id !== null ? $planningIds[$workflow->parent_id] ?? null : null,
                 'project_workflow_id' => $workflow->id,
-                'sequence' => $workflow->sequence,
+                'sequence' => ++$sequence,
                 'work_name' => $workflow->name,
                 'work_detail' => $workflow->work_detail,
-                'progress_weight' => $workflow->progress_weight,
+                'progress_weight' => $workflow->parent_id !== null ? 0 : $workflow->progress_weight,
             ]);
+            $planningIds[$workflow->id] = $stage->id;
         }
 
         return $planning;
