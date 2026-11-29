@@ -25,6 +25,13 @@ Ditempatkan di halaman project Konstruksi (di bawah kartu) dan dipakai ulang di 
 
 Implementasi disarankan: komponen Blade + CSS grid (tanpa pustaka chart), data disiapkan satu service read-only (mis. `BuildProjectGanttService`) agar halaman project dan Planning memakai data yang sama. Klik bar membuka modal Lihat tahap.
 
+## Hasil (29 November 2026)
+
+- `BuildStageGanttService`: `forProject()` (rencana dari tahap pelaksanaan, realisasi dari `checked_at`, baris berjalan digambar s.d. hari ini, kendala terbuka menandai baris dan tahap induknya), `forPlanning()` (rencana saja), dan `summary()` (baris alur + 4 kartu).
+- Komponen `filament/resources/trans-project-hds/gantt.blade.php`: CSS + Alpine tanpa pustaka chart. Judul bulan/minggu/tanggal (Minggu merah), skala Hari/Minggu/Bulan, tombol Ke hari ini, tahap bisa dilipat, kolom kiri menempel, garis hari ini, baris Σ kumulatif rencana dan realisasi per minggu (angka dari Kurva S).
+- Halaman project Konstruksi: section **Ringkasan Konstruksi** dan **Jadwal Pelaksanaan (Gantt)** di bawah Informasi Project. Langkah BAST I, Pemeliharaan, BAST II dibaca dari tahap bernama demikian.
+- Dicek di browser (PRO/26/11/0004): langkah alur, kartu (rencana 38,6%, realisasi 20%, deviasi −18,6% Terlambat, termin 0 dari 4, 1 sudah ditagih), Gantt 11 tahap. Klik bar membuka modal Lihat belum dibuat (cukup lewat tab Tahap).
+
 ## Selesai bila
 
 - Project PRO/26/11/0004 menampilkan Gantt rencana vs realisasi dengan bar merah di Bekisting (kendala terbuka).

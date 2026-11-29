@@ -1,0 +1,210 @@
+{{--
+    Gantt tahap Konstruksi (paket 05). Data dari App\Services\Project\BuildStageGanttService.
+    $gantt: data Gantt; $showDates: tampilkan kolom Mulai/Selesai (halaman Planning); $editableDates: baris daun bisa diubah (paket 06).
+--}}
+@php
+    $gantt ??= null;
+    $showDates ??= false;
+    $editableDates ??= false;
+@endphp
+
+@if ($gantt === null || $gantt['rows'] === [])
+    <p class="text-sm text-gray-500">Belum ada tahap bertanggal.</p>
+@else
+    <div
+        class="sanitra-gantt"
+        x-data="{
+            scale: 'day',
+            collapsed: {},
+            dayWidth() { return { day: 28, week: 10, month: 4 }[this.scale] },
+            toggle(id) { this.collapsed[id] = ! this.collapsed[id] },
+            toToday() {
+                const today = this.$refs.today;
+                if (today) { this.$refs.scroller.scrollLeft = Math.max(0, today.offsetLeft - 280); }
+            },
+        }"
+        x-init="$nextTick(() => toToday())"
+        :style="`--gantt-day: ${dayWidth()}px`"
+        style="--gantt-day: 28px; --gantt-days: {{ $gantt['days'] }}"
+    >
+        <div class="sanitra-gantt-toolbar">
+            <div class="sanitra-gantt-scale" role="group" aria-label="Skala">
+                @foreach (['day' => 'Hari', 'week' => 'Minggu', 'month' => 'Bulan'] as $value => $label)
+                    <button type="button" x-on:click="scale = '{{ $value }}'" :class="{ 'is-active': scale === '{{ $value }}' }">{{ $label }}</button>
+                @endforeach
+            </div>
+            @if ($gantt['todayIndex'] !== null)
+                <button type="button" class="sanitra-gantt-link" x-on:click="toToday()">Ke hari ini</button>
+            @endif
+            <span class="sanitra-gantt-legend">
+                <i class="is-plan"></i> Rencana
+                @if (collect($gantt['rows'])->contains(fn ($row) => $row['actual'] !== null))
+                    <i class="is-actual"></i> Realisasi
+                    <i class="is-running"></i> Berjalan
+                @endif
+                <i class="is-issue"></i> Kendala terbuka
+            </span>
+        </div>
+
+        <div class="sanitra-gantt-scroll" x-ref="scroller">
+            <div class="sanitra-gantt-grid {{ $showDates ? 'has-dates' : '' }}">
+                {{-- Judul: bulan, minggu, tanggal --}}
+                <div class="sanitra-gantt-head">
+                    <div class="sanitra-gantt-left">
+                        <span class="c-no">No</span><span class="c-name">Tahap</span><span class="c-weight">Bobot</span>
+                        @if ($showDates)
+                            <span class="c-date">Mulai</span><span class="c-date">Selesai</span>
+                        @endif
+                    </div>
+                    <div class="sanitra-gantt-track is-head">
+                        <div class="sanitra-gantt-band">
+                            @foreach ($gantt['months'] as $month)
+                                <span style="width: calc({{ $month['span'] }} * var(--gantt-day))">{{ $month['label'] }}</span>
+                            @endforeach
+                        </div>
+                        <div class="sanitra-gantt-band">
+                            @foreach ($gantt['weeks'] as $week)
+                                <span style="width: calc({{ $week['span'] }} * var(--gantt-day))">{{ $week['label'] }}</span>
+                            @endforeach
+                        </div>
+                        <div class="sanitra-gantt-band is-days" x-show="scale === 'day'">
+                            @foreach ($gantt['dayLabels'] as $day)
+                                <span @class(['is-sunday' => $day['isSunday']])>{{ $day['day'] }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Baris tahap --}}
+                @foreach ($gantt['rows'] as $row)
+                    <div
+                        @class(['sanitra-gantt-row', 'is-sub' => $row['isSub'], 'is-parent' => $row['isParent']])
+                        @if ($row['isSub']) x-show="! collapsed[{{ $row['parentId'] }}]" @endif
+                        wire:key="gantt-row-{{ $row['id'] }}"
+                    >
+                        <div class="sanitra-gantt-left">
+                            <span class="c-no">{{ $row['number'] }}</span>
+                            <span class="c-name" title="{{ $row['name'] }}">
+                                @if ($row['isParent'])
+                                    <button type="button" class="sanitra-gantt-fold" x-on:click="toggle({{ $row['id'] }})" :aria-expanded="! collapsed[{{ $row['id'] }}]">
+                                        <span x-text="collapsed[{{ $row['id'] }}] ? '▸' : '▾'">▾</span>
+                                    </button>
+                                @endif
+                                {{ $row['name'] }}
+                            </span>
+                            <span class="c-weight">{{ \Illuminate\Support\Number::format($row['weight'], maxPrecision: 2, locale: 'id') }}%</span>
+                            @if ($showDates)
+                                @if ($editableDates && ! $row['isParent'])
+                                    <input type="date" class="c-date" value="{{ $row['start'] }}" min="{{ $gantt['start'] }}"
+                                        x-on:change="$wire.updateStageDates({{ $row['id'] }}, $event.target.value, null)" aria-label="Mulai {{ $row['name'] }}">
+                                    <input type="date" class="c-date" value="{{ $row['end'] }}" min="{{ $gantt['start'] }}"
+                                        x-on:change="$wire.updateStageDates({{ $row['id'] }}, null, $event.target.value)" aria-label="Selesai {{ $row['name'] }}">
+                                @else
+                                    <span class="c-date is-muted">{{ $row['start'] ? \Illuminate\Support\Carbon::parse($row['start'])->translatedFormat('d M') : '—' }}</span>
+                                    <span class="c-date is-muted">{{ $row['end'] ? \Illuminate\Support\Carbon::parse($row['end'])->translatedFormat('d M') : '—' }}</span>
+                                @endif
+                            @endif
+                        </div>
+                        <div class="sanitra-gantt-track">
+                            @if ($gantt['todayIndex'] !== null)
+                                <i class="sanitra-gantt-today" style="left: calc({{ $gantt['todayIndex'] }} * var(--gantt-day))" @if ($loop->first) x-ref="today" @endif></i>
+                            @endif
+                            @if ($row['plan'])
+                                <span
+                                    @class(['sanitra-gantt-bar is-plan', 'is-parent' => $row['isParent'], 'is-issue' => $row['hasIssue'], 'is-draggable' => $editableDates && ! $row['isParent']])
+                                    style="left: calc({{ $row['plan']['offset'] }} * var(--gantt-day)); width: calc({{ $row['plan']['length'] }} * var(--gantt-day))"
+                                    title="{{ $row['name'] }}: {{ $row['duration'] }} hari"
+                                    @if ($editableDates && ! $row['isParent'])
+                                        x-data="ganttDrag({{ $row['id'] }}, {{ $row['plan']['offset'] }}, {{ $row['plan']['length'] }}, {{ $gantt['days'] }})"
+                                        x-on:pointerdown="start($event)"
+                                    @endif
+                                >
+                                    <span x-show="scale === 'day'">{{ $row['duration'] }} hari</span>
+                                    @if ($editableDates && ! $row['isParent'])
+                                        <i class="sanitra-gantt-handle" data-handle="end"></i>
+                                    @endif
+                                </span>
+                            @endif
+                            @if ($row['actual'])
+                                <span
+                                    @class(['sanitra-gantt-bar is-actual', 'is-running' => ! $row['actualDone'], 'is-issue' => $row['hasIssue']])
+                                    style="left: calc({{ $row['actual']['offset'] }} * var(--gantt-day)); width: calc({{ $row['actual']['length'] }} * var(--gantt-day))"
+                                ></span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+
+                {{-- Σ kumulatif per minggu (sama dengan Kurva S) --}}
+                @foreach ([['key' => 'planned', 'label' => 'Σ Rencana kumulatif'], ['key' => 'actual', 'label' => 'Σ Realisasi kumulatif']] as $line)
+                    @continue($line['key'] === 'actual' && collect($gantt['cumulative'])->every(fn ($week) => $week['actual'] === null))
+                    <div class="sanitra-gantt-row is-total">
+                        <div class="sanitra-gantt-left"><span class="c-total">{{ $line['label'] }}</span></div>
+                        <div class="sanitra-gantt-track is-head">
+                            <div class="sanitra-gantt-band">
+                                @foreach ($gantt['cumulative'] as $week)
+                                    <span style="width: calc({{ $week['span'] }} * var(--gantt-day))" title="{{ $week['label'] }}">
+                                        {{ $week[$line['key']] === null ? '' : \Illuminate\Support\Number::format($week[$line['key']], maxPrecision: 1, locale: 'id') }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    @once
+        <style>
+            .sanitra-gantt { --gantt-left: 340px; font-size: 0.8rem; }
+            .sanitra-gantt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block-end: 0.5rem; }
+            .sanitra-gantt-scale { display: inline-flex; border: 1px solid rgb(212 212 216); border-radius: 0.5rem; overflow: hidden; }
+            .sanitra-gantt-scale button { padding: 0.25rem 0.75rem; }
+            .sanitra-gantt-scale button.is-active { background: rgb(22 101 52); color: #fff; }
+            .sanitra-gantt-link { color: rgb(22 101 52); text-decoration: underline; }
+            .sanitra-gantt-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; color: rgb(113 113 122); margin-inline-start: auto; }
+            .sanitra-gantt-legend i { display: inline-block; inline-size: 1rem; block-size: 0.5rem; border-radius: 2px; margin-inline-start: 0.5rem; }
+            .sanitra-gantt-legend .is-plan, .sanitra-gantt-bar.is-plan { background: rgb(147 197 253); }
+            .sanitra-gantt-legend .is-actual, .sanitra-gantt-bar.is-actual { background: rgb(22 163 74); }
+            .sanitra-gantt-legend .is-running, .sanitra-gantt-bar.is-running { background: rgb(250 204 21); }
+            .sanitra-gantt-legend .is-issue { background: rgb(220 38 38); }
+            .sanitra-gantt-scroll { overflow-x: auto; border: 1px solid rgb(228 228 231); border-radius: 0.5rem; }
+            .sanitra-gantt-grid { inline-size: max-content; min-inline-size: 100%; }
+            .sanitra-gantt-grid.has-dates { --gantt-left: 520px; }
+            .sanitra-gantt-head, .sanitra-gantt-row { display: flex; border-block-end: 1px solid rgb(244 244 245); }
+            .sanitra-gantt-head { position: sticky; top: 0; z-index: 3; background: rgb(250 250 250); font-weight: 600; }
+            .sanitra-gantt-left { position: sticky; inset-inline-start: 0; z-index: 2; display: flex; align-items: center; flex: 0 0 var(--gantt-left); inline-size: var(--gantt-left); background: inherit; background-color: #fff; border-inline-end: 1px solid rgb(228 228 231); }
+            .sanitra-gantt-head .sanitra-gantt-left { background-color: rgb(250 250 250); }
+            .sanitra-gantt-left > * { padding: 0.35rem 0.5rem; }
+            .c-no { flex: 0 0 3rem; color: rgb(113 113 122); }
+            .c-name { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .c-weight { flex: 0 0 4rem; text-align: end; }
+            .c-date { flex: 0 0 5.5rem; inline-size: 5.5rem; font-size: 0.75rem; }
+            input.c-date { padding: 0.15rem 0.25rem; border: 1px solid rgb(212 212 216); border-radius: 0.25rem; margin-inline: 0.15rem; }
+            .c-date.is-muted { color: rgb(161 161 170); }
+            .c-total { font-weight: 600; }
+            .sanitra-gantt-row.is-parent .c-name { font-weight: 600; }
+            .sanitra-gantt-row.is-sub .c-name { padding-inline-start: 1.5rem; }
+            .sanitra-gantt-fold { inline-size: 1rem; color: rgb(113 113 122); }
+            .sanitra-gantt-track { position: relative; inline-size: calc(var(--gantt-days) * var(--gantt-day)); min-block-size: 2rem; background-image: repeating-linear-gradient(90deg, transparent 0 calc(7 * var(--gantt-day) - 1px), rgb(244 244 245) calc(7 * var(--gantt-day) - 1px) calc(7 * var(--gantt-day))); }
+            .sanitra-gantt-track.is-head { background-image: none; }
+            .sanitra-gantt-band { display: flex; }
+            .sanitra-gantt-band > span { flex: 0 0 auto; overflow: hidden; white-space: nowrap; padding: 0.2rem 0.25rem; border-inline-end: 1px solid rgb(228 228 231); font-size: 0.7rem; text-align: center; }
+            .sanitra-gantt-band.is-days > span { inline-size: var(--gantt-day); padding: 0.2rem 0; font-weight: 400; }
+            .sanitra-gantt-band.is-days > span.is-sunday { color: rgb(220 38 38); }
+            .sanitra-gantt-bar { position: absolute; display: flex; align-items: center; overflow: hidden; white-space: nowrap; border-radius: 3px; font-size: 0.65rem; padding-inline: 0.25rem; color: rgb(30 58 138); }
+            .sanitra-gantt-bar.is-plan { top: 0.3rem; block-size: 0.85rem; }
+            .sanitra-gantt-bar.is-plan.is-parent { background: rgb(96 165 250); color: #fff; }
+            .sanitra-gantt-bar.is-actual { top: 1.25rem; block-size: 0.45rem; padding: 0; }
+            .sanitra-gantt-bar.is-issue { outline: 2px solid rgb(220 38 38); }
+            .sanitra-gantt-bar.is-actual.is-issue { background: rgb(220 38 38); }
+            .sanitra-gantt-bar.is-draggable { cursor: grab; touch-action: none; }
+            .sanitra-gantt-handle { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 6px; cursor: ew-resize; background: rgb(30 64 175 / 0.4); }
+            .sanitra-gantt-today { position: absolute; inset-block: 0; inline-size: 2px; background: rgb(220 38 38); z-index: 1; }
+            .sanitra-gantt-row.is-total { background: rgb(250 250 250); }
+            .sanitra-gantt-row.is-total .sanitra-gantt-left { background-color: rgb(250 250 250); }
+            .dark .sanitra-gantt-left, .dark .sanitra-gantt-head, .dark .sanitra-gantt-head .sanitra-gantt-left, .dark .sanitra-gantt-row.is-total, .dark .sanitra-gantt-row.is-total .sanitra-gantt-left { background-color: rgb(24 24 27); }
+        </style>
+    @endonce
+@endif

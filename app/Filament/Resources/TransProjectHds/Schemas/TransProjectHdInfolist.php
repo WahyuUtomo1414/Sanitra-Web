@@ -5,8 +5,10 @@ namespace App\Filament\Resources\TransProjectHds\Schemas;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\TransProjectHd;
+use App\Services\Project\BuildStageGanttService;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class TransProjectHdInfolist
@@ -32,6 +34,19 @@ class TransProjectHdInfolist
                     ->color(fn (string $state): string => ProjectStatus::from($state)->color()),
                 TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
             ]),
+            Section::make('Ringkasan Konstruksi')->columnSpanFull()
+                ->visible(fn (TransProjectHd $record): bool => $record->isConstruction() && $record->planning()->exists())
+                ->schema([
+                    View::make('filament.resources.trans-project-hds.construction-summary')
+                        ->viewData(fn (TransProjectHd $record): array => ['summary' => app(BuildStageGanttService::class)->summary($record)]),
+                ]),
+            Section::make('Jadwal Pelaksanaan (Gantt)')->columnSpanFull()->collapsible()
+                ->description('Bar biru = rencana, hijau = realisasi (selesai), kuning = sedang berjalan, merah = ada kendala terbuka.')
+                ->visible(fn (TransProjectHd $record): bool => $record->isConstruction() && $record->stages()->exists() && $record->hasFinalPlanning())
+                ->schema([
+                    View::make('filament.resources.trans-project-hds.gantt')
+                        ->viewData(fn (TransProjectHd $record): array => ['gantt' => app(BuildStageGanttService::class)->forProject($record)]),
+                ]),
         ]);
     }
 }
