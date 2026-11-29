@@ -9,9 +9,11 @@ use App\Services\SalesOrder\CheckTermReadyToBillService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Mencentang tahap project Konstruksi sebagai selesai (KS-03, KS-05, KS-06, KS-07).
+ * Mencentang tahap project Konstruksi sebagai selesai (KS-03, KS-05, KS-06, KS-07). Hanya baris daun;
+ * tahap induk otomatis selesai bila semua sub-pekerjaannya selesai (docs/task/konstruksi-bertingkat/04).
  */
 class CheckConstructionStageService
 {
@@ -50,19 +52,33 @@ class CheckConstructionStageService
                 throw new DomainException('Tahap sudah dicentang.');
             }
 
+            StageTree::assertCheckableLeaf($stage);
+
+            $completedDate = $data['completed_date'] ?? now()->toDateString();
+            if (date('Y-m-d', strtotime((string) $completedDate)) < $project->start_date->toDateString()) {
+                throw ValidationException::withMessages(['completed_date' => 'Tanggal selesai tidak boleh sebelum tanggal mulai project.']);
+            }
+
             $notes = trim((string) ($data['notes'] ?? ''));
             $before = $stage->status_id;
             $after = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Completed->value);
 
             $stage->update([
                 'status_id' => $after,
-                'checked_at' => $data['completed_date'] ?? now()->toDateString(),
+                'checked_at' => $completedDate,
                 'checked_by' => auth()->id(),
                 'notes' => $notes !== '' ? $notes : $stage->notes,
             ]);
 
+            $parentChanged = StageTree::syncParentCompletion($stage);
+
             $progress = $this->recalculate->execute($project);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Status, $before, $after, $progress, $notes !== '' ? $notes : null);
+
+            if ($parentChanged) {
+                ProjectMutation::record($project, $stage->parent, ProjectMonitoringLogType::Status, $before, $after, $progress,
+                    'Tahap selesai otomatis: semua sub-pekerjaan selesai.');
+            }
             $this->checkTerms->execute($order, $progress['after']);
             $this->complete->execute($project);
 

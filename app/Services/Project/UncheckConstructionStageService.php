@@ -47,6 +47,8 @@ class UncheckConstructionStageService
                 throw new DomainException('Tahap belum dicentang.');
             }
 
+            StageTree::assertCheckableLeaf($stage);
+
             $before = $stage->status_id;
             $after = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value);
 
@@ -57,8 +59,15 @@ class UncheckConstructionStageService
                 'notes' => $reason,
             ]);
 
+            $parentChanged = StageTree::syncParentCompletion($stage);
+
             $progress = $this->recalculate->execute($project);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Status, $before, $after, $progress, $reason);
+
+            if ($parentChanged) {
+                ProjectMutation::record($project, $stage->parent, ProjectMonitoringLogType::Status, $before, $after, $progress,
+                    'Tahap kembali belum selesai: sub-pekerjaan dibatalkan.');
+            }
             $this->checkTerms->execute($order, $progress['after']);
             $this->complete->execute($project);
 

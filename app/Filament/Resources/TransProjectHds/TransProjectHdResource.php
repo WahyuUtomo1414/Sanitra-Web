@@ -10,6 +10,7 @@ use App\Filament\Resources\TransProjectHds\Pages\ManageProjectPlanning;
 use App\Filament\Resources\TransProjectHds\Pages\ProjectSCurve;
 use App\Filament\Resources\TransProjectHds\Pages\ViewTransProjectHd;
 use App\Filament\Resources\TransProjectHds\RelationManagers\BastsRelationManager;
+use App\Filament\Resources\TransProjectHds\RelationManagers\ConstructionStagesRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\IssuesRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\MonitoringRelationManager;
 use App\Filament\Resources\TransProjectHds\RelationManagers\StagesRelationManager;
@@ -64,6 +65,7 @@ class TransProjectHdResource extends Resource
     {
         return [
             StagesRelationManager::class,
+            ConstructionStagesRelationManager::class,
             IssuesRelationManager::class,
             MonitoringRelationManager::class,
             BastsRelationManager::class,

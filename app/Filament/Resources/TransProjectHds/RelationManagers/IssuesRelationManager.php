@@ -141,11 +141,19 @@ class IssuesRelationManager extends RelationManager
     private function stageOptions(): array
     {
         $project = $this->getOwnerRecord();
-        $stages = $project->stages()->orderBy('sequence')->get(['id', 'sequence', 'work_name']);
+        $stages = $project->stages()->orderBy('sequence')->get(['id', 'parent_id', 'sequence', 'work_name']);
 
-        return $stages->mapWithKeys(fn (TransProjectDt $stage): array => [
-            $stage->id => $project->isConstruction() ? $stage->sequence.'. '.$stage->work_name : $stage->work_name,
-        ])->all();
+        if (! $project->isConstruction()) {
+            return $stages->pluck('work_name', 'id')->all();
+        }
+
+        // Konstruksi: baris daun (sub-pekerjaan, atau tahap tanpa sub) dengan nomor tampilan, mis. "1.1 Personel".
+        $numbers = TransProjectDt::displayNumbers($stages);
+        $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id');
+
+        return $stages->reject(fn (TransProjectDt $stage): bool => $parentIds->contains($stage->id))
+            ->mapWithKeys(fn (TransProjectDt $stage): array => [$stage->id => $numbers[$stage->id].' '.$stage->work_name])
+            ->all();
     }
 
     private function attachmentDirectory(): string

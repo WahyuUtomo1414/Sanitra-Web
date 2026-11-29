@@ -43,6 +43,10 @@ class OverrideLockedStageService
                 throw ValidationException::withMessages(['reason' => 'Alasan override wajib diisi.']);
             }
 
+            if ($isConstruction) {
+                StageTree::assertCheckableLeaf($stage);
+            }
+
             if ($isConstruction && ! in_array($newStatus, [ProjectStageStatus::Draft, ProjectStageStatus::Completed], true)) {
                 throw ValidationException::withMessages(['status' => 'Tahap Konstruksi hanya dapat diubah antara belum selesai dan selesai.']);
             }
@@ -69,6 +73,10 @@ class OverrideLockedStageService
             }
 
             $stage->update($attributes);
+            if ($isConstruction) {
+                StageTree::syncParentCompletion($stage);
+            }
+
             $progress = $this->recalculate->execute($project);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Override, $before, $after, $progress, $reason);
             $this->checkTerms->execute($order, $progress['after']);

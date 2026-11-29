@@ -3,6 +3,7 @@
 namespace App\Services\Project;
 
 use App\Enums\Status\ProjectStageStatus;
+use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use Illuminate\Support\Facades\DB;
 
@@ -30,13 +31,32 @@ class RecalculateProjectProgressService
                 return ['before' => $before, 'after' => $after];
             }
 
-            $after = (int) $project->stages()
-                ->where('status_id', ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Completed->value))
-                ->sum('progress_weight');
+            $completedId = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Completed->value);
+
+            $after = $project->isConstruction()
+                ? $this->constructionProgress($project, $completedId)
+                : (int) $project->stages()->where('status_id', $completedId)->sum('progress_weight');
 
             $project->update(['progress_percentage' => $after]);
 
             return ['before' => $before, 'after' => $after];
         });
+    }
+
+    /**
+     * Konstruksi (K6): Σ bobot efektif baris daun yang selesai, dibulatkan ke bawah agar termin tidak siap
+     * tagih sebelum waktunya. Dibulatkan 6 desimal dulu supaya 33,33…×3 tetap 100, bukan 99.
+     * Project lama yang datar (tanpa sub-pekerjaan) menghasilkan angka yang sama dengan rumus lama.
+     */
+    private function constructionProgress(TransProjectHd $project, int $completedId): int
+    {
+        $stages = $project->stages()->get(['id', 'parent_id', 'progress_weight', 'status_id']);
+        $weights = TransProjectDt::effectiveWeights($stages);
+
+        $total = $stages
+            ->filter(fn (TransProjectDt $stage): bool => (int) $stage->status_id === $completedId)
+            ->sum(fn (TransProjectDt $stage): float => $weights[$stage->id] ?? 0.0);
+
+        return min(100, (int) floor(round($total, 6)));
     }
 }

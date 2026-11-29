@@ -39,6 +39,8 @@ class TransBastForm
                 Select::make('project_dt_id')->label('Tahap Project')->searchable()->live()
                     ->helperText('Opsional. Pilih bila serah terima hanya untuk satu tahap; nama dan periode pekerjaan mengikuti tahap itu.')
                     ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
+                        // BAST per tahap besar (mis. BAST I); sub-pekerjaan Konstruksi tidak ditawarkan.
+                        ->whereNull('parent_id')
                         ->orderBy('sequence')->pluck('work_name', 'id')->all())
                     ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
                     ->columnSpanFull(),

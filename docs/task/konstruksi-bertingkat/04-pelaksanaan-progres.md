@@ -95,6 +95,17 @@ Untuk project Konstruksi lama yang datar (semua tahap daun, tanpa anak), hasilny
 | Termin siap tagih | Tidak berubah; membaca `progress_percentage`. |
 | Override tahap terkunci, monitoring log | Tetap; log mencatat daun yang diubah. |
 
+## Hasil (29 November 2026)
+
+- `ConstructionStagesRelationManager` baru untuk project Konstruksi **yang punya planning**. `StagesRelationManager` hanya berubah di `canViewForRecord`; Konsultan dan Konstruksi lama tanpa planning tetap memakainya.
+- Checkbox = kolom `ViewColumn` dengan satu aksi `toggleDone` yang memilih modal sesuai keadaan baris: Tandai selesai, Batalkan status selesai, atau alert (lunas, belum dibayar + tombol Lihat invoice, project terkendala + tombol Buka tab Kendala, project tidak berjalan, tahap induk otomatis). Kolom menempel di kanan (CSS `sanitra-sticky-end` di `admin-theme`). Kolom aksi Lihat/Override tetap paling kanan setelahnya karena aturan tabel Filament.
+- Kolom Tagihan: invoice aktif pertama yang dibuat pada/setelah tanggal selesai baris (tanpa kolom tambahan).
+- `StageTree::assertCheckableLeaf()` dan `syncParentCompletion()` dipakai `CheckConstructionStageService`, `UncheckConstructionStageService`, dan cabang Konstruksi `OverrideLockedStageService`. Centang juga menolak tanggal sebelum tanggal mulai project. Perubahan status induk dicatat di monitoring.
+- `RecalculateProjectProgressService`: cabang Konstruksi = `floor(round(Σ bobot efektif daun selesai, 6))`; Konsultan dan Support Service tidak berubah.
+- Kurva S: rencana dan realisasi memakai bobot efektif daun (float); rincian tahap menampilkan nomor `1.1` dan bobot efektif.
+- Kendala: pilihan tahap Konstruksi = daun dengan label `1.1 Personel`. BAST: hanya tahap level 1.
+- Diuji di tinker (transaksi di-rollback): tolak centang induk, tolak tanggal sebelum mulai project, progres 1 → 3 → 5 (induk otomatis Selesai dengan tanggal sub terakhir), batal sub mengembalikan induk, semua daun → 100 dan project Selesai, Kurva S terbentuk. Di browser: tab tahap PRO/26/11/0004, alert baris lunas, modal Tandai selesai (dibatalkan), halaman Kurva S.
+
 ## Selesai bila
 
 - Project Konstruksi dengan planning bertingkat: centang sub-pekerjaan menaikkan progres sebesar bobot efektif; tahap otomatis selesai saat semua anak selesai.

@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -124,23 +125,31 @@ class ProjectSCurve extends Page
     }
 
     /**
-     * Rincian tahap: rencana dari planning final, realisasi dari tahap pelaksanaan.
+     * Rincian tahap: rencana dari planning final, realisasi dari tahap pelaksanaan. Sub-pekerjaan tampil
+     * di bawah tahapnya dengan nomor 1.1 dan bobot efektif.
      *
-     * @return list<array{sequence: int, name: string, weight: int, planned: string, actual: ?string, lateDays: ?int}>
+     * @return list<array{sequence: string, name: string, weight: string, planned: string, actual: ?string, lateDays: ?int, isSub: bool}>
      */
     private function stageRows(): array
     {
-        return $this->project()->planning()->firstOrFail()->stages()->with('executionStage')->get()
-            ->map(function (TransProjectPlanningDt $stage): array {
+        $stages = $this->project()->planning()->firstOrFail()->stages()->with('executionStage')->get();
+        $numbers = TransProjectPlanningDt::displayNumbers($stages);
+        $weights = TransProjectPlanningDt::effectiveWeights($stages);
+        $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id');
+
+        return $stages
+            ->map(function (TransProjectPlanningDt $stage) use ($numbers, $weights, $parentIds): array {
                 $checkedAt = $stage->executionStage?->checked_at;
+                $weight = $parentIds->contains($stage->id) ? (float) $stage->progress_weight : $weights[$stage->id];
 
                 return [
-                    'sequence' => $stage->sequence,
+                    'sequence' => $numbers[$stage->id] ?? (string) $stage->sequence,
                     'name' => $stage->work_name,
-                    'weight' => $stage->progress_weight,
+                    'weight' => Number::format($weight, maxPrecision: 2, locale: 'id'),
                     'planned' => $stage->start_date?->translatedFormat('d M Y').' – '.$stage->end_date?->translatedFormat('d M Y'),
                     'actual' => $checkedAt?->translatedFormat('d M Y'),
                     'lateDays' => $checkedAt !== null && $stage->end_date !== null ? (int) $stage->end_date->diffInDays($checkedAt, false) : null,
+                    'isSub' => $stage->parent_id !== null,
                 ];
             })->values()->all();
     }

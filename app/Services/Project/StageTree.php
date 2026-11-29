@@ -3,7 +3,10 @@
 namespace App\Services\Project;
 
 use App\Enums\ProjectCategory;
+use App\Enums\Status\ProjectStageStatus;
+use App\Models\TransProjectDt;
 use App\Traits\HasTwoLevelStages;
+use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
@@ -47,6 +50,63 @@ class StageTree
 
         if ($stage->exists && $stage->children()->exists()) {
             $fail('Tahap ini punya sub-pekerjaan sehingga tidak bisa dijadikan sub-pekerjaan.');
+        }
+    }
+
+    /**
+     * Status tahap induk pelaksanaan mengikuti sub-pekerjaannya (K5): Selesai bila semua sub aktif selesai,
+     * dengan tanggal selesai = tanggal selesai sub paling akhir; kembali belum selesai bila salah satu dibatalkan.
+     * Dipanggil di dalam transaksi setelah status daun berubah. Mengembalikan true bila status induk berubah.
+     */
+    public static function syncParentCompletion(TransProjectDt $leaf): bool
+    {
+        if ($leaf->parent_id === null) {
+            return false;
+        }
+
+        $parent = TransProjectDt::query()->lockForUpdate()->find($leaf->parent_id);
+        if ($parent === null) {
+            return false;
+        }
+
+        $completedId = ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Completed->value);
+        $children = $parent->children()->get(['id', 'status_id', 'checked_at', 'checked_by']);
+        $allDone = $children->isNotEmpty() && $children->every(fn (TransProjectDt $child): bool => (int) $child->status_id === $completedId);
+        $isDone = (int) $parent->status_id === $completedId;
+
+        if ($allDone && ! $isDone) {
+            $last = $children->sortBy('checked_at')->last();
+            $parent->update([
+                'status_id' => $completedId,
+                'checked_at' => $last?->checked_at,
+                'checked_by' => auth()->id() ?? $last?->checked_by,
+            ]);
+
+            return true;
+        }
+
+        if (! $allDone && $isDone) {
+            $parent->update([
+                'status_id' => ProjectMutation::statusId(ProjectStageStatus::type()->value, ProjectStageStatus::Draft->value),
+                'checked_at' => null,
+                'checked_by' => null,
+            ]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Tahap pelaksanaan yang punya sub-pekerjaan tidak dicentang langsung.
+     *
+     * @throws DomainException
+     */
+    public static function assertCheckableLeaf(TransProjectDt $stage): void
+    {
+        if ($stage->children()->exists()) {
+            throw new DomainException('Tahap ini dihitung otomatis dari sub-pekerjaannya. Centang sub-pekerjaannya.');
         }
     }
 }

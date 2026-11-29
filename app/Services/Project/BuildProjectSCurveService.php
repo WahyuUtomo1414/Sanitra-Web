@@ -31,13 +31,19 @@ class BuildProjectSCurveService
         $today ??= CarbonImmutable::today();
         $planning = $project->planning()->firstOrFail();
 
-        $planned = $planning->stages()->get()
-            ->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date !== null && $stage->end_date !== null)
+        // Bobot efektif baris daun (float): tahap induk 0, sub-pekerjaan = bobot tahap ÷ jumlah sub.
+        $planningStages = $planning->stages()->get();
+        $plannedWeights = TransProjectPlanningDt::effectiveWeights($planningStages);
+
+        $planned = $planningStages
+            ->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date !== null && $stage->end_date !== null && $plannedWeights[$stage->id] > 0)
             ->map(fn (TransProjectPlanningDt $stage): array => [
-                'weight' => (int) $stage->progress_weight,
+                'weight' => $plannedWeights[$stage->id],
                 'start' => CarbonImmutable::parse($stage->start_date),
                 'end' => CarbonImmutable::parse($stage->end_date),
             ])->values()->all();
+
+        $actualWeights = TransProjectDt::effectiveWeights($project->stages()->get(['id', 'parent_id', 'progress_weight']));
 
         $actual = $project->stages()
             ->whereNotNull('checked_at')
@@ -45,8 +51,9 @@ class BuildProjectSCurveService
                 ->where('type', ProjectStageStatus::type()->value)
                 ->where('code', ProjectStageStatus::Completed->value))
             ->get()
+            ->filter(fn (TransProjectDt $stage): bool => ($actualWeights[$stage->id] ?? 0) > 0)
             ->map(fn (TransProjectDt $stage): array => [
-                'weight' => (int) $stage->progress_weight,
+                'weight' => $actualWeights[$stage->id],
                 'checked_at' => CarbonImmutable::parse($stage->checked_at),
             ])->values()->all();
 

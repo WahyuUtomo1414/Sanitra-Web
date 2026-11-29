@@ -8,7 +8,7 @@
             @foreach ($stages as $stage)
                 <tr>
                     <td>{{ $stage['sequence'] }}</td>
-                    <td>{{ $stage['name'] }}</td>
+                    <td @if ($stage['isSub'] ?? false) style="padding-inline-start: 1.5rem" @endif>{{ $stage['name'] }}</td>
                     <td class="num">{{ $stage['weight'] }}%</td>
                     <td>{{ $stage['planned'] }}</td>
                     <td>{{ $stage['actual'] ?? '—' }}</td>

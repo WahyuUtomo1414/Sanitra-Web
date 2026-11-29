@@ -58,7 +58,7 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 | 01 | [01-struktur-data.md](01-struktur-data.md) | Migration `parent_id`, model, migrasi poin → sub-pekerjaan, seeder | Selesai (migrate sudah dijalankan) |
 | 02 | [02-master-tahap.md](02-master-tahap.md) | Tab Tahap Pekerjaan bertingkat di Tipe Project (Konstruksi) | Selesai |
 | 03 | [03-planning.md](03-planning.md) | Planning Draft bertingkat, finalisasi | Selesai, tampilan Draft belum dicek di browser |
-| 04 | [04-pelaksanaan-progres.md](04-pelaksanaan-progres.md) | Centang daun, progres, Kurva S, tab tahap Konstruksi tersendiri | Belum |
+| 04 | [04-pelaksanaan-progres.md](04-pelaksanaan-progres.md) | Centang daun, progres, Kurva S, tab tahap Konstruksi tersendiri | Selesai |
 | 05 | [05-gantt-ringkasan.md](05-gantt-ringkasan.md) | Gantt dan kartu ringkasan di halaman project | Belum |
 | 06 | [06-kemudahan-input.md](06-kemudahan-input.md) | Grid seret, revisi planning, import/unduh Excel, salin planning | Belum, perlu keputusan cakupan |
 | 07 | [07-penutup.md](07-penutup.md) | Docs, ERD, uji regresi Konsultan, E2E | Belum |

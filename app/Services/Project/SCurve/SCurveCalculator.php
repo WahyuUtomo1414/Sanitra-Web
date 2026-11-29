@@ -20,8 +20,8 @@ class SCurveCalculator
     private const SCALE = 6;
 
     /**
-     * @param  list<array{weight: int, start: CarbonImmutable, end: CarbonImmutable}>  $plannedStages
-     * @param  list<array{weight: int, checked_at: CarbonImmutable}>  $actualStages
+     * @param  list<array{weight: int|float, start: CarbonImmutable, end: CarbonImmutable}>  $plannedStages
+     * @param  list<array{weight: int|float, checked_at: CarbonImmutable}>  $actualStages
      * @param  list<SCurveIssuePeriod>  $issues
      */
     public function calculate(
@@ -63,7 +63,7 @@ class SCurveCalculator
             $actualCumulative = null;
             if ($start->lessThanOrEqualTo($today)) {
                 $actualCumulative = round((float) array_sum(array_map(
-                    fn (array $actual): int => $actual['checked_at']->startOfDay()->lessThanOrEqualTo($end) ? $actual['weight'] : 0,
+                    fn (array $actual): float => $actual['checked_at']->startOfDay()->lessThanOrEqualTo($end) ? (float) $actual['weight'] : 0.0,
                     $actualStages,
                 )), 2);
             }
@@ -91,7 +91,7 @@ class SCurveCalculator
     /**
      * Σ w × hari_terlewati / d pada akhir minggu, dengan bcmath skala 6.
      *
-     * @param  list<array{weight: int, start: CarbonImmutable, end: CarbonImmutable}>  $plannedStages
+     * @param  list<array{weight: int|float, start: CarbonImmutable, end: CarbonImmutable}>  $plannedStages
      */
     private function plannedCumulative(array $plannedStages, CarbonImmutable $weekEnd): string
     {
@@ -106,7 +106,7 @@ class SCurveCalculator
             }
 
             $passed = min($duration, (int) $stageStart->diffInDays($weekEnd) + 1);
-            $total = bcadd($total, bcdiv(bcmul((string) $stage['weight'], (string) $passed, self::SCALE), (string) $duration, self::SCALE), self::SCALE);
+            $total = bcadd($total, bcdiv(bcmul(sprintf('%.10F', $stage['weight']), (string) $passed, self::SCALE), (string) $duration, self::SCALE), self::SCALE);
         }
 
         return $total;

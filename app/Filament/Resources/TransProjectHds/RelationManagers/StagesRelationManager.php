@@ -41,10 +41,14 @@ use Livewire\Attributes\Computed;
 
 class StagesRelationManager extends RelationManager
 {
-    /** Support Service tidak memakai tahap. */
+    /**
+     * Support Service tidak memakai tahap. Konstruksi berplanning memakai ConstructionStagesRelationManager
+     * (tahap bertingkat); Konsultan dan Konstruksi lama tanpa planning tetap di sini.
+     */
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         return ! ($ownerRecord instanceof TransProjectHd && $ownerRecord->isSupportService())
+            && ! ($ownerRecord instanceof TransProjectHd && ConstructionStagesRelationManager::usesConstructionStages($ownerRecord))
             && parent::canViewForRecord($ownerRecord, $pageClass);
     }
 

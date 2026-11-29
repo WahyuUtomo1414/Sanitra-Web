@@ -314,6 +314,65 @@
      * Tabel standar memberi baris kelas fi-ta-row; fi-ta-record hanya untuk layout grid/konten.
      * Sel (.fi-ta-cell) tidak punya latar sendiri di CSS Filament, jadi latar baris tidak tertimpa.
      */
+    /* Checkbox realisasi tahap Konstruksi, kolom menempel di kanan saat tabel digulir ke samping. */
+    .sanitra-sticky-end {
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+        background: var(--sanitra-sticky-bg, #fff);
+        box-shadow: -6px 0 6px -6px rgb(0 0 0 / 0.15);
+    }
+
+    .dark .sanitra-sticky-end {
+        --sanitra-sticky-bg: rgb(24 24 27);
+    }
+
+    .sanitra-stage-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 1.35rem;
+        block-size: 1.35rem;
+        border: 2px solid rgb(161 161 170);
+        border-radius: 0.3rem;
+        color: #fff;
+        cursor: pointer;
+        vertical-align: middle;
+    }
+
+    .sanitra-stage-box svg {
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
+
+    .sanitra-stage-box.is-done,
+    .sanitra-stage-box.is-partial {
+        background: rgb(22 163 74);
+        border-color: rgb(22 163 74);
+    }
+
+    .sanitra-stage-box.is-auto {
+        cursor: help;
+        opacity: 0.85;
+    }
+
+    .sanitra-stage-box.is-locked {
+        background: rgb(134 239 172);
+        border-color: rgb(134 239 172);
+        cursor: not-allowed;
+    }
+
+    .sanitra-stage-box.is-frozen {
+        background: rgb(228 228 231);
+        border-color: rgb(212 212 216);
+        cursor: not-allowed;
+    }
+
+    .sanitra-stage-box-lock {
+        margin-inline-start: 0.25rem;
+        font-size: 0.75rem;
+    }
+
     .fi-ta-row.sanitra-stage-checked,
     .fi-ta-record.sanitra-stage-checked {
         background-color: color-mix(in srgb, var(--success-50) 70%, transparent);
