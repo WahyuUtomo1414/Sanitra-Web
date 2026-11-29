@@ -348,6 +348,9 @@
             .c-weight { flex: 0 0 4rem; text-align: end; }
             .c-date { flex: 0 0 5.5rem; inline-size: 5.5rem; font-size: 0.75rem; }
             input.c-date { padding: 0.15rem 0.25rem; border: 1px solid rgb(212 212 216); border-radius: 0.25rem; margin-inline: 0.15rem; }
+            /* Ikon kalender bawaan memakan ±20px sehingga tahun terpotong ("02/11/202"); dikecilkan agar tanggal utuh. */
+            input.c-date::-webkit-calendar-picker-indicator { margin: 0; padding: 0; inline-size: 0.7rem; block-size: 0.7rem; }
+            input.c-date::-webkit-datetime-edit { padding: 0; }
             .c-date.is-muted { color: rgb(161 161 170); }
             .c-total { font-weight: 600; }
             .sanitra-gantt-row.is-parent .c-name { font-weight: 600; }

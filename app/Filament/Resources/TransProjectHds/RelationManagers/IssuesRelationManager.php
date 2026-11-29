@@ -98,6 +98,9 @@ class IssuesRelationManager extends RelationManager
             Action::make('resolve')->label('Selesaikan')
                 ->visible(fn (TransProjectIssue $record): bool => $record->status?->code === ProjectIssueStatus::Open->value
                     && ProjectIssueAccess::canResolve($record, auth()->user()))
+                ->modalHeading('Selesaikan kendala')
+                ->modalDescription(fn (TransProjectIssue $record): string => sprintf('%s · %s', $record->issue_date?->translatedFormat('d M Y') ?? '—',
+                    str($record->description)->limit(160)))
                 ->schema([Textarea::make('resolution_notes')->label('Catatan Penyelesaian')->required()])
                 ->action(function (TransProjectIssue $record, array $data, Action $action): void {
                     abort_unless(ProjectIssueAccess::canResolve($record, auth()->user()), 403);

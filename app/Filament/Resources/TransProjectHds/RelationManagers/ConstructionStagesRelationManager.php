@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
+use App\Enums\ProjectMonitoringLogType;
 use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\ProjectStageStatus;
@@ -16,6 +17,7 @@ use App\Services\Project\CheckConstructionStageService;
 use App\Services\Project\OverrideLockedStageService;
 use App\Services\Project\UncheckConstructionStageService;
 use App\Traits\NotifiesServiceErrors;
+use Carbon\CarbonInterface;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -34,6 +36,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 
@@ -71,6 +74,9 @@ class ConstructionStagesRelationManager extends RelationManager
 
     /** @var EloquentCollection<int, TransSalesInvoiceHd>|null */
     private ?EloquentCollection $invoiceCache = null;
+
+    /** @var array<int, CarbonInterface>|null */
+    private ?array $lastCheckLoggedAtCache = null;
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -400,8 +406,9 @@ class ConstructionStagesRelationManager extends RelationManager
     }
 
     /**
-     * Invoice yang mengunci baris: invoice aktif (bukan void) pertama yang dibuat pada/setelah tanggal selesai baris.
+     * Invoice yang mengunci baris: invoice aktif (bukan void) pertama yang dibuat setelah baris dicentang.
      * Penguncian terjadi saat invoice dibuat (CreateInvoiceFromTermsService), untuk semua baris yang sudah selesai.
+     * Waktu centang diambil dari log monitoring, bukan tanggal selesai, karena tanggal selesai boleh dimundurkan.
      */
     private function lockingInvoice(TransProjectDt $record): ?TransSalesInvoiceHd
     {
@@ -410,10 +417,27 @@ class ConstructionStagesRelationManager extends RelationManager
         }
 
         $invoices = $this->invoices();
-        $checkedAt = $record->checked_at?->toDateString();
+        $checkedAt = $this->lastCheckLoggedAt()[$record->getKey()] ?? null;
 
-        return $invoices->first(fn (TransSalesInvoiceHd $invoice): bool => $checkedAt === null || $invoice->created_at?->toDateString() >= $checkedAt)
+        return $invoices->first(fn (TransSalesInvoiceHd $invoice): bool => $checkedAt === null || $invoice->created_at?->greaterThanOrEqualTo($checkedAt))
             ?? $invoices->last();
+    }
+
+    /**
+     * Waktu log status terakhir per baris tahap project ini, dimuat sekali per render.
+     *
+     * @return array<int, CarbonInterface>
+     */
+    private function lastCheckLoggedAt(): array
+    {
+        return $this->lastCheckLoggedAtCache ??= $this->getOwnerRecord()->monitoring()
+            ->whereNotNull('project_dt_id')
+            ->where('log_type', ProjectMonitoringLogType::Status)
+            ->selectRaw('project_dt_id, MAX(created_at) as logged_at')
+            ->groupBy('project_dt_id')
+            ->pluck('logged_at', 'project_dt_id')
+            ->map(fn (string $loggedAt): CarbonInterface => Carbon::parse($loggedAt))
+            ->all();
     }
 
     /** @return EloquentCollection<int, TransSalesInvoiceHd> */

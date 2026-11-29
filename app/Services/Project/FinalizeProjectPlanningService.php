@@ -20,6 +20,9 @@ use Illuminate\Validation\ValidationException;
  */
 class FinalizeProjectPlanningService
 {
+    /** Jumlah nomor tahap yang disebut di pesan sebelum diringkas "dan n lainnya". */
+    private const LISTED_NUMBERS = 6;
+
     public function __construct(
         private RecalculateProjectProgressService $recalculate,
         private CheckTermReadyToBillService $checkTerms,
@@ -238,37 +241,24 @@ class FinalizeProjectPlanningService
         }
 
         if ($undated !== []) {
-            $messages[] = sprintf('Tahap %s belum punya tanggal.', $this->positionRanges($undated));
+            $messages[] = sprintf('Tahap %s belum punya tanggal.', $this->positionList($undated));
         }
 
         return $messages;
     }
 
     /**
-     * Ringkas baris berurutan menjadi rentang nomor tampilan, mis. baris 0, 1, 2, 5 bernomor 1.1, 1.2, 2, 4
-     * → "1.1–2, 4". Kunci = posisi baris dalam urutan datar, nilai = nomor tampilan.
+     * Daftar nomor tampilan yang mudah dibaca, mis. "1.1, 1.2, 2.1, 3, 4, 5 dan 10 lainnya". Rentang "1.1–2" dihindari
+     * karena mencampur nomor sub-pekerjaan dan tahap. Kunci = posisi baris dalam urutan datar, nilai = nomor tampilan.
      *
      * @param  array<int, string>  $positions
      */
-    private function positionRanges(array $positions): string
+    private function positionList(array $positions): string
     {
-        $ranges = [];
-        $start = $previous = null;
+        $numbers = array_values($positions);
+        $shown = array_slice($numbers, 0, self::LISTED_NUMBERS);
+        $hidden = count($numbers) - count($shown);
 
-        foreach ([...array_keys($positions), null] as $position) {
-            if ($position !== null && $previous !== null && $position === $previous + 1) {
-                $previous = $position;
-
-                continue;
-            }
-
-            if ($start !== null) {
-                $ranges[] = $start === $previous ? $positions[$start] : $positions[$start].'–'.$positions[$previous];
-            }
-
-            $start = $previous = $position;
-        }
-
-        return implode(', ', $ranges);
+        return implode(', ', $shown).($hidden > 0 ? sprintf(' dan %d lainnya', $hidden) : '');
     }
 }
