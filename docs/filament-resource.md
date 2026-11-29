@@ -347,7 +347,7 @@ Diperbarui 22 November 2026. Prinsip: **transaksi harian di atas, data referensi
 | 1 | `Penjualan` | Quotation (1), Sales Order (2) | – |
 | 2 | `Project` | Project (1), BAST (2); Support Service menyusul di sini | – |
 | 3 | `Keuangan` | Invoice (1), Pembayaran (2) | – |
-| 4 | `Master Data` | Klien (1), Perusahaan (2), Karyawan (3), Rekening Bank (4), Item (5), Kategori Item (6), Unit (7), Tipe Project (8), Workflow Project (9), Import Master Data (99) | ✓ |
+| 4 | `Master Data` | Klien (1), Perusahaan (2), Karyawan (3), Rekening Bank (4), Item (5), Kategori Item (6), Unit (7), Tipe Project (8), Import Master Data (99). Tahap pekerjaan (`MsProjectWorkflow`) tidak punya menu; dikelola di tab Tahap Pekerjaan halaman Tipe Project | ✓ |
 | 5 | `Pengguna` | Pengguna (1), Role & Izin (2, resource Filament Shield; diatur lewat `FilamentShieldPlugin::make()->navigationGroup()` di panel provider), Profil Saya (99) | – |
 | 6 | `Sistem` | Status (1), Activity Log (2), Log Error (3) | ✓ |
 
@@ -368,7 +368,6 @@ Resource baru wajib memakai salah satu nama grup di atas (string harus sama pers
 | `MsItem` | `Item` | `Item` | `Item` | `items` | `Item` | `heroicon-o-cube` |
 | `MsUnit` | `Unit` | `Unit` | `Unit` | `units` | `Item` | `heroicon-o-scale` |
 | `MsProjectType` | `Tipe Project` | `Tipe Project` | `Tipe Project` | `project-types` | `Project` | `heroicon-o-squares-2x2` |
-| `MsProjectWorkflow` | `Workflow Project` | `Workflow Project` | `Workflow Project` | `project-workflows` | `Project` | `heroicon-o-queue-list` |
 | `MsStatus` | `Status` | `Status` | `Status` | `statuses` | `Master Data` | `heroicon-o-check-badge` |
 | `TransQuotationHd` | `Quotation` | `Quotation` | `Quotation` | `quotations` | `Penjualan` | `heroicon-o-document-text` |
 | `TransProjectHd` | `Project` | `Project` | `Project` | `projects` | `Project` | `heroicon-o-briefcase` |
@@ -455,8 +454,8 @@ Filter umum:
 Filter khusus:
 
 - Filter `company_id` untuk `MsEmployee`, `MsProjectType`, dan resource transaksi.
-- Filter `type_id` untuk `MsProjectWorkflow`; filter tipe project pada resource transaksi memakai foreign key masing-masing.
-- Filter `item_category_id` untuk `MsItem`.
+- Filter tipe project pada resource transaksi memakai foreign key masing-masing.
+- Filter `item_category_id` dan `project_category` (Alur Kerja) untuk `MsItem`.
 - Filter `type` untuk `MsStatus` (quotation, project, project_dt, term, invoice, payment).
 - Filter `client_id` untuk `TransQuotationHd`, `TransProjectHd`, dan `TransInvoiceHd`.
 - Filter `status_id` untuk semua resource transaksi (query status dibatasi per `type` entitas).
@@ -603,22 +602,29 @@ Catatan:
 - `category` memakai select enum `ProjectCategory` (Konsultan, Konstruksi, Support Service), wajib. Field dinonaktifkan setelah tipe dipakai quotation atau project (`MsProjectType::isCategoryLocked()`); hook `updating` di model menolak perubahan dan halaman Edit menampilkannya sebagai notifikasi.
 - Layar lain menampilkan tipe lewat `display_name`: nama saja, atau `"{nama} ({alur kerja})"` bila berbeda.
 
-### 14.6 MsProjectWorkflow
+Relation manager:
 
-Field:
+- `WorkflowsRelationManager` (tab **Tahap Pekerjaan**) → mengelola `MsProjectWorkflow` dari halaman Lihat dan Ubah Tipe Project. Disembunyikan untuk alur Support Service karena alur itu tidak memakai tahap.
 
-- `type_id`
+### 14.6 MsProjectWorkflow (relation manager Tahap Pekerjaan)
+
+Tidak punya resource dan menu sendiri sejak 29 November 2026.
+
+Field modal Tambah/Ubah (dua kolom):
+
 - `name`
-- `sequence`
-- `description`
-- `progress_weight`
+- `sequence`: bawaan nomor berikutnya; unik per tipe (`type_id`, `sequence`).
+- `progress_weight`: 0–100; helper text menampilkan total bobot tahap lain.
 - `active`
+- `description`
+- `work_detail`: `PointListRepeater` (array JSON poin pekerjaan).
 
 Catatan:
 
-- `type_id` memakai select relasi ke `MsProjectType`, wajib.
-- `progress_weight` validasi 0–100.
-- Validasi aplikasi: total `progress_weight` per `type_id` harus 100 sebelum workflow dipakai di quotation/project (BR-03).
+- `type_id` terisi otomatis dari Tipe Project pemilik.
+- Urutan bisa diseret (`reorderable('sequence')`). `reorderTable` di-override: semua tahap dipindah ke angka sementara dulu, lalu diberi 1..n, karena unique `(type_id, sequence)`.
+- Hapus = soft delete. Urutan tahap terhapus dipindah ke `1.000.000 + id` agar nomornya bisa dipakai lagi, lalu tahap lain dinomori ulang.
+- Validasi aplikasi: total `progress_weight` per `type_id` harus 100 sebelum workflow dipakai di project (BR-03).
 
 ### 14.7 MsItemCategory
 
@@ -634,6 +640,7 @@ Field:
 Field:
 
 - `item_category_id`
+- `project_category` (label **Alur Kerja**)
 - `code`
 - `name`
 - `image`
@@ -647,6 +654,7 @@ Relation manager:
 Catatan:
 
 - `item_category_id` memakai select relasi ke `MsItemCategory`, wajib.
+- `project_category` memakai select enum `ProjectCategory`, opsional. Kosong = item muncul di quotation semua alur kerja; terisi = hanya di quotation dengan alur kerja tipe project yang sama (`MsItem::scopeUsableFor`).
 - `image` memakai `FileUpload` disk `public` directory `items`, opsional.
 - Unit pertama yang ditambahkan dari relation manager otomatis menjadi unit dasar. Unit berikutnya bukan unit dasar; unit dasar tidak bisa diganti atau dihapus dari UI.
 
@@ -826,11 +834,11 @@ Kolom: `code`, `name`, `picEmployee.name` (PIC Internal), `email` (Email Umum), 
 
 Kolom: `code`, `name`, `company.name`, `active`, audit.
 
-### 15.6 MsProjectWorkflow
+### 15.6 MsProjectWorkflow (tab Tahap Pekerjaan)
 
-Kolom: `type.name`, `sequence`, `name`, `progress_weight`, `active`, audit.
+Kolom: `sequence` (No), `name` dengan `description` di bawahnya, `progress_weight`, `work_detail` (bulleted), `active`. Tanpa paginasi.
 
-Filter list berdasarkan tipe project (`type_id`).
+Baris Rangkuman: jumlah tahap, total bobot (harus 100%), jumlah poin detail pekerjaan beserta tahap tanpa detail, jumlah tahap aktif.
 
 ### 15.7 MsItemCategory
 
@@ -838,9 +846,9 @@ Kolom: `code`, `name`, `active`, audit.
 
 ### 15.8 MsItem
 
-Kolom: `code`, `name`, `category.name`, `image`, `active`, audit.
+Kolom: `code`, `name`, `category.name`, `project_category` (badge Alur Kerja; kosong = Semua), `image`, `active`, audit.
 
-Filter list berdasarkan kategori item (`item_category_id`).
+Filter list berdasarkan kategori item (`item_category_id`) dan alur kerja (`project_category`).
 
 ### 15.9 MsUnit
 
@@ -896,11 +904,11 @@ Tampilkan: kode, nama, PIC Internal, Email Umum, Telepon Umum, alamat, deskripsi
 
 ### 16.5 MsProjectType
 
-Tampilkan: kode, nama, perusahaan, status aktif, audit data.
+Tampilkan: kode, nama, alur kerja, perusahaan, status aktif, audit data, lalu tab Tahap Pekerjaan (kecuali Support Service).
 
 ### 16.6 MsProjectWorkflow
 
-Tampilkan: tipe project, urutan, nama tahap, deskripsi, bobot progress, status aktif, audit data.
+Modal Lihat dari tab Tahap Pekerjaan, dua kolom: Urutan | Bobot, Nama Tahap | Aktif, Deskripsi (full span), Detail Pekerjaan (full span), Dibuat Oleh | Diubah Oleh.
 
 ### 16.7 MsItemCategory
 
@@ -908,7 +916,7 @@ Tampilkan: kode, nama, deskripsi, status aktif, audit data.
 
 ### 16.8 MsItem
 
-Tampilkan: kode, nama, kategori, gambar, deskripsi, daftar unit (relation manager), status aktif, audit data.
+Tampilkan: kode, nama, kategori, alur kerja, gambar, deskripsi, daftar unit (relation manager), status aktif, audit data.
 
 ### 16.9 MsUnit
 

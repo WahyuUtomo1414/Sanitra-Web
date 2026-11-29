@@ -1,6 +1,6 @@
 # Database Aplikasi Web Sanitra
 
-**Status per 21 November 2026:** semua migration master, infrastruktur, dan transaksi sudah dijalankan, termasuk `trans_project_issue` (15 Nov) dan `trans_bast` (16 Nov) · **Acuan:** SRS v2.0 (10 November 2026, `Berkas/Dokumen Utama/`; lihat [srs.md](srs.md)), [ERD Sanitra](../../../Berkas/Sanitra-ERD.drawio%20%282%29.png) · **Terkait:** [bisnis-flow/](bisnis-flow/full-flow.md)
+**Status per 21 November 2026:** semua migration master, infrastruktur, dan transaksi sudah dijalankan, termasuk `trans_project_issue` (15 Nov) dan `trans_bast` (16 Nov) · **Acuan:** SRS v2.0 (10 November 2026, `Berkas/Dokumen Utama/`; lihat [srs.md](srs.md)), [ERD terbaru per tabel + kamus kolom, 29 Nov 2026](../../Berkas/ERD/ERD_Database_Sanitra_2026-11-29.pdf) (dibuat ulang dari database dengan `Berkas/ERD/sumber/build.py`); ERD lama [Sanitra-ERD.drawio](../../../Berkas/Sanitra-ERD.drawio%20%282%29.png) · **Terkait:** [bisnis-flow/](bisnis-flow/full-flow.md)
 
 > **Cara membaca dokumen ini.** Bagian §1 dan urutan migration (§6) ditulis saat SRS v1.3 dan sebagian kalimatnya masih menyebut "tabel transaksi belum dibuat" atau "invoice DP"; tabel per kolom di §4 sudah mengikuti kode. Penyimpangan teknis dari SRS v2.0 yang sudah diputuskan ada di [srs.md](srs.md) §3. Tabel milik paket tambahan yang **belum dikerjakan** (Planning/Kurva S Konstruksi dan Support Service: `planning_hd/dt`, `service_contract`, `service_period`, `daily_report`, dan seterusnya di SRS hlm. 31–32) belum ada di dokumen ini maupun di database. BAST memakai satu tabel `trans_bast` (§4.27), bukan lima tabel SRS. Kolom `trans_sales_term.percentage` masih `integer` (desimal ditunda, [srs.md](srs.md) §3 no. 4).
 
@@ -235,16 +235,16 @@ Jenis project yang menjadi dasar workflow tahap. Model: `MsProjectType`.
 
 ### 4.6 `ms_project_workflow`
 
-Template urutan dan bobot tahap untuk satu tipe project. Model: `MsProjectWorkflow`.
+Template urutan dan bobot tahap untuk satu tipe project. Model: `MsProjectWorkflow`. Dikelola di tab **Tahap Pekerjaan** halaman Tipe Project (tidak punya menu sendiri sejak 29 November 2026).
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `type_id` | bigint unsigned | tidak | FK ke `ms_project_type.id`. |
 | `name` | varchar(255) | tidak | Nama tahap. |
-| `sequence` | integer | tidak | Urutan tahap dalam tipe project. |
+| `sequence` | int unsigned | tidak | Urutan tahap dalam tipe project; unique `(type_id, sequence)`, termasuk baris soft delete. Tahap yang dihapus dipindah ke `1.000.000 + id` agar nomornya bisa dipakai lagi. |
 | `description` | text | ya | Keterangan. |
-| `work_detail` | text | ya | Detail pekerjaan yang disalin ke tahap. |
-| `progress_weight` | integer | tidak | Bobot tahap. |
+| `work_detail` | json | ya | Daftar poin detail pekerjaan, disalin ke tahap project/planning. |
+| `progress_weight` | tinyint unsigned | tidak | Bobot tahap. |
 
 Jumlah `progress_weight` per `type_id` harus 100 sebelum workflow dipakai (BR-03).
 
@@ -260,11 +260,12 @@ Kategori item. Model: `MsItemCategory`.
 
 ### 4.8 `ms_item`
 
-Katalog jasa yang dapat masuk quotation. Model: `MsItem`. Kategori item sudah membedakan kelompok layanan, sehingga tidak ada kolom tipe Item tersendiri.
+Katalog jasa yang dapat masuk quotation. Model: `MsItem`. Item disaring per alur kerja lewat `project_category` (sejak 28 November 2026).
 
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `item_category_id` | bigint unsigned | tidak | FK ke `ms_item_category.id`. |
+| `project_category` | varchar(32) | ya | Alur kerja (label **Alur Kerja**), enum `ProjectCategory`. Kosong = item muncul di quotation semua alur kerja; terisi = hanya di quotation dengan alur kerja tipe project yang sama (`MsItem::scopeUsableFor`). |
 | `code` | varchar(50) | tidak | Kode item. |
 | `name` | varchar(128) | tidak | Nama item. |
 | `image` | varchar(255) | ya | Path gambar. |

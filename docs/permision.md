@@ -102,7 +102,7 @@ Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:T
 | Pembayaran (`TransSalesPayment`) | Tidak diberi akses menu | Full alur tersedia: `ViewAny`, `View`, `Create`, Konfirmasi, Tolak | Tidak diberi akses |
 | Kategori Item (`MsItemCategory`) dan Item (`MsItem`) | `ViewAny`, `View` saja | Tidak diberi akses | Tidak diberi akses |
 | Client (`MsClient`) | Full CRUD yang tersedia, termasuk kontak dan dokumen client | `ViewAny` saja (daftar Client; detail belum diizinkan) | `ViewAny`, `View` saja |
-| Tipe Project (`MsProjectType`) dan Workflow Project (`MsProjectWorkflow`) | `ViewAny`, `View` saja | Tidak diberi akses | `ViewAny`, `View` saja |
+| Tipe Project (`MsProjectType`) dan Tahap Pekerjaan (`MsProjectWorkflow`, tab di halaman Tipe Project) | `ViewAny`, `View` saja | Tidak diberi akses | `ViewAny`, `View` saja |
 | Rekening Bank (`MsBankAccount`) | Tidak diberi akses | `ViewAny`, `View` saja | Tidak diberi akses |
 | Profil Saya (`UserProfileResource`) | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri | Lihat dan ubah profil sendiri |
 | Project (`TransProjectHd`) | Lihat daftar dan detail | Lihat daftar dan detail | Lihat, Ubah Status tahap, Catat Kendala |
@@ -113,8 +113,8 @@ Aksi Centang Selesai dan Batal Centang memakai `->authorize('UpdateStageStatus:T
 
 | Role | Cakupan |
 | --- | --- |
-| Admin | Kelola master data: Perusahaan, Karyawan, Client, Rekening Bank, Unit, Kategori Item, Item, Tipe Project, Workflow Project (`ViewAny`, `View`, `Create`, `Update`, `Delete`); lihat Status; `Access:ImportMasterData`. Tidak punya akses transaksi. |
-| PPIC | Project penuh (buat, ubah, sunting struktur tahap, Ubah Status, Catat dan Selesaikan Kendala); lihat Sales Order, BAST, Client, Tipe Project, Workflow Project; widget Teknis. |
+| Admin | Kelola master data: Perusahaan, Karyawan, Client, Rekening Bank, Unit, Kategori Item, Item, Tipe Project, Tahap Pekerjaan (`MsProjectWorkflow`) (`ViewAny`, `View`, `Create`, `Update`, `Delete`); lihat Status; `Access:ImportMasterData`. Tidak punya akses transaksi. |
+| PPIC | Project penuh (buat, ubah, sunting struktur tahap, Ubah Status, Catat dan Selesaikan Kendala); lihat Sales Order, BAST, Client, Tipe Project beserta Tahap Pekerjaan; widget Teknis. |
 
 **Izin tombol khusus yang mengikuti mapping:** `Send`, `Approve`, `Revise`, dan `Reject` Quotation untuk Marketing; `Create:TransSalesInvoiceHd`, `Void:TransSalesInvoiceHd`, `Create:TransSalesPayment`, `Confirm:TransSalesPayment`, dan `Reject:TransSalesPayment` untuk Finance; `Close:TransSalesOrderHd` dan `Override:TransProjectHd` hanya untuk `super_admin`; `Access:ImportMasterData` untuk Admin. `Create` Invoice/Payment adalah permission standar Shield; sembilan permission bisnis lain terdaftar di `config/filament-shield.php` kunci `custom_permissions`. Profil Saya tidak memerlukan permission Shield tersendiri karena resource sudah membatasi query dan aksi ke user yang sedang login.
 
