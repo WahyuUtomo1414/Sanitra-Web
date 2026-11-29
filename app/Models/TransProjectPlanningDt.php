@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\HasTwoLevelStages;
 use Database\Factories\TransProjectPlanningDtFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,11 +18,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransProjectPlanningDt extends Model
 {
     /** @use HasFactory<TransProjectPlanningDtFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, HasTwoLevelStages, SoftDeletes;
 
     protected $table = 'trans_project_planning_dt';
 
     protected $guarded = ['id'];
+
+    public static function stageOwnerColumn(): string
+    {
+        return 'planning_hd_id';
+    }
 
     protected function casts(): array
     {

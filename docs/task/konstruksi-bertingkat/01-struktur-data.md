@@ -23,19 +23,19 @@ Tidak ada kolom lain yang berubah:
 
 ## 1.2 Model
 
-Untuk `MsProjectWorkflow`, `TransProjectPlanningDt`, `TransProjectDt`, tambahkan (sebaiknya lewat satu trait, mis. `App\Models\Concerns\HasTwoLevelStages`):
+Untuk `MsProjectWorkflow`, `TransProjectPlanningDt`, `TransProjectDt`, tambahkan lewat trait `App\Traits\HasTwoLevelStages` (model mengisi `stageOwnerColumn()`):
 
 - `parent(): BelongsTo`, `children(): HasMany` (urut `sequence`).
 - `isParent(): bool` (punya anak aktif), `isLeaf(): bool` (tidak punya anak).
 - `scopeRoots()` (`whereNull('parent_id')`), `scopeLeaves()` (baris tanpa anak aktif).
 - `effectiveWeight(): float`: tahap tanpa anak = `progress_weight`; tahap berinduk = 0 (bobotnya dibawa anak); anak = `parent->progress_weight / jumlah anak aktif`.
-- `displayNumber(): string` → `1`, `1.1`, dihitung dari urutan tahap dan urutan anak dalam induknya. Untuk daftar panjang, hitung sekali per koleksi (helper statis yang menerima koleksi terurut) agar tidak N+1.
+- `displayNumber(): string` → `1`, `1.1`, dihitung dari urutan tahap dan urutan anak dalam induknya. Untuk daftar panjang, pakai `displayNumbers($koleksi)` dan `effectiveWeights($koleksi)` (statis, sekali hitung per koleksi) agar tidak N+1.
 
 Soft delete: anak yang dihapus tidak dihitung sebagai anak aktif.
 
 ## 1.3 Aturan 2 level (dijaga service, bukan hanya UI)
 
-Dipakai di paket 02–04. Satu helper validasi bersama, mis. `App\Services\Project\StageTree::assertValidParent($parent, $category)`:
+Dipakai di paket 02–04. Helper validasi bersama `App\Services\Project\StageTree::assertValidParent($stage, $parent, $category)` (melempar `ValidationException` pada `parent_id`):
 
 1. `parent_id` hanya boleh bila alur kerja **Konstruksi**; selain itu tolak dengan pesan "Sub-pekerjaan hanya untuk alur kerja Konstruksi." (K1).
 2. Induk harus milik pemilik yang sama (tipe/planning/project yang sama).
@@ -54,11 +54,13 @@ Migration data terpisah setelah 1.1, mis. `..._convert_construction_points_to_su
 | `trans_project_dt` | Tidak (pelaksanaan berjalan; realisasinya sudah dicentang per tahap) |
 | Apa pun milik Konsultan | **Tidak** |
 
+Hanya tahap dengan **minimal 2 poin** yang dikonversi. Tahap dengan satu poin (BAST I "Serah terima pertama", BAST II "Serah terima akhir") tetap poin teks, karena satu sub-pekerjaan sama saja dengan tahapnya.
+
 Untuk setiap baris tahap yang dikonversi dengan poin `[p1, p2, …]`:
 
 1. Buat anak per poin: `name`/`work_name` = teks poin, `parent_id` = tahap, `progress_weight` = 0, tanggal (planning) = tanggal tahap, `work_detail` = null.
 2. Kosongkan `work_detail` tahap.
-3. Susun ulang `sequence` datar (anak tepat di bawah induk), memakai pola angka sementara seperti `SaveProjectPlanningService::resequence()` karena unique juga mengenai baris soft delete.
+3. Susun ulang `sequence` datar (anak tepat di bawah induk), memakai angka sementara karena unique juga mengenai baris soft delete; baris terhapus dipindah ke `1.000.000 + id` (sama dengan tab Tahap Pekerjaan).
 
 Migration harus idempoten (lewati tahap yang sudah punya anak) dan berjalan dalam transaksi. Kolom audit (`created_by`) diisi dari `created_by` tahap induknya karena migration tidak punya user login.
 
@@ -81,6 +83,13 @@ Migration harus idempoten (lewati tahap yang sudah punya anak) dan berjalan dala
 | 11 | BAST II | 5 | — |
 
 Workflow Konsultan di seeder tidak diubah.
+
+## Hasil (29 November 2026)
+
+- Migration: `2026_11_29_170945_add_parent_id_to_project_stage_tables`, `2026_11_29_170946_convert_construction_points_to_substages`.
+- Diuji pada salinan data di SQLite sementara: master Konstruksi menjadi 11 tahap + 8 sub-pekerjaan (urutan 1–19, total bobot efektif 100), dijalankan dua kali tetap sama; Konsultan dan planning Final PRO/26/11/0004 tidak berubah.
+- Seeder sudah memakai struktur baru. Setelah migrate, `db:seed --class=ProjectSeeder` opsional: hanya mengganti nama "Mobilisasi personel/peralatan" menjadi "Personel/Peralatan".
+- Tampilan tab Tahap Pekerjaan masih datar sampai paket 02.
 
 ## Selesai bila
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Status\ProjectStageStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\HasTwoLevelStages;
 use Database\Factories\TransProjectDtFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,11 +15,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransProjectDt extends Model
 {
     /** @use HasFactory<TransProjectDtFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, HasTwoLevelStages, SoftDeletes;
 
     protected $table = 'trans_project_dt';
 
     protected $guarded = ['id'];
+
+    public static function stageOwnerColumn(): string
+    {
+        return 'project_hd_id';
+    }
 
     protected function casts(): array
     {

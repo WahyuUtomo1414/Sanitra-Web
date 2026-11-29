@@ -23,7 +23,7 @@ Catatan klien menulis tahap dengan sub-pekerjaan di bawahnya (Mobilisasi → per
 | K5 | Realisasi dicentang di **baris daun** (sub-pekerjaan, atau tahap tanpa sub-pekerjaan). Tahap otomatis Selesai bila semua anaknya selesai, dan kembali belum selesai bila salah satu dibatalkan. |
 | K6 | Progres project tetap bilangan bulat, **dibulatkan ke bawah** (22,5 → 22) supaya termin tidak siap tagih sebelum waktunya. Kurva S memakai desimal. |
 | K7 | Level 3 (1.1.1) tidak dibuat sebagai baris. Bila perlu, sub-pekerjaan boleh punya **poin teks** (`work_detail`, repeater "Tambah Poin" yang sudah ada). |
-| K8 | Poin teks lama milik tipe **Konstruksi** dimigrasikan menjadi sub-pekerjaan. Poin milik **Konsultan** tidak disentuh. |
+| K8 | Poin teks lama milik tipe **Konstruksi** dimigrasikan menjadi sub-pekerjaan (tahap dengan minimal 2 poin; satu poin tetap teks). Poin milik **Konsultan** tidak disentuh. |
 | K9 | Centang realisasi memakai **checkbox di kolom paling kanan** (menempel saat digulir; bukan tombol aksi, bukan radio). Klik membuka modal tanggal selesai / alasan batal; checkbox tahap induk hanya penanda otomatis. Semua penolakan tampil sebagai **alert** (paket 04 §4.2). |
 | K10 | Baris yang sudah masuk invoice terkunci; Lunas terkunci permanen (aturan yang sudah berjalan), kini ditampilkan di kolom Tagihan dan dijelaskan lewat alert. |
 | K11 | Grid jadwal punya judul bulan, minggu, dan **tanggal per hari**, kolom Mulai/Selesai yang bisa diketik, serta baris Σ rencana per minggu dan kumulatif (paket 06 §6.1). |
@@ -55,7 +55,7 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 
 | No | File | Isi | Status |
 | --- | --- | --- | --- |
-| 01 | [01-struktur-data.md](01-struktur-data.md) | Migration `parent_id`, model, migrasi poin → sub-pekerjaan, seeder | Belum |
+| 01 | [01-struktur-data.md](01-struktur-data.md) | Migration `parent_id`, model, migrasi poin → sub-pekerjaan, seeder | Kode selesai, menunggu `migrate` |
 | 02 | [02-master-tahap.md](02-master-tahap.md) | Tab Tahap Pekerjaan bertingkat di Tipe Project (Konstruksi) | Belum |
 | 03 | [03-planning.md](03-planning.md) | Planning Draft bertingkat, finalisasi | Belum |
 | 04 | [04-pelaksanaan-progres.md](04-pelaksanaan-progres.md) | Centang daun, progres, Kurva S, tab tahap Konstruksi tersendiri | Belum |

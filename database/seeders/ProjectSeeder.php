@@ -34,14 +34,15 @@ class ProjectSeeder extends SanitraSeeder
             ['Selesai / Penyerahan Akhir', 5, ['Penerbitan persetujuan dari dinas', 'Penyerahan dokumen final kepada klien']],
         ],
         // Dari sketsa klien "Work flow konstruksi" (9 November 2026); bobot nilai awal disetujui 21 November 2026.
+        // Elemen ke-4 = sub-pekerjaan (bobotnya dibagi rata dari tahap, disimpan 0), lihat docs/task/konstruksi-bertingkat.
         'Konstruksi' => [
-            ['Mobilisasi', 5, ['Mobilisasi personel', 'Mobilisasi peralatan']],
-            ['Persiapan', 5, ['Pembuatan bedeng', 'Pembuatan penutup proyek']],
+            ['Mobilisasi', 5, [], ['Personel', 'Peralatan']],
+            ['Persiapan', 5, [], ['Pembuatan bedeng', 'Pembuatan penutup proyek']],
             ['Galian Tanah', 10, []],
             ['Bekisting & Pembesian', 15, []],
             ['Coring', 5, []],
             ['Instalasi MEP', 20, []],
-            ['Finishing', 15, ['Plester', 'Aci', 'Cat / water proofing', 'Pemasangan manhole']],
+            ['Finishing', 15, [], ['Plester', 'Aci', 'Cat / water proofing', 'Pemasangan manhole']],
             ['Test & Commissioning', 10, []],
             ['BAST I', 5, ['Serah terima pertama']],
             ['Masa Pemeliharaan', 5, []],
@@ -76,23 +77,40 @@ class ProjectSeeder extends SanitraSeeder
                 $type->update(['category' => self::CATEGORIES[$name]]);
             }
 
-            foreach ($steps as $index => [$stepName, $weight, $workDetail]) {
-                $workflow = MsProjectWorkflow::withTrashed()
-                    ->firstOrNew(['type_id' => $type->id, 'sequence' => $index + 1]);
+            $sequence = 0;
+            foreach ($steps as $step) {
+                [$stepName, $weight, $workDetail] = $step;
+                $stage = $this->seedWorkflow($type, ++$sequence, null, $stepName, $weight, $workDetail);
 
-                $workflow->fill([
-                    'name' => $stepName,
-                    'description' => 'Contoh alur kerja; sesuaikan dengan SOP proyek.',
-                    'work_detail' => $workDetail,
-                    'progress_weight' => $weight,
-                    'active' => true,
-                ]);
-                $workflow->deleted_at = null;
-                $workflow->save();
+                foreach ($step[3] ?? [] as $subStageName) {
+                    $this->seedWorkflow($type, ++$sequence, $stage, $subStageName, 0, []);
+                }
             }
 
             MsProjectWorkflow::query()->where('type_id', $type->id)
-                ->where('sequence', '>', count($steps))->get()->each->delete();
+                ->where('sequence', '>', $sequence)->get()->each->delete();
         }
+    }
+
+    /**
+     * @param  list<string>  $workDetail
+     */
+    private function seedWorkflow(MsProjectType $type, int $sequence, ?MsProjectWorkflow $parent, string $name, int $weight, array $workDetail): MsProjectWorkflow
+    {
+        $workflow = MsProjectWorkflow::withTrashed()
+            ->firstOrNew(['type_id' => $type->id, 'sequence' => $sequence]);
+
+        $workflow->fill([
+            'parent_id' => $parent?->id,
+            'name' => $name,
+            'description' => 'Contoh alur kerja; sesuaikan dengan SOP proyek.',
+            'work_detail' => $workDetail,
+            'progress_weight' => $weight,
+            'active' => true,
+        ]);
+        $workflow->deleted_at = null;
+        $workflow->save();
+
+        return $workflow;
     }
 }
