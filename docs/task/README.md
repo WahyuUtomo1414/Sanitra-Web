@@ -19,6 +19,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | [konstruksi/](konstruksi/README.md) | Alur project Konstruksi: checklist tahap, Planning, Kurva S |
 | [termin/](termin/README.md) | Template Termin (master skema termin) dan Pakai Template di quotation |
 | [support-service/](support-service/README.md) | Kontrak layanan IPAL, Lembar Kerja Harian, Laporan Pemeliharaan per periode |
+| [konstruksi-bertingkat/](konstruksi-bertingkat/README.md) | Tahap Konstruksi 2 level (tahap dan sub-pekerjaan), progres per sub-pekerjaan, Gantt, kemudahan input planning. Dirancang 29 November 2026, branch `feat/konstruksi-tahap-bertingkat` |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Paket-paket ini mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 

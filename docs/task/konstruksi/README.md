@@ -40,6 +40,6 @@ Keputusan dan pertanyaan terbuka ada di [bisnis-type/konstruksi.md](../../bisnis
 
 - Revisi baseline planning (versi 2 dst., KS-14).
 - Distribusi rencana manual per minggu, progress parsial per tahap.
-- Checklist per poin detail pekerjaan.
+- Checklist per poin detail pekerjaan. **Diganti 29 November 2026** oleh sub-pekerjaan bertingkat: [konstruksi-bertingkat/](../konstruksi-bertingkat/README.md).
 - Bobot tahap yang dihitung dari BOQ.
 - Support Service.
