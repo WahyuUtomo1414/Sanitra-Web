@@ -16,7 +16,7 @@ Ditempatkan di halaman project Konstruksi (di bawah kartu) dan dipakai ulang di 
 | Unsur | Sumber |
 | --- | --- |
 | Baris | Tahap (bisa dilipat) dan sub-pekerjaan, No `1`/`1.1` |
-| Kolom | Minggu M1…Mn mengikuti pembagian minggu `SCurveCalculator` (mulai tanggal mulai project) dengan label bulan di atasnya |
+| Kolom | Minggu M1…Mn mengikuti pembagian minggu `SCurveCalculator` (mulai tanggal mulai project) dengan label bulan di atasnya. Pilihan skala Hari/Minggu/Bulan sama dengan grid paket 06 (komponen yang sama, mode baca) |
 | Bar rencana | Tanggal daun planning final; bar tahap = min–max anak |
 | Bar realisasi | Daun: mulai rencana s.d. `checked_at`; daun belum selesai yang sedang berjalan digambar s.d. hari ini |
 | Warna kendala | Daun/tahap yang punya kendala terbuka |

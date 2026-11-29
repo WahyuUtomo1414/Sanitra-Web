@@ -7,7 +7,11 @@
 ![Mockup grid seret di halaman Planning](mockup/06-planning-grid-seret.png)
 
 - Hanya di halaman Planning berstatus Draft.
-- Seret bar daun = geser mulai dan selesai bersamaan; tarik ujung bar = ubah durasi. Satuan geser **hari** (grid minggu hanya tampilan).
+- Judul timeline 3 baris: **bulan**, **minggu** (M1, M2, … sama dengan pembagian minggu Kurva S), dan **tanggal per hari** (hari Minggu ditandai merah). Pilihan skala: Hari (bawaan), Minggu, Bulan; tombol "Ke hari ini".
+- Kolom kiri menempel: No, Tahap, Bobot, **Mulai**, **Selesai**. Tanggal daun bisa diketik langsung di kolom itu; tanggal tahap induk abu-abu (otomatis).
+- Timeline digulir ke kanan; label durasi ("19 hari") di dalam bar.
+- Seret bar daun = geser mulai dan selesai bersamaan; tarik ujung bar = ubah durasi. Satuan geser **hari**.
+- Baris bawah: **Σ Rencana per minggu (%)** dan **Σ Rencana kumulatif (%)**, sama dengan tabel Kurva S, langsung berubah saat bar digeser.
 - Disimpan lewat `SaveProjectPlanningService::saveStage()` (validasi periode project tetap berlaku). Bar tahap berinduk tidak bisa diseret (tanggalnya hasil anak).
 - Perlu JavaScript (Alpine) di atas komponen Gantt paket 05.
 

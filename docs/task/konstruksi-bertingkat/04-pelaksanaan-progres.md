@@ -10,13 +10,13 @@ Paket paling sensitif karena menyentuh service yang dipakai Konsultan. Prinsip: 
 - Daftarkan keduanya di `TransProjectHdResource::getRelations()`; `canViewForRecord()`: `StagesRelationManager` hanya bila bukan Konstruksi, `ConstructionStagesRelationManager` hanya bila Konstruksi.
 - Setelah pemisahan, cabang `isConstruction()` di `StagesRelationManager` boleh dibersihkan **hanya** bila dipastikan tidak mengubah perilaku Konsultan; bila ragu, biarkan.
 
-Tabel Konstruksi: No (`1`, `1.1`), Nama, Bobot (efektif untuk sub), Mulai–Selesai, Status, Tanggal selesai (`checked_at`), Detail (poin). Tahap berinduk menampilkan "2 dari 3 selesai".
+Tabel Konstruksi, urut dari kiri: No (`1`, `1.1`), Nama + poin pekerjaan, Bobot (efektif untuk sub), Rencana (mulai–selesai), Status, Tanggal selesai (`checked_at`), **Tagihan** (nomor invoice + Belum dibayar/Lunas), lalu kolom **Selesai** (checkbox) di paling kanan. Tahap berinduk menampilkan "2 dari 3 selesai".
 
 ## 4.2 Centang
 
 ![Mockup tab tahap Konstruksi dengan checkbox](mockup/04-pelaksanaan-centang.png)
 
-**Kontrol: checkbox di awal baris** (keputusan 29 November 2026), menggantikan tombol aksi "Centang" / "Batal Centang" yang sekarang ada di kolom aksi. Bukan radio button: radio untuk memilih satu dari beberapa pilihan, sedangkan setiap baris berdiri sendiri (selesai atau belum).
+**Kontrol: checkbox di kolom paling kanan** (keputusan 29 November 2026), menggantikan tombol aksi "Centang" / "Batal Centang" yang sekarang ada di kolom aksi. Kolom ini menempel (sticky) di kanan saat tabel digulir ke samping, jadi nama dan rincian dibaca dulu dari kiri lalu ditandai di kanan. Bukan radio button: radio untuk memilih satu dari beberapa pilihan, sedangkan setiap baris berdiri sendiri (selesai atau belum).
 
 | Baris | Tampilan checkbox | Bisa diklik |
 | --- | --- | --- |
@@ -24,9 +24,34 @@ Tabel Konstruksi: No (`1`, `1.1`), Nama, Bobot (efektif untuk sub), Mulai–Sele
 | Daun sudah selesai | Kotak hijau ✓ | Ya → modal **Batal centang** (alasan wajib, seperti sekarang) |
 | Tahap induk, semua anak selesai | Kotak hijau ✓ | Tidak (otomatis) |
 | Tahap induk, sebagian anak selesai | Kotak hijau — | Tidak (otomatis) |
-| Project Terkendala atau tahap terkunci (sudah ditagih) | Kotak abu-abu | Tidak; tooltip menjelaskan alasannya |
+| Sudah masuk invoice (Belum dibayar / Lunas) | Kotak ✓ pudar + 🔒 | Klik → **alert** penjelasan, tidak menyimpan apa pun |
+| Project Terkendala | Kotak abu-abu | Klik → **alert** berisi kendala terbuka + tombol ke tab Kendala |
 
 Klik checkbox tidak langsung menyimpan; selalu lewat modal agar tanggal selesai (dasar realisasi Kurva S) tercatat benar.
+
+### Alert validasi
+
+Semua penolakan tampil sebagai **alert modal** (judul, penjelasan, tombol), bukan hanya notifikasi kecil di pojok. Isi pesan juga dilempar ulang oleh service (validasi tidak hanya di UI).
+
+![Mockup alert validasi checkbox](mockup/04-alert-centang.png)
+
+| Kondisi | Alert |
+| --- | --- |
+| Daun sudah masuk invoice **Lunas** | "Sudah ditagih dan lunas" — status selesai tidak bisa dibatalkan |
+| Daun sudah masuk invoice **Belum dibayar** | "Sudah ditagih, belum dibayar" — Finance harus void invoice dulu; tombol Lihat invoice |
+| Project Terkendala | "Project sedang terkendala" — sebut kendala terbuka; tombol Buka tab Kendala |
+| Klik checkbox tahap induk | Info "Tahap dihitung otomatis" — centang sub-pekerjaannya |
+| Tanggal selesai di masa depan / sebelum tanggal mulai project | "Tanggal selesai tidak valid" di modal Tandai selesai |
+| Batal centang | Konfirmasi "Batalkan status selesai?" dengan dampak ke tahap induk dan progres, alasan wajib |
+
+### Kunci karena invoice
+
+Aturan yang sudah berjalan, dipertahankan dan sekarang dijelaskan di UI:
+
+- Saat invoice dibuat, semua baris yang sudah Selesai dikunci (`editable = false`, `CreateInvoiceFromTermsService`).
+- Invoice **Belum dibayar** yang di-void membuka kunci lagi bila tidak ada invoice aktif lain (`VoidInvoiceService`).
+- Invoice **Lunas** tidak bisa di-void, sehingga barisnya terkunci permanen.
+- Kolom Tagihan mengambil invoice pertama yang mengunci baris itu (invoice aktif project saat baris dikunci) beserta statusnya. Bila perlu relasi pasti baris → invoice, catat id invoice saat mengunci (kolom tambahan, diputuskan saat implementasi).
 
 ![Mockup modal Tandai selesai](mockup/04-modal-tandai-selesai.png)
 

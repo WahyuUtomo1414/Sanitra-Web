@@ -1,0 +1,52 @@
+<!doctype html><html lang='id'><head><meta charset='utf-8'><title>04-alert-centang</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1f2937;font-size:14px}
+.page{padding:28px 32px;width:1424px;min-height:100vh}
+.crumb{color:#6b7280;font-size:13px;margin-bottom:4px}.h1{font-size:24px;font-weight:700;margin:0 0 18px}
+.head{display:flex;justify-content:space-between;align-items:flex-start}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:500}
+.btn.p{background:#15803d;border-color:#15803d;color:#fff}.btn.s{padding:4px 9px;font-size:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:16px}
+.ch{padding:14px 18px;border-bottom:1px solid #eef0f3;display:flex;justify-content:space-between;align-items:center}
+.ct{font-weight:600;font-size:15px}.cd{color:#6b7280;font-size:12.5px;margin-top:2px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#4b5563;background:#f9fafb;padding:9px 12px;border-bottom:1px solid #eef0f3}
+td{padding:9px 12px;border-bottom:1px solid #f1f3f5;vertical-align:middle;font-size:13px}
+tr.parent td{background:#fff}tr.child td{background:#fcfcfd}
+.no{color:#6b7280;width:46px}.sub{padding-left:30px;color:#374151}.sub:before{content:"└ ";color:#c0c4cc}
+.auto{color:#9ca3af;font-style:italic}.muted{color:#6b7280;font-size:12px}
+.badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:500}
+.b-gray{background:#f3f4f6;color:#4b5563}.b-green{background:#dcfce7;color:#166534}.b-amber{background:#fef3c7;color:#92400e}.b-red{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
+.chev{display:inline-block;width:16px;color:#6b7280}
+.act{color:#15803d;font-size:12.5px;margin-left:10px;font-weight:500}.act.r{color:#b91c1c}.act.g{color:#4b5563}
+.sum td{background:#f9fafb;font-weight:600;border-top:1px solid #e5e7eb}
+.note{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:7px 12px;font-size:12.5px;line-height:1.45;margin-top:8px}
+.tag{display:inline-block;background:#f97316;color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-size:11px;font-weight:700;margin-right:4px}
+.cb{display:inline-block;width:18px;height:18px;border:1.5px solid #9ca3af;border-radius:4px;vertical-align:middle;background:#fff}
+.cb.on{background:#15803d;border-color:#15803d;position:relative}.cb.on:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cb.part{background:#15803d;border-color:#15803d;position:relative}.cb.part:after{content:"";position:absolute;left:3px;top:7px;width:9px;height:2px;background:#fff}
+.cb.lock{background:#f3f4f6;border-color:#d1d5db}
+.prog{height:6px;background:#e5e7eb;border-radius:3px;width:70px;display:inline-block;vertical-align:middle;margin-right:6px}.prog i{display:block;height:6px;border-radius:3px;background:#15803d}
+.overlay{position:absolute;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:14px;width:560px;padding:22px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.field{margin-bottom:14px}.lab{font-size:13px;font-weight:500;margin-bottom:6px}.inp{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.k{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px}.k .v{font-size:24px;font-weight:700;margin-top:4px}
+.steps{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:13px}.steps span.l{color:#d1d5db}
+.g-wrap{padding:6px 18px 14px}.g-row{display:grid;grid-template-columns:46px 230px 60px 1fr;align-items:center;height:34px;border-bottom:1px solid #f1f3f5}
+.g-row.hd{height:42px;color:#6b7280;font-size:12px;border-bottom:1px solid #e5e7eb}
+.g-track{position:relative;height:100%;display:grid;grid-template-columns:repeat(17,1fr)}.g-track>span{border-left:1px solid #f1f3f5}
+.bar{position:absolute;border-radius:4px}
+</style></head><body><div class='page' style='position:relative'>
+<div class='h1' style='font-size:20px'>Alert validasi checkbox</div>
+<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px'>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#fee2e2;color:#b91c1c;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>!</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Sudah ditagih dan lunas</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'>1.1 Personel sudah masuk <b>INV/26/10/0002</b> dan invoice itu sudah <b>Lunas</b>. Status selesai tidak bisa dibatalkan.</div><div style='display:flex;gap:8px'><span class='btn'>Tutup</span></div></div>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>!</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Sudah ditagih, belum dibayar</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'>2.1 Pembuatan bedeng sudah masuk <b>INV/26/11/0005</b> (Belum dibayar). Untuk mengubahnya, Finance harus membatalkan (void) invoice itu dulu.</div><div style='display:flex;gap:8px'><span class='btn'>Tutup</span><span class='btn'>Lihat invoice</span></div></div>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>!</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Project sedang terkendala</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'>Centang dibekukan selama ada kendala terbuka: <i>Material besi terlambat dari supplier</i> (16 Nov). Selesaikan kendala dulu di tab Kendala.</div><div style='display:flex;gap:8px'><span class='btn'>Tutup</span><span class='btn'>Buka tab Kendala</span></div></div>
+</div>
+<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:18px'>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>i</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Tahap dihitung otomatis</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'><b>2 Persiapan</b> selesai otomatis bila semua sub-pekerjaannya selesai. Centang 2.1 atau 2.2.</div><div style='display:flex;gap:8px'><span class='btn'>Mengerti</span></div></div>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#fee2e2;color:#b91c1c;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>!</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Tanggal selesai tidak valid</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'>Tanggal selesai <b>2 Des 2026</b> ada di masa depan. Isi tanggal hari ini atau sebelumnya.</div><div style='display:flex;gap:8px'><span class='btn'>Perbaiki</span></div></div>
+<div style='background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.15);border:1px solid #e5e7eb'><div style='width:40px;height:40px;border-radius:50%;background:#fee2e2;color:#b91c1c;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px'>?</div><div style='font-weight:600;font-size:15px;margin-bottom:6px'>Batalkan status selesai?</div><div style='font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:14px'>2.2 Pembuatan penutup proyek akan kembali <b>Belum</b>, tahap Persiapan ikut kembali <b>Sedang berjalan</b>, dan progres turun 10% → 7%. Isi alasan:<div class=inp style=margin-top:8px;color:#9ca3af>Alasan batal centang *</div></div><div style='display:flex;gap:8px'><span class='btn' style='background:#b91c1c;border-color:#b91c1c;color:#fff'>Batalkan selesai</span><span class='btn'>Kembali</span></div></div>
+</div>
+<div class='note'><span class='tag'>1</span>Baris 1: checkbox terkunci atau dibekukan → alert penjelasan, tidak ada yang tersimpan.</div>
+<div class='note'><span class='tag'>2</span>Baris 2: klik checkbox tahap induk → info; validasi tanggal di modal Tandai selesai; batal centang selalu lewat konfirmasi + alasan.</div>
+</div></body></html>

@@ -24,7 +24,9 @@ Catatan klien menulis tahap dengan sub-pekerjaan di bawahnya (Mobilisasi → per
 | K6 | Progres project tetap bilangan bulat, **dibulatkan ke bawah** (22,5 → 22) supaya termin tidak siap tagih sebelum waktunya. Kurva S memakai desimal. |
 | K7 | Level 3 (1.1.1) tidak dibuat sebagai baris. Bila perlu, sub-pekerjaan boleh punya **poin teks** (`work_detail`, repeater "Tambah Poin" yang sudah ada). |
 | K8 | Poin teks lama milik tipe **Konstruksi** dimigrasikan menjadi sub-pekerjaan. Poin milik **Konsultan** tidak disentuh. |
-| K9 | Centang realisasi memakai **checkbox** di awal baris (bukan tombol aksi, bukan radio). Klik membuka modal tanggal selesai / alasan batal; checkbox tahap induk hanya penanda otomatis (paket 04 §4.2). |
+| K9 | Centang realisasi memakai **checkbox di kolom paling kanan** (menempel saat digulir; bukan tombol aksi, bukan radio). Klik membuka modal tanggal selesai / alasan batal; checkbox tahap induk hanya penanda otomatis. Semua penolakan tampil sebagai **alert** (paket 04 §4.2). |
+| K10 | Baris yang sudah masuk invoice terkunci; Lunas terkunci permanen (aturan yang sudah berjalan), kini ditampilkan di kolom Tagihan dan dijelaskan lewat alert. |
+| K11 | Grid jadwal punya judul bulan, minggu, dan **tanggal per hari**, kolom Mulai/Selesai yang bisa diketik, serta baris Σ rencana per minggu dan kumulatif (paket 06 §6.1). |
 
 ## Cara memisahkan Konsultan dan Konstruksi (tabel sama)
 
@@ -43,7 +45,7 @@ Gambar rincian ada di [mockup/](mockup/) dan ditautkan dari tiap paket. Sumberny
 | --- | --- |
 | `02-master-tahap.png` | 02 |
 | `03-planning-tabel.png`, `03-planning-modal-sub.png` | 03 |
-| `04-pelaksanaan-centang.png`, `04-modal-tandai-selesai.png` | 04 |
+| `04-pelaksanaan-centang.png`, `04-modal-tandai-selesai.png`, `04-alert-centang.png` | 04 |
 | `05-project-gantt.png` | 05 |
 | `06-planning-grid-seret.png` | 06 |
 
