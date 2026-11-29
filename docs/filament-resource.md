@@ -604,7 +604,8 @@ Catatan:
 
 Relation manager:
 
-- `WorkflowsRelationManager` (tab **Tahap Pekerjaan**) → mengelola `MsProjectWorkflow` dari halaman Lihat dan Ubah Tipe Project. Disembunyikan untuk alur Support Service karena alur itu tidak memakai tahap.
+- `WorkflowsRelationManager` (tab **Tahap Pekerjaan**, datar) → mengelola `MsProjectWorkflow` tipe Konsultan dari halaman Lihat dan Ubah Tipe Project. Disembunyikan untuk Support Service (tanpa tahap) dan Konstruksi.
+- `ConstructionWorkflowsRelationManager` (tab **Tahap Pekerjaan**, bertingkat) → tipe Konstruksi: tahap (No 1) dan sub-pekerjaan (No 1.1). Bobot hanya di tahap, sub mendapat bobot tahap ÷ jumlah sub. Aksi Tambah Tahap (header), **Sub** (baris tahap), Lihat (Grid 2), Ubah, Hapus (tahap ikut menghapus sub). Seret: tahap membawa sub-nya, sub hanya di dalam tahapnya. Filter **Sembunyikan sub-pekerjaan**. Rangkuman: jumlah tahap dan sub, total bobot, aktif.
 
 ### 14.6 MsProjectWorkflow (relation manager Tahap Pekerjaan)
 
@@ -1016,7 +1017,7 @@ Catatan:
 
 ### 17.5 TransProjectHdResource → StagesRelationManager
 
-Mengelola `TransProjectDt`.
+Mengelola `TransProjectDt` project Konsultan dan Konstruksi lama tanpa planning. Project Konstruksi berplanning memakai `ConstructionStagesRelationManager` (§17.5a).
 
 Form field:
 
@@ -1035,6 +1036,12 @@ Catatan:
 
 - Perubahan `status_id` memicu pembuatan baris `TransProjectMonitoring` secara otomatis (BR-10).
 - Tahap dengan `editable = false` (karena sudah masuk invoice) hanya boleh diubah oleh role override, wajib dengan alasan (FR-25).
+
+### 17.5a TransProjectHdResource → ConstructionStagesRelationManager
+
+Tab **Tahap** project Konstruksi berplanning (paket tahap bertingkat 04). Kolom dari kiri: No (`1`, `1.1`), Nama + poin, Bobot (efektif untuk sub), Rencana, Status (`2 dari 3 selesai` untuk tahap induk, Terlambat bila lewat rencana), Tgl Selesai + pencentang, **Tagihan** (nomor invoice yang mengunci + Belum Dibayar/Lunas), lalu **Selesai** (checkbox, menempel di kanan). Klik checkbox membuka modal Tandai selesai (tanggal selesai, catatan, dampak progres) atau Batalkan status selesai (alasan wajib); baris terkunci, project terkendala/tidak berjalan, dan tahap induk membuka alert penjelasan. Aksi baris: Lihat (Grid 2), Override (baris daun terkunci).
+
+Halaman project Konstruksi juga menampilkan section **Ringkasan Konstruksi** (baris alur + 4 kartu) dan **Jadwal Pelaksanaan (Gantt)** dari `BuildStageGanttService`. Halaman Planning menampilkan tabel bertingkat (aksi **Sub**), grid Gantt yang tanggalnya bisa diketik dan barnya bisa diseret (Draft), menu **Excel & Salin** (Unduh Excel, Import Excel dengan pratinjau, Salin dari Project Lain), dan **Buat Revisi** (Final).
 
 ### 17.6 TransProjectHdResource → MonitoringRelationManager
 

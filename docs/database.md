@@ -240,6 +240,7 @@ Template urutan dan bobot tahap untuk satu tipe project. Model: `MsProjectWorkfl
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `type_id` | bigint unsigned | tidak | FK ke `ms_project_type.id`. |
+| `parent_id` | bigint unsigned | ya | FK ke `ms_project_workflow.id` (`nullOnDelete`). Terisi = sub-pekerjaan (hanya tipe Konstruksi). |
 | `name` | varchar(255) | tidak | Nama tahap. |
 | `sequence` | int unsigned | tidak | Urutan tahap dalam tipe project; unique `(type_id, sequence)`, termasuk baris soft delete. Tahap yang dihapus dipindah ke `1.000.000 + id` agar nomornya bisa dipakai lagi. |
 | `description` | text | ya | Keterangan. |
@@ -247,6 +248,8 @@ Template urutan dan bobot tahap untuk satu tipe project. Model: `MsProjectWorkfl
 | `progress_weight` | tinyint unsigned | tidak | Bobot tahap. |
 
 Jumlah `progress_weight` per `type_id` harus 100 sebelum workflow dipakai (BR-03).
+
+Tahap bertingkat 2 level (Konstruksi, [task/konstruksi-bertingkat](task/konstruksi-bertingkat/README.md)): `parent_id` kosong = tahap, terisi = sub-pekerjaan; `sequence` tetap urutan datar (sub tepat di bawah tahapnya) dan nomor `1`/`1.1` dihitung (`HasTwoLevelStages::displayNumbers()`). Sub-pekerjaan menyimpan `progress_weight` 0; bobot efektifnya = bobot tahap ÷ jumlah sub (`effectiveWeights()`). Konsultan selalu `parent_id` kosong. Migration `2026_11_29_170945_add_parent_id_to_project_stage_tables`; poin lama tahap Konstruksi (≥ 2 poin) dikonversi menjadi sub-pekerjaan oleh `2026_11_29_170946_convert_construction_points_to_substages`.
 
 ### 4.7 `ms_item_category`
 
@@ -486,6 +489,7 @@ Snapshot tahap project yang dibuat dari master workflow. Model: `TransProjectDt`
 | Kolom | Tipe ERD | Null | Keterangan |
 | --- | --- | --- | --- |
 | `project_hd_id` | bigint unsigned | tidak | FK ke `trans_project_hd.id`. |
+| `parent_id` | bigint unsigned | ya | FK ke `trans_project_dt.id` (`restrictOnDelete`). Terisi = sub-pekerjaan Konstruksi. |
 | `project_workflow_id` | bigint unsigned | ya | FK ke `ms_project_workflow.id`. Kosong untuk tahap manual. |
 | `sequence` | integer | tidak | Urutan tahap. |
 | `work_name` | varchar(128) | tidak | Nama tahap pada project. |
@@ -501,7 +505,9 @@ Snapshot tahap project yang dibuat dari master workflow. Model: `TransProjectDt`
 
 Saat status tahap `blocked` (label **Terkendala**), `notes` wajib berisi penjelasan kendala.
 
-Pada project Konstruksi tidak ada kolom `is_checked`: tahap dicentang = status `completed`, belum dicentang = `draft` (keputusan teknis no. 2, [bisnis-type/konstruksi.md](bisnis-type/konstruksi.md) §6). Migration: `2026_11_21_171941_add_checklist_columns_to_trans_project_dt_table`. Kolom `planning_dt_id` (paket B, migration `2026_11_21_232026_add_planning_dt_id_to_trans_project_dt_table`): FK nullable ke `trans_project_planning_dt.id`, terisi bila tahap dibuat dari planning final.
+Pada project Konstruksi tidak ada kolom `is_checked`: tahap dicentang = status `completed`, belum dicentang = `draft` (keputusan teknis no. 2, [bisnis-type/konstruksi.md](bisnis-type/konstruksi.md) §6). Migration: `2026_11_21_171941_add_checklist_columns_to_trans_project_dt_table`. Kolom `planning_dt_id` (paket B, migration `2026_11_21_232026_add_planning_dt_id_to_trans_project_dt_table`): FK nullable ke `trans_project_planning_dt.id`, terisi bila tahap dibuat dari planning final; setelah revisi difinalisasi menunjuk baris versi terbaru.
+
+Tahap bertingkat 2 level (Konstruksi, [task/konstruksi-bertingkat](task/konstruksi-bertingkat/README.md)): `parent_id` kosong = tahap, terisi = sub-pekerjaan; `sequence` tetap urutan datar (sub tepat di bawah tahapnya) dan nomor `1`/`1.1` dihitung (`HasTwoLevelStages::displayNumbers()`). Sub-pekerjaan menyimpan `progress_weight` 0; bobot efektifnya = bobot tahap ÷ jumlah sub (`effectiveWeights()`). Konsultan selalu `parent_id` kosong. Hanya baris daun yang dicentang; tahap induk Selesai otomatis bila semua sub selesai (`StageTree::syncParentCompletion`). Progres Konstruksi = `floor(Σ bobot efektif daun selesai)`.
 
 ### 4.20 `trans_project_monitoring`
 
@@ -544,10 +550,11 @@ Planning (baseline) project Konstruksi, paket B. Model: `TransProjectPlanningHd`
 | Kolom | Tipe | Null | Keterangan |
 | --- | --- | --- | --- |
 | `project_hd_id` | bigint unsigned | tidak | FK project Konstruksi. |
-| `version` | smallint unsigned | tidak | Nomor baseline, bawaan 1. Unique `(project_hd_id, version)`. Revisi versi 2 dst. belum ada (KS-14). |
+| `version` | smallint unsigned | tidak | Nomor versi, 1 = baseline. Unique `(project_hd_id, version)`. Versi 2 dst. = revisi (`CreatePlanningRevisionService`). `TransProjectHd::planning()` = versi terbaru, `finalPlanning()` = final terbaru (dasar Kurva S), `baselinePlanning()` = versi 1. |
 | `finalized_at` | datetime | ya | Waktu finalisasi. |
 | `finalized_by` | bigint unsigned | ya | FK `users`, pengguna yang memfinalisasi. |
 | `notes` | text | ya | Catatan planning. |
+| `revision_reason` | text | ya | Alasan revisi (wajib untuk versi > 1). Migration `2026_11_29_175030_add_revision_columns_to_project_planning_tables`. |
 | `status_id` | bigint unsigned | tidak | FK status tipe `planning` (`draft`, `final`). |
 
 ### 4.20c `trans_project_planning_dt`
@@ -557,12 +564,14 @@ Tahap planning. Model: `TransProjectPlanningDt`. Migration `2026_11_21_232025_cr
 | Kolom | Tipe | Null | Keterangan |
 | --- | --- | --- | --- |
 | `planning_hd_id` | bigint unsigned | tidak | FK planning. |
+| `parent_id` | bigint unsigned | ya | FK ke `trans_project_planning_dt.id` (`cascadeOnDelete`). Terisi = sub-pekerjaan. |
+| `revised_from_id` | bigint unsigned | ya | FK ke `trans_project_planning_dt.id` (`nullOnDelete`): baris versi sebelumnya yang disalin ke revisi; dipakai menyesuaikan tahap pelaksanaan saat revisi difinalisasi. |
 | `project_workflow_id` | bigint unsigned | ya | FK `ms_project_workflow`; kosong untuk tahap tambahan. |
 | `sequence` | smallint unsigned | tidak | Unique `(planning_hd_id, sequence)`. |
 | `work_name` | varchar(128) | tidak | Nama tahap. |
 | `work_detail` | json | ya | Daftar poin detail pekerjaan. |
-| `progress_weight` | tinyint unsigned | tidak | Bobot 1–100; total 100 saat finalisasi. |
-| `start_date` | date | ya | Wajib saat finalisasi; boleh kosong selama Draft. |
+| `progress_weight` | tinyint unsigned | tidak | Bobot tahap 1–100 (total tahap 100 saat finalisasi); sub-pekerjaan 0. |
+| `start_date` | date | ya | Wajib di baris daun saat finalisasi; boleh kosong selama Draft. Tahap yang punya sub = min tanggal sub (otomatis). |
 | `end_date` | date | ya | Idem; ≥ `start_date`, di dalam periode project. |
 | `notes` | text | ya | Catatan tahap. |
 

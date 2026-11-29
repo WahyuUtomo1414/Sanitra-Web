@@ -157,6 +157,17 @@ Pada Konstruksi, kondisi pekerjaan dipantau di level project (SRS 3.7.1), dan st
 
 Contoh kendala konstruksi: hujan menghentikan galian, material terlambat, izin lingkungan tertahan, perubahan desain dari klien.
 
+### 3.9 Tahap bertingkat (29 November 2026)
+
+Tahap Konstruksi bisa punya **sub-pekerjaan** (2 level: `1`, `1.1`). Rancangan dan keputusan K1–K11 ada di [task/konstruksi-bertingkat](../task/konstruksi-bertingkat/README.md). Ringkasnya:
+
+- Bobot hanya diisi di tahap; sub-pekerjaan mendapat bobot tahap ÷ jumlah sub (dihitung, tidak disimpan).
+- Tanggal diisi di sub-pekerjaan; tanggal tahap = rentang sub-nya.
+- Realisasi dicentang di baris daun (checkbox di kolom kanan). Tahap selesai otomatis bila semua sub selesai.
+- Progres project = Σ bobot efektif daun selesai, **dibulatkan ke bawah**; Kurva S memakai desimal.
+- Planning bisa direvisi (versi 2 dst.); baris yang sudah selesai atau ditagih tidak boleh dihapus di revisi. Kurva S memakai final terbaru dengan garis pembanding versi 1.
+- Konsultan tidak berubah: tetap datar.
+
 ## 4. Rumus Kurva S (paket C)
 
 Mengikuti SRS 3.7.4. Semua angka dalam persen bobot (0–100).

@@ -95,6 +95,10 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
   - Bagian D tidak bisa dipilih di master Daftar Pekerjaan IPAL.
   - Nama index kontrak layanan dipendekkan (batas 64 karakter MySQL).
 
+### Tahap bertingkat Konstruksi (branch `feat/konstruksi-tahap-bertingkat`, 29 November 2026)
+
+Paket 01–06 di [task/konstruksi-bertingkat](task/konstruksi-bertingkat/README.md) sudah dikerjakan: struktur `parent_id`, tab Tahap Pekerjaan bertingkat, planning bertingkat, checkbox centang + alert, progres dan Kurva S dari bobot efektif, Gantt + kartu ringkasan, grid jadwal, revisi planning, unduh/import Excel, salin planning. Konsultan tidak diubah selain `canViewForRecord` dua relation manager. Belum: migrate kolom revisi (pemilik project), uji manual pemilik project, regenerasi ERD setelah migrate, E2E (paket 07).
+
 ## 4. Pekerjaan terbuka
 
 1. **Perbaikan UI Konstruksi.** Ini sedang berjalan; pemilik project memulai dari halaman Planning.
