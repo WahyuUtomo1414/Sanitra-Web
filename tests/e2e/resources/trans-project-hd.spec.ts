@@ -1,10 +1,16 @@
-import { expect, test } from '@playwright/test';
-import { approvedOrder, createProject, fillProject, openTab, rolePage, rowWith } from '../flows/helpers/project-helpers';
+import { expect, test, type Locator } from '@playwright/test';
+import { approvedOrder, createProject, fillProject, openSeededKonsultanType, openTab, rolePage, rowWith } from '../flows/helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../flows/helpers/quotation-helpers';
 
 import { selectOption } from './master-resource';
 
 const projectIndex = '/dashboard/projects';
+
+/** Poin detail E2E cukup ditambahkan sekali; rerun tidak menumpuk poin yang sama di master. */
+async function hasPoint(points: Locator, value: string): Promise<boolean> {
+  const values = await points.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  return values.includes(value);
+}
 
 test('Akses daftar dan tombol Buat Project mengikuti role', async ({ page }, info) => {
   await page.goto(projectIndex);
@@ -27,12 +33,23 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
   const detail = 'Detail pekerjaan E2E Public Hearing';
 
   try {
-    await page.goto('/dashboard/project-workflows');
-    await page.getByRole('searchbox', { name: 'Cari' }).fill(workflowStage);
-    await rowWith(page, workflowStage).getByRole('link', { name: 'Ubah' }).click();
-    await page.getByRole('textbox', { name: 'Detail Pekerjaan' }).fill(detail);
-    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
-    await expect(page.getByText('Data berhasil disimpan')).toBeVisible();
+    // Tahap master Konsultan dikelola di halaman Tipe Project (relation manager Tahap Pekerjaan).
+    await openSeededKonsultanType(page, 'Ubah');
+    // Sel nama tahap memuat deskripsi juga, jadi baris dicari lewat teksnya.
+    const workflowRow = page.getByRole('row').filter({ hasText: workflowStage });
+    await workflowRow.getByRole('button', { name: 'Ubah', exact: true }).click();
+    const stageDialog = visibleDialog(page);
+    const points = stageDialog.getByPlaceholder('Tulis poin pekerjaan');
+    await expect(points.first()).toBeVisible();
+    if (!(await hasPoint(points, detail))) {
+      const count = await points.count();
+      await stageDialog.getByRole('button', { name: 'Tambah Poin' }).click();
+      // Tunggu baris poin baru dirender sebelum diisi, agar poin terakhir yang lama tidak tertimpa.
+      await expect(points).toHaveCount(count + 1);
+      await points.last().fill(detail);
+    }
+    await stageDialog.getByRole('button', { name: /^Simpan/ }).click();
+    await expect(workflowRow).toContainText(detail);
 
     const order = await approvedOrder(marketing);
     await ppic.goto(projectIndex + '/create');

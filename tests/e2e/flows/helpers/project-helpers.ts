@@ -137,3 +137,26 @@ export async function submitAndReloadStages(page: Page, dialog: Locator): Promis
 export function rowWith(page: Page, value: string): Locator {
   return page.getByRole('row').filter({ has: page.getByRole('cell', { name: value, exact: true }) });
 }
+
+/** Relation manager "Tahap Pekerjaan" di halaman Tipe Project tidak punya tab dan dimuat lazy saat masuk layar. */
+export async function openProjectTypeWorkflows(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  const heading = page.getByRole('heading', { name: 'Tahap Pekerjaan', exact: true });
+  for (let attempt = 0; attempt < 3 && !(await heading.isVisible()); attempt++) {
+    await page.mouse.wheel(0, 4000);
+    await page.waitForTimeout(500);
+  }
+  await expect(heading).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Buka tipe project Konsultan bawaan seeder (bukan tipe "E2E …" buatan spec lain) lewat link Lihat atau Ubah,
+ * lalu tunggu tabel tahapnya.
+ */
+export async function openSeededKonsultanType(page: Page, link: 'Lihat' | 'Ubah' = 'Lihat'): Promise<void> {
+  await page.goto('/dashboard/project-types');
+  await page.getByRole('searchbox', { name: 'Cari' }).fill('Konsultan');
+  await page.getByRole('row').filter({ hasText: 'Konsultan' }).filter({ hasNotText: 'E2E' }).first()
+    .getByRole('link', { name: link, exact: true }).click();
+  await openProjectTypeWorkflows(page);
+}

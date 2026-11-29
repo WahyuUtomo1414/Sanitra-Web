@@ -1,23 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { openProjectTypeWorkflows as openWorkflows, openSeededKonsultanType } from '../helpers/project-helpers';
 import { selectOption } from '../../resources/master-resource';
 import { visibleDialog } from '../helpers/quotation-helpers';
 import { rowAction, submitDialog, tableRow } from '../helpers/konstruksi-helpers';
 
 // Master tahap Konstruksi bertingkat (paket 02). Memakai tipe project baru agar master Konstruksi bawaan yang
 // dipakai spec lain tidak berubah. Tipe Konsultan tetap memakai tab tahap datar.
-
-/**
- * Halaman Tipe Project hanya punya satu relation manager (tanpa tab); isinya dimuat lazy saat masuk layar.
- */
-async function openWorkflows(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
-  const heading = page.getByRole('heading', { name: 'Tahap Pekerjaan', exact: true });
-  for (let attempt = 0; attempt < 3 && !(await heading.isVisible()); attempt++) {
-    await page.mouse.wheel(0, 4000);
-    await page.waitForTimeout(500);
-  }
-  await expect(heading).toBeVisible({ timeout: 15_000 });
-}
 
 test.describe('Master tahap Konstruksi', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-super-admin'));
@@ -61,10 +49,7 @@ test.describe('Master tahap Konstruksi', () => {
   });
 
   test('tipe Konsultan tetap memakai tahap datar tanpa sub-pekerjaan', async ({ page }) => {
-    await page.goto('/dashboard/project-types');
-    await page.getByRole('searchbox', { name: 'Cari' }).fill('Konsultan');
-    await page.getByRole('row').filter({ hasText: 'Konsultan' }).first().getByRole('link', { name: /Ubah|Edit/ }).click();
-    await openWorkflows(page);
+    await openSeededKonsultanType(page, 'Ubah');
     await expect(page.getByText('Pembentukan Tim').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sub', exact: true })).toHaveCount(0);
     await expect(page.getByText(/sub-pekerjaan/i)).toHaveCount(0);
