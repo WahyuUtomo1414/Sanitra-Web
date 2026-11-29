@@ -9,13 +9,18 @@ use App\Models\MsProjectWorkflow;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +41,9 @@ class WorkflowsRelationManager extends RelationManager
 
     /** Urutan tahap terhapus dipindah ke atas angka ini agar nomornya bisa dipakai lagi (unique type_id + sequence). */
     private const DELETED_SEQUENCE_OFFSET = 1_000_000;
+
+    /** @var array{stages: int, active: int, points: int, withoutDetail: int}|null */
+    private ?array $workflowSummaryCache = null;
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -79,16 +87,37 @@ class WorkflowsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('sequence')->label('No')->width('1%'),
                 TextColumn::make('name')->label('Nama Tahap')->wrap()
-                    ->description(fn (MsProjectWorkflow $record): ?string => $record->description),
+                    ->description(fn (MsProjectWorkflow $record): ?string => $record->description)
+                    ->summarize(Summarizer::make()->label('Jumlah tahap')
+                        ->using(fn (): string => sprintf('%d tahap', $this->workflowSummary()['stages']))),
                 TextColumn::make('progress_weight')->label('Bobot')->suffix('%')
                     ->summarize(Sum::make()->label('Total')->suffix('%')),
-                TextColumn::make('work_detail')->label('Detail Pekerjaan')->listWithLineBreaks()->bulleted()->placeholder('—')->wrap(),
-                IconColumn::make('active')->label('Aktif')->boolean(),
+                TextColumn::make('work_detail')->label('Detail Pekerjaan')->listWithLineBreaks()->bulleted()->placeholder('—')->wrap()
+                    ->summarize(Summarizer::make()->label('Jumlah poin')
+                        ->using(fn (): string => sprintf('%d poin (%d tahap tanpa detail)', $this->workflowSummary()['points'], $this->workflowSummary()['withoutDetail']))),
+                IconColumn::make('active')->label('Aktif')->boolean()
+                    ->summarize(Summarizer::make()->label('Aktif')
+                        ->using(fn (): string => sprintf('%d dari %d', $this->workflowSummary()['active'], $this->workflowSummary()['stages']))),
             ])
             ->headerActions([
                 CreateAction::make()->label('Tambah Tahap'),
             ])
             ->recordActions([
+                ViewAction::make()->label('Lihat')->schema([
+                    Grid::make(2)->schema([
+                        TextEntry::make('sequence')->label('Urutan'),
+                        TextEntry::make('progress_weight')->label('Bobot')->suffix('%'),
+                        TextEntry::make('name')->label('Nama Tahap'),
+                        IconEntry::make('active')->label('Aktif')->boolean(),
+                        TextEntry::make('description')->label('Deskripsi')->placeholder('—')->columnSpanFull(),
+                        TextEntry::make('work_detail')->label('Detail Pekerjaan')->listWithLineBreaks()->bulleted()
+                            ->placeholder('—')->columnSpanFull(),
+                        TextEntry::make('createdBy.name')->label('Dibuat Oleh')->placeholder('—')
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->created_at?->format('d M Y H:i')),
+                        TextEntry::make('updatedBy.name')->label('Diubah Oleh')->placeholder('—')
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->updated_by ? $record->updated_at?->format('d M Y H:i') : null),
+                    ]),
+                ]),
                 EditAction::make(),
                 DeleteAction::make()
                     ->using(function (MsProjectWorkflow $record): bool {
@@ -101,6 +130,25 @@ class WorkflowsRelationManager extends RelationManager
                         });
                     }),
             ]);
+    }
+
+    /**
+     * Angka ringkasan tabel, dihitung sekali per render.
+     *
+     * @return array{stages: int, active: int, points: int, withoutDetail: int}
+     */
+    private function workflowSummary(): array
+    {
+        return $this->workflowSummaryCache ??= (function (): array {
+            $workflows = $this->getOwnerRecord()->workflows()->get(['id', 'active', 'work_detail']);
+
+            return [
+                'stages' => $workflows->count(),
+                'active' => $workflows->where('active', true)->count(),
+                'points' => $workflows->sum(fn (MsProjectWorkflow $workflow): int => count($workflow->work_detail ?? [])),
+                'withoutDetail' => $workflows->filter(fn (MsProjectWorkflow $workflow): bool => blank($workflow->work_detail))->count(),
+            ];
+        })();
     }
 
     /**
