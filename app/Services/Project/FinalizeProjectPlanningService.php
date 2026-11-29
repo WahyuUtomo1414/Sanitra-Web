@@ -165,7 +165,8 @@ class FinalizeProjectPlanningService
 
             $execution = $matched[$stage->id] ?? null;
             if ($execution !== null) {
-                $execution->update($attributes);
+                // Muat ulang: sequence di DB sudah angka sementara, sedangkan model di memori masih memegang angka lama.
+                $execution->refresh()->update($attributes);
             } else {
                 $execution = $project->stages()->create([...$attributes, 'editable' => true, 'status_id' => $draftStatus]);
                 $created++;
