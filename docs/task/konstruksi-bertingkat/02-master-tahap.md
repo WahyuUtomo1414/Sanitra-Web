@@ -26,7 +26,7 @@ Kolom:
 | Detail | Jumlah sub-pekerjaan, mis. "2 sub-pekerjaan" | Poin teks (bila ada) |
 | Aktif | ikon | ikon |
 
-- Baris tahap bisa dilipat/dibuka (bawaan semua terbuka).
+- Sub-pekerjaan bisa disembunyikan lewat filter **Sembunyikan sub-pekerjaan** (pengganti lipat/buka per baris; tabel Filament tidak punya baris lipat yang bisa diseret).
 - Rangkuman: jumlah tahap, jumlah sub-pekerjaan, total bobot (harus 100%), jumlah aktif.
 
 ## 2.3 Aksi
@@ -49,6 +49,14 @@ Kolom:
 
 - Total bobot tahap aktif = 100 sebelum tipe dipakai (aturan lama BR-03, dihitung dari tahap saja).
 - Aturan 2 level dari 01 §1.3.
+
+## Hasil (29 November 2026)
+
+- `ConstructionWorkflowsRelationManager` baru, tampil hanya untuk tipe Konstruksi. `WorkflowsRelationManager` (Konsultan) hanya berubah di `canViewForRecord` (tidak tampil untuk Konstruksi).
+- Tambah Tahap tanpa kolom urutan: baris baru selalu di paling bawah, lalu diseret. Tambah Sub (aksi baris tahap) menaruh sub-pekerjaan di akhir tahapnya; validasi lewat `StageTree::assertValidParent`.
+- Seret: tahap membawa sub-pekerjaannya; sub-pekerjaan hanya berpindah di dalam tahapnya. Hapus tahap ikut menghapus sub-pekerjaannya.
+- Bobot efektif dihitung dari baris aktif saja (sub-pekerjaan nonaktif tidak ikut membagi).
+- Dicek di browser (MySQL lokal): 11 tahap + 8 sub, rangkuman "11 tahap, 8 sub-pekerjaan · Total 100% · Aktif 19 dari 19"; seret lalu dikembalikan; tambah sub uji (bobot jadi 1,67%) lalu dihapus dan dibersihkan; modal Lihat/Ubah sub-pekerjaan; tipe Konsultan tetap memakai tabel datar.
 
 ## Selesai bila
 

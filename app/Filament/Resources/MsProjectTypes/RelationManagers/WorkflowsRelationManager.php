@@ -30,6 +30,7 @@ use Illuminate\Validation\Rules\Unique;
 /**
  * Template tahap pekerjaan per tipe project. Disalin ke tahap project (Konsultan) atau ke planning (Konstruksi)
  * saat project dibuat. Support Service tidak memakai tahap, jadi tab ini disembunyikan untuk alur itu.
+ * Konstruksi memakai ConstructionWorkflowsRelationManager (tahap bertingkat).
  */
 class WorkflowsRelationManager extends RelationManager
 {
@@ -48,7 +49,7 @@ class WorkflowsRelationManager extends RelationManager
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         return $ownerRecord instanceof MsProjectType
-            && $ownerRecord->category !== ProjectCategory::SupportService
+            && ! in_array($ownerRecord->category, [ProjectCategory::SupportService, ProjectCategory::Konstruksi], true)
             && parent::canViewForRecord($ownerRecord, $pageClass);
     }
 

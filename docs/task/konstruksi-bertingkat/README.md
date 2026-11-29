@@ -55,8 +55,8 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 
 | No | File | Isi | Status |
 | --- | --- | --- | --- |
-| 01 | [01-struktur-data.md](01-struktur-data.md) | Migration `parent_id`, model, migrasi poin → sub-pekerjaan, seeder | Kode selesai, menunggu `migrate` |
-| 02 | [02-master-tahap.md](02-master-tahap.md) | Tab Tahap Pekerjaan bertingkat di Tipe Project (Konstruksi) | Belum |
+| 01 | [01-struktur-data.md](01-struktur-data.md) | Migration `parent_id`, model, migrasi poin → sub-pekerjaan, seeder | Selesai (migrate sudah dijalankan) |
+| 02 | [02-master-tahap.md](02-master-tahap.md) | Tab Tahap Pekerjaan bertingkat di Tipe Project (Konstruksi) | Selesai |
 | 03 | [03-planning.md](03-planning.md) | Planning Draft bertingkat, finalisasi | Belum |
 | 04 | [04-pelaksanaan-progres.md](04-pelaksanaan-progres.md) | Centang daun, progres, Kurva S, tab tahap Konstruksi tersendiri | Belum |
 | 05 | [05-gantt-ringkasan.md](05-gantt-ringkasan.md) | Gantt dan kartu ringkasan di halaman project | Belum |
