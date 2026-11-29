@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { registerMasterResourceTests, selectOption } from './master-resource';
 import { rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation } from '../flows/helpers/quotation-helpers';
+import { CONSTRUCTION_ORDER } from '../flows/helpers/konstruksi-helpers';
 
 registerMasterResourceTests({
   slug: 'project-types',
@@ -42,7 +43,7 @@ test.describe('Alur kerja tipe project', () => {
       await expect(page.getByText('Tidak dapat diubah setelah tipe dipakai.')).toBeVisible();
 
       // Pilihan, tabel, dan infolist quotation memakai label "nama (alur kerja)".
-      const quotation = await createDraftQuotation(marketing, undefined, label);
+      const quotation = await createDraftQuotation(marketing, undefined, label, CONSTRUCTION_ORDER.item);
       await expect(marketing.getByText(label, { exact: true }).first()).toBeVisible();
       await marketing.goto('/dashboard/quotations');
       await marketing.getByRole('searchbox', { name: 'Cari' }).fill(quotation.code);

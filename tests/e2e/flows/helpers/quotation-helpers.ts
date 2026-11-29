@@ -47,6 +47,8 @@ export async function createDraftQuotation(
   page: Page,
   terms: [string, string, string][] = [['Termin Awal', '40', '20'], ['Pelunasan', '60', '100']],
   projectType = 'Konsultan',
+  // Pilihan item disaring per alur kerja: quotation Konstruksi memakai item Konstruksi. Bawaan = item Konsultan.
+  item: { name: string; unit: string } = { name: itemName, unit: unitName },
 ) {
   const suffix = randomUUID();
   const clientName = 'Klien E2E Quotation ' + suffix;
@@ -77,14 +79,14 @@ export async function createDraftQuotation(
   await page.getByRole('button', { name: /^Buat item$/i }).click();
 
   const itemDialog = visibleDialog(page);
-  await selectOption(page, 'Item', itemName);
-  await selectOption(page, 'Unit', unitName);
+  await selectOption(page, 'Item', item.name);
+  await selectOption(page, 'Unit', item.unit);
   await itemDialog.getByRole('spinbutton', { name: 'Jumlah' }).fill('2');
   await itemDialog.getByRole('textbox', { name: 'Harga Satuan' }).fill('1000000');
   await submitCreate(itemDialog);
 
   await expect(itemDialog).toBeHidden();
-  await expect(page.getByRole('row').filter({ hasText: itemName })).toContainText('Rp 2.000.000');
+  await expect(page.getByRole('row').filter({ hasText: item.name })).toContainText('Rp 2.000.000');
 
   await page.getByRole('tab', { name: 'Skema Termin' }).click();
   for (const [name, percentage, threshold] of terms) {

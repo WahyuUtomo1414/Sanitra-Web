@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { registerMasterResourceTests } from './master-resource';
 import { rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation, visibleDialog } from '../flows/helpers/quotation-helpers';
+import { CONSTRUCTION_ORDER } from '../flows/helpers/konstruksi-helpers';
 
 // Template Termin (docs/task/termin/README.md): master CRUD, validasi skema, dan "Pakai Template" di quotation.
 // Ditulis 24 November 2026.
@@ -98,7 +99,7 @@ test.describe('Template Termin', () => {
 
     try {
       // Konstruksi: hanya template Konstruksi yang tampil; termin manual diganti 4 termin template.
-      const quotation = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], 'Konstruksi');
+      const quotation = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], 'Konstruksi', CONSTRUCTION_ORDER.item);
       const { dialog, options } = await openApplyTemplate(marketing, quotation.editUrl);
       expect(options).toContain(KONSTRUKSI_TEMPLATE);
       expect(options).not.toContain(KONSULTAN_TEMPLATE);

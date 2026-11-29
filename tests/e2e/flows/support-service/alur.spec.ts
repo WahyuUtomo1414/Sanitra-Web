@@ -16,7 +16,8 @@ function currentStartLabel(): string {
 }
 
 async function supportServiceOrder(marketing: Page): Promise<{ code: string; url: string }> {
-  const quotation = await createDraftQuotation(marketing, [], 'Support Service');
+  // Pilihan item disaring per alur kerja: Support Service memakai item Layanan Maintenance.
+  const quotation = await createDraftQuotation(marketing, [], 'Support Service', { name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket' });
 
   await marketing.goto(quotation.editUrl);
   await marketing.getByRole('tab', { name: 'Skema Termin' }).click();

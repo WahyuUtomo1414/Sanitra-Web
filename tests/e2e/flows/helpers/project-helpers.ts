@@ -15,13 +15,14 @@ export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
 type OrderOptions = {
   projectType?: string;
   terms?: [string, string, string][];
+  item?: { name: string; unit: string };
 };
 
 /**
  * Bawaan: quotation Konsultan dengan termin 40% (threshold 20) dan 60% (threshold 100), seperti sebelumnya.
  */
 export async function approvedOrder(marketing: Page, options: OrderOptions = {}): Promise<{ code: string; url: string }> {
-  const quotation = await createDraftQuotation(marketing, options.terms, options.projectType);
+  const quotation = await createDraftQuotation(marketing, options.terms, options.projectType, options.item);
   await sendQuotation(marketing);
   await confirmAction(marketing, 'Setujui Penawaran', 'Ya, setujui');
   const row = await searchOrders(marketing, quotation.code);
