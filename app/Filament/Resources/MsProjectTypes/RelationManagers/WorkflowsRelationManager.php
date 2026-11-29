@@ -19,6 +19,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Unique;
 
 /**
@@ -71,8 +72,9 @@ class WorkflowsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description('Total bobot tahap aktif harus 100% sebelum tipe ini dipakai membuat project.')
+            ->description('Total bobot tahap aktif harus 100% sebelum tipe ini dipakai membuat project. Seret ikon urutan untuk menaikkan atau menurunkan tahap.')
             ->defaultSort('sequence')
+            ->reorderable('sequence', fn (): bool => $this->canReorderWorkflows())
             ->paginated(false)
             ->columns([
                 TextColumn::make('sequence')->label('No')->width('1%'),
@@ -90,10 +92,56 @@ class WorkflowsRelationManager extends RelationManager
                 EditAction::make(),
                 DeleteAction::make()
                     ->using(function (MsProjectWorkflow $record): bool {
-                        $record->update(['sequence' => self::DELETED_SEQUENCE_OFFSET + $record->getKey()]);
+                        return DB::transaction(function () use ($record): bool {
+                            $record->update(['sequence' => self::DELETED_SEQUENCE_OFFSET + $record->getKey()]);
+                            $deleted = (bool) $record->delete();
+                            $this->resequence($this->getOwnerRecord()->workflows()->orderBy('sequence')->pluck('id')->all());
 
-                        return (bool) $record->delete();
+                            return $deleted;
+                        });
                     }),
             ]);
+    }
+
+    /**
+     * Urutan baru dari seret-lepas. Bawaan Filament mengubah urutan baris satu per satu sehingga bentrok dengan
+     * unique (type_id, sequence); di sini semua tahap dipindah ke angka sementara dulu, baru diberi 1..n.
+     *
+     * @param  array<int, int|string>  $order
+     */
+    public function reorderTable(array $order, int|string|null $draggedRecordKey = null): void
+    {
+        abort_unless($this->canReorderWorkflows(), 403);
+
+        $activeIds = $this->getOwnerRecord()->workflows()->pluck('id')->map(fn (int $id): string => (string) $id);
+        $order = array_values(array_map('strval', $order));
+
+        if (count($order) !== $activeIds->count() || $activeIds->diff($order)->isNotEmpty()) {
+            return;
+        }
+
+        $this->resequence($order);
+    }
+
+    private function canReorderWorkflows(): bool
+    {
+        return (bool) auth()->user()?->can('Update:MsProjectWorkflow');
+    }
+
+    /** @param  array<int, int|string>  $orderedIds  ID tahap aktif dalam urutan baru. */
+    private function resequence(array $orderedIds): void
+    {
+        DB::transaction(function () use ($orderedIds): void {
+            $workflows = $this->getOwnerRecord()->workflows();
+            $temporary = self::DELETED_SEQUENCE_OFFSET / 2;
+
+            foreach ($orderedIds as $id) {
+                (clone $workflows)->whereKey($id)->update(['sequence' => ++$temporary]);
+            }
+
+            foreach (array_values($orderedIds) as $index => $id) {
+                (clone $workflows)->whereKey($id)->update(['sequence' => $index + 1]);
+            }
+        });
     }
 }
