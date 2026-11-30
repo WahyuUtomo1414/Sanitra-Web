@@ -103,10 +103,6 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       await sub.getByRole('textbox', { name: 'Nama Sub-pekerjaan' }).fill('Galian manual');
       await submitDialog(ppic, sub, 'Simpan');
       await expect(planningRow(ppic, '3.1')).toContainText('Galian manual');
-      if (await ppic.getByRole('button', { name: 'Susun Jadwal Otomatis', exact: true }).count()) {
-        await ppic.getByRole('button', { name: 'Susun Jadwal Otomatis', exact: true }).click();
-        await submitDialog(ppic, visibleDialog(ppic), 'Ya, susun');
-      }
       await expect(ppic.getByText('Siap difinalisasi')).toBeVisible();
       await finalizePlanning(ppic);
 

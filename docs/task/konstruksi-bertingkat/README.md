@@ -63,7 +63,7 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 | 05 | [05-gantt-ringkasan.md](05-gantt-ringkasan.md) | Gantt dan kartu ringkasan di halaman project | Selesai |
 | 06 | [06-kemudahan-input.md](06-kemudahan-input.md) | Grid seret, revisi planning, import/unduh Excel, salin planning | Selesai, revisi menunggu `migrate` |
 | 07 | [07-penutup.md](07-penutup.md) | Docs, ERD, uji regresi Konsultan, E2E | Belum |
-| 08 | [08-planning-gantt-terpadu.md](08-planning-gantt-terpadu.md) | Planning dan Gantt satu card, Gantt diperbesar, geser tanpa kalender, menu ⋯, hapus Susun Jadwal Otomatis, data uji E2E ringkas | Belum (task disusun 30 Nov 2026) |
+| 08 | [08-planning-gantt-terpadu.md](08-planning-gantt-terpadu.md) | Planning dan Gantt satu card, Gantt diperbesar, geser tanpa kalender, menu ⋯, hapus Susun Jadwal Otomatis, data uji E2E ringkas | Selesai (30 Nov 2026) |
 
 ## Yang dijalankan pemilik project
 

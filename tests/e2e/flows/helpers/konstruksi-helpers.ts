@@ -16,6 +16,9 @@ export const CONSTRUCTION_ORDER = {
   item: { name: 'Pembangunan Sistem IPAL Biofilter', unit: 'Paket' },
 };
 
+/** Tipe Konstruksi kecil khusus E2E (E2eKonstruksiRingkasSeeder): 4 tahap, 5 baris dijadwalkan. */
+export const COMPACT_ORDER = { ...CONSTRUCTION_ORDER, projectType: 'Konstruksi Ringkas E2E (Konstruksi)' };
+
 /**
  * Pohon tahap Konstruksi dari ProjectSeeder: nomor tampilan → nama. Tahap 1, 2, dan 7 punya sub-pekerjaan,
  * sehingga ada 16 baris daun (yang dicentang).
@@ -50,11 +53,6 @@ export function addDays(date: Date, days: number): Date {
   const result = new Date(date);
   result.setDate(result.getDate() + days);
   return result;
-}
-
-/** Tanggal ISO lokal (YYYY-MM-DD), untuk input type=date di Gantt. */
-export function isoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -92,7 +90,7 @@ export async function createPlanningProject(page: Page, orderUrl: string, period
   await chooseFullDate(page, 'Tanggal Selesai', period.end);
   await submitCreate(page);
   await expect(page).toHaveURL(/\/projects\/\d+\/planning$/);
-  await expect(planningRow(page, '1')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tahap & jadwal' })).toBeVisible();
 
   return page.url().replace(/\/planning$/, '');
 }
@@ -106,9 +104,10 @@ export function tableRow(page: Page, number: string): Locator {
 
 export const planningRow = tableRow;
 
-/** Aksi baris tabel Filament (Sub, Ubah, Hapus, Lihat, Override). */
+/** Aksi baris tabel Filament (Sub, Ubah, Hapus, Lihat, Override). Di halaman Planning pindah ke tampilan Tabel dulu. */
 export async function rowAction(page: Page, number: string, action: string | RegExp): Promise<Locator> {
   await page.waitForLoadState('networkidle');
+  await showPlanningView(page, 'Tabel');
   // Eksak: sel tabel juga berupa tombol (mis. "1 sub-pekerjaan"), jadi "Sub" tidak boleh cocok sebagian.
   await tableRow(page, number).getByRole('button', { name: action, exact: typeof action === 'string' }).first().click();
   const dialog = visibleDialog(page);
@@ -127,12 +126,119 @@ export async function submitDialog(page: Page, dialog: Locator, label: string | 
   await response;
 }
 
-/** Susun jadwal otomatis untuk baris yang belum bertanggal (berurutan, durasi sebanding bobot). */
-export async function fillEmptyDates(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Susun Jadwal Otomatis', exact: true }).click();
+/**
+ * Pindah tampilan card Planning (Gantt / Tabel). Pilihan diingat per sesi login; tidak melakukan apa-apa di luar
+ * halaman Planning.
+ */
+export async function showPlanningView(page: Page, view: 'Gantt' | 'Tabel'): Promise<void> {
+  if (! /\/planning$/.test(new URL(page.url()).pathname)) {
+    return;
+  }
+
+  const ganttShown = await page.locator('.sanitra-gantt').count() > 0;
+  if (ganttShown === (view === 'Gantt')) {
+    return;
+  }
+
+  const response = page.waitForResponse((r) => r.url().includes('/livewire') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: view, exact: true }).click();
+  await response;
+  await expect(page.locator('.sanitra-gantt')).toHaveCount(view === 'Gantt' ? 1 : 0);
+}
+
+/** Baris Gantt halaman Planning berdasarkan nomor tampilannya ("1", "1.1"). */
+export function ganttRow(page: Page, number: string): Locator {
+  return page.locator(`.sanitra-gantt-row[data-stage="${number}"]`);
+}
+
+/** Lebar satu hari di skala Hari (px), sama dengan dayWidth() di gantt.blade.php. */
+const GANTT_DAY = 34;
+
+/**
+ * Gulir baris ke layar (lewat kolom kiri, agar timeline tidak ikut tergulir ke samping), lalu kembalikan timeline ke
+ * hari ke-0. Gantt menggulir ke "hari ini" saat dibuka, dan hari ke-0 harus terlihat di samping kolom kiri.
+ */
+async function resetGanttScroll(page: Page, target: Locator): Promise<void> {
+  await target.locator('xpath=ancestor::div[contains(@class, "sanitra-gantt-row")][1]').locator('.sanitra-gantt-left').scrollIntoViewIfNeeded();
+  await page.locator('.sanitra-gantt-scroll').evaluate((scroller) => { scroller.scrollLeft = 0; });
+}
+
+/** Seret mouse di area jadwal satu baris dari hari ke-`from` sampai ke-`to` (0 = tanggal mulai Gantt). */
+async function dragAcrossDays(page: Page, target: Locator, origin: Locator, from: number, to: number): Promise<void> {
+  await resetGanttScroll(page, target);
+  const box = await origin.boundingBox();
+  const targetBox = await target.boundingBox();
+  if (box === null || targetBox === null) {
+    throw new Error('Baris Gantt tidak terlihat.');
+  }
+
+  const y = targetBox.y + targetBox.height / 2;
+  const response = page.waitForResponse((r) => r.url().includes('/livewire') && r.request().method() === 'POST');
+  await page.mouse.move(box.x + (from + 0.5) * GANTT_DAY, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + (to + 0.5) * GANTT_DAY, y, { steps: 6 });
+  await page.mouse.up();
+  await response;
+}
+
+/** Isi tanggal baris kosong dengan klik lalu seret di barisnya (hari ke-`from` s.d. ke-`to`). */
+export async function drawSchedule(page: Page, number: string, from: number, to: number): Promise<void> {
+  await showPlanningView(page, 'Gantt');
+  const track = ganttRow(page, number).locator('.sanitra-gantt-track.is-drawable');
+  await dragAcrossDays(page, track, track, from, to);
+  await expect(ganttRow(page, number).locator('.sanitra-gantt-empty')).toHaveCount(0);
+}
+
+/**
+ * Seret bar yang sudah bertanggal sejauh `days` hari: `move` = badan bar, `start`/`end` = ujung kiri/kanan.
+ */
+export async function dragBar(page: Page, number: string, mode: 'move' | 'start' | 'end', days: number): Promise<void> {
+  await showPlanningView(page, 'Gantt');
+  const bar = ganttRow(page, number).locator('.sanitra-gantt-bar.is-draggable');
+  const grip = mode === 'move' ? bar.locator('.sanitra-gantt-bar-label') : bar.locator(`[data-handle="${mode}"]`);
+  await resetGanttScroll(page, bar);
+  const box = await grip.boundingBox();
+  if (box === null) {
+    throw new Error(`Bar ${number} tidak terlihat.`);
+  }
+
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const response = page.waitForResponse((r) => r.url().includes('/livewire') && r.request().method() === 'POST');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + days * GANTT_DAY, y, { steps: 6 });
+  await expect(ganttRow(page, number).locator('.sanitra-gantt-drag-label')).toBeVisible();
+  await page.mouse.up();
+  await response;
+}
+
+/** Buka menu ⋯ baris Gantt lalu pilih item; kembalikan modal yang terbuka. */
+export async function ganttAction(page: Page, number: string, item: string | RegExp): Promise<Locator> {
+  await showPlanningView(page, 'Gantt');
+  await page.waitForLoadState('networkidle');
+  await ganttRow(page, number).locator('.sanitra-gantt-dots').click();
+  await ganttRow(page, number).getByRole('menuitem', { name: item }).click();
   const dialog = visibleDialog(page);
-  await submitDialog(page, dialog, 'Ya, susun');
-  await expect(page.getByText(/pekerjaan dijadwalkan\./).last()).toBeVisible();
+  await expect(dialog.getByRole('heading').first()).toBeVisible();
+
+  return dialog;
+}
+
+/**
+ * Jadwalkan semua baris yang belum bertanggal dengan seret di Gantt (tanpa isi tanggal otomatis, paket 08 §8.6).
+ * Baris ke-k mendapat hari ke-2k s.d. 2k+1 (berulang tiap 6 baris agar tetap di area yang terlihat).
+ */
+export async function scheduleEmptyRows(page: Page): Promise<void> {
+  await showPlanningView(page, 'Gantt');
+  for (let index = 0; ; index++) {
+    const empty = page.locator('.sanitra-gantt-row:has(.sanitra-gantt-track.is-drawable)').first();
+    if (await empty.count() === 0) {
+      break;
+    }
+    const number = await empty.getAttribute('data-stage');
+    await drawSchedule(page, number ?? '', (index % 6) * 2, (index % 6) * 2 + 1);
+  }
   await expect(page.getByText('Siap difinalisasi')).toBeVisible();
 }
 
@@ -144,11 +250,11 @@ export async function finalizePlanning(page: Page): Promise<void> {
 }
 
 /**
- * Project Konstruksi siap dicentang: planning dari master, tanggal diisi otomatis, lalu difinalisasi.
+ * Project Konstruksi siap dicentang: planning dari master, semua baris dijadwalkan lewat seret Gantt, lalu difinalisasi.
  */
 export async function createConstructionProject(page: Page, orderUrl: string): Promise<string> {
   const project = await createPlanningProject(page, orderUrl);
-  await fillEmptyDates(page);
+  await scheduleEmptyRows(page);
   await finalizePlanning(page);
   await expect(page).toHaveURL(project);
 

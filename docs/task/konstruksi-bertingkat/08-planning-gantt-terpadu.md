@@ -1,6 +1,6 @@
 # 08 — Planning dan Gantt dalam Satu Card
 
-Diminta pemilik project 30 November 2026 setelah uji browser Konstruksi. Status: **Belum dikerjakan**, menunggu persetujuan task ini.
+Diminta pemilik project 30 November 2026 setelah uji browser Konstruksi. Status: **Selesai** (lihat Hasil di bawah).
 
 ![Gambaran Planning + Gantt terpadu](mockup/08-planning-gantt-terpadu.png)
 
@@ -136,3 +136,14 @@ Permintaan pemilik project: E2E memakai data uji yang **sedikit tapi menggambark
   8. finalisasi ditolak selama masih ada baris kosong, lalu berhasil setelah semua terisi;
   9. Planning Final dalam mode baca.
 - Helper `fillEmptyDates` di `tests/e2e/flows/helpers/konstruksi-helpers.ts` diganti helper isi tanggal lewat modal Ubah per baris. Helper ini juga dipakai spec lain (`finalizePlanning`, dan `revisi-excel.spec.ts` baris ±106). Spec pelaksanaan, revisi, dan BAST sebaiknya pindah ke tipe E2E ini supaya cepat. Kalau tetap memakai master bawaan, isi tanggalnya lewat import Excel atau salin planning.
+
+## Hasil (30 November 2026)
+
+- **8.1** Card **Tahap & jadwal** dengan tombol **Gantt | Tabel** dan **+ Tahap** di kepala card. Pilihan tampilan disimpan di sesi login (`#[Session] $planningView`), bukan `localStorage`, supaya tidak perlu JavaScript tambahan. Section **Ringkasan** (status, periode, finalisasi, catatan) tetap di atas. Ringkasan jumlah/bobot/tanggal ada di footer Gantt, dan baris ringkasan tabel tetap ada di tampilan Tabel.
+- **8.2** Gantt lebih besar (baris 46 px, hari 34 px). Kolom kiri: No, Tahap, Bobot, ⋯. Tahap induk tampil sebagai bar ringkasan gelap; hari Minggu berlatar merah tipis; hari ini bergaris hijau. Detail project ikut tampilan baru dalam mode baca, dengan bar Realisasi tetap ada.
+- **8.3** Klik nama atau nomor tahap menyorot baris (Alpine, tanpa request).
+- **8.4** Bar daun bisa digeser, ditarik ujung kiri (`moveStage` mode `start`, baru), atau ditarik ujung kanan. Label `13 Des – 17 Des · 5 hari` muncul selama diseret. Input `type=date` di Gantt dihapus. `updateStageDates` tetap dipakai untuk mengisi baris kosong dengan seret.
+- **8.5** Menu ⋯ memanggil aksi halaman `ganttAddSubStage`, `ganttEditStage`, dan `ganttDeleteStage`. Ketiganya memakai konfigurasi yang sama dengan aksi tabel (`configure*StageAction`). Halaman ber-tabel hanya merender wadah modal Filament di dalam tabel, jadi Gantt merender `<x-filament-actions::modals />` sendiri (`withActionModals`).
+- **Script seret** (`ganttDraw`, `ganttDrag`, `ganttDates`) dipindah ke `resources/views/filament/hooks/gantt-scripts.blade.php` (render hook `HEAD_END` panel). Script di HTML yang disisipkan Livewire tidak dijalankan browser, sehingga dulu seret mati setelah pindah dari tampilan Tabel ke Gantt. Ditemukan lewat E2E revisi.
+- **8.6** Tombol Susun Jadwal Otomatis, `SaveProjectPlanningService::fillEmptyDates()`, dan `suggestedStartDate()` dihapus. Tahap baru dan modal Ubah tidak lagi mengisi tanggal bawaan, kecuali sub-pekerjaan baru yang mewarisi tanggal tahap induknya.
+- **E2E:** seeder `E2eKonstruksiRingkasSeeder` (tipe "Konstruksi Ringkas E2E", hanya dipanggil `tests/e2e/start-server.sh`). `planning.spec.ts` ditulis ulang untuk 9 alur di atas. Helper baru: `showPlanningView`, `ganttRow`, `drawSchedule`, `dragBar`, `ganttAction`, dan `scheduleEmptyRows`. Spec pelaksanaan, revisi, dan BAST tetap memakai master bawaan; tanggalnya diisi dengan seret lewat `scheduleEmptyRows`.

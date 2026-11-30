@@ -6,7 +6,6 @@ use App\Enums\Status\PlanningStatus;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
 use App\Models\TransProjectPlanningHd;
-use Carbon\CarbonInterface;
 use Closure;
 use DomainException;
 use Illuminate\Support\Collection;
@@ -161,90 +160,6 @@ class SaveProjectPlanningService
             $position = $orderedIds->flip();
             $this->resequence($planning, $this->treeOrder($planning, $stages->sortBy(fn (TransProjectPlanningDt $stage): int => $position[$stage->id])->values()));
         });
-    }
-
-    /**
-     * Susun jadwal otomatis untuk baris daun yang belum bertanggal: berurutan (tidak tumpang tindih) mulai sehari
-     * setelah baris bertanggal terakhir selesai (atau tanggal mulai project) sampai tanggal selesai project, dengan
-     * durasi sebanding bobot efektifnya. Baris yang sudah bertanggal tidak diubah; tanggal tahap induk dihitung
-     * ulang sesudahnya. Bila sisa hari lebih sedikit dari jumlah baris, jadwal memakai seluruh periode project.
-     * Mengembalikan jumlah baris yang diisi.
-     */
-    public function fillEmptyDates(TransProjectPlanningHd $planning): int
-    {
-        return $this->mutate($planning, function (TransProjectPlanningHd $planning, TransProjectHd $project): int {
-            $stages = $planning->stages()->lockForUpdate()->get();
-            $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id')->unique();
-            $weights = TransProjectPlanningDt::effectiveWeights($stages);
-            $byId = $stages->keyBy('id');
-            $leaves = collect($this->treeOrder($planning, $stages))
-                ->reject(fn (int $id): bool => $parentIds->contains($id))
-                ->map(fn (int $id): TransProjectPlanningDt => $byId[$id]);
-            $empty = $leaves->filter(fn (TransProjectPlanningDt $stage): bool => $stage->start_date === null || $stage->end_date === null)->values();
-
-            if ($empty->isEmpty()) {
-                return 0;
-            }
-
-            $projectStart = $project->start_date->copy()->startOfDay();
-            $projectEnd = $project->end_date->copy()->startOfDay();
-            $lastEnd = $leaves->whereNotNull('end_date')->max('end_date');
-            $windowStart = $lastEnd !== null && $lastEnd->lt($projectEnd) ? $lastEnd->copy()->addDay()->startOfDay() : $projectStart;
-            $days = (int) $windowStart->diffInDays($projectEnd) + 1;
-            if ($days < $empty->count()) {
-                $windowStart = $projectStart;
-                $days = (int) $projectStart->diffInDays($projectEnd) + 1;
-            }
-
-            $total = $empty->sum(fn (TransProjectPlanningDt $stage): float => max($weights[$stage->id] ?? 0.0, 0.0));
-            $share = fn (TransProjectPlanningDt $stage): float => $total > 0 ? max($weights[$stage->id] ?? 0.0, 0.0) / $total : 1 / $empty->count();
-
-            $cumulative = 0.0;
-            $nextFrom = 0;
-            foreach ($empty as $index => $stage) {
-                $from = min($nextFrom, $days - 1);
-                $cumulative += $share($stage);
-                $to = $index === $empty->count() - 1 ? $days - 1 : max($from, (int) round($cumulative * $days) - 1);
-                $nextFrom = $to + 1;
-
-                $stage->update([
-                    'start_date' => $stage->start_date ?? $windowStart->copy()->addDays(min($from, $days - 1)),
-                    'end_date' => $stage->end_date ?? $windowStart->copy()->addDays(min($to, $days - 1)),
-                ]);
-            }
-
-            $this->syncParentDates($planning);
-
-            return $empty->count();
-        });
-    }
-
-    /**
-     * Tanggal Mulai bawaan untuk tahap baru atau tahap tanpa tanggal: sehari setelah tahap terakhir sebelum
-     * urutan $beforeSequence (null = semua tahap) yang punya tanggal selesai. Hanya nilai bawaan; PPIC tetap
-     * boleh mengubahnya, termasuk menyusun tahap yang tumpang tindih.
-     */
-    public function suggestedStartDate(TransProjectPlanningHd $planning, TransProjectHd $project, ?int $beforeSequence = null): CarbonInterface
-    {
-        $previousEnd = $planning->stages()
-            ->leaves()
-            ->when($beforeSequence !== null, fn ($query) => $query->where('sequence', '<', $beforeSequence))
-            ->whereNotNull('end_date')
-            ->reorder('sequence', 'desc')
-            ->first()?->end_date;
-
-        return self::nextStartDate($previousEnd, $project);
-    }
-
-    /**
-     * Sehari setelah $previousEnd agar tidak ada hari yang dihitung dua tahap di Kurva S. Tanpa tahap
-     * sebelumnya, atau bila hasilnya melewati tanggal selesai project, kembali ke tanggal mulai project.
-     */
-    private static function nextStartDate(?CarbonInterface $previousEnd, TransProjectHd $project): CarbonInterface
-    {
-        $next = $previousEnd?->copy()->addDay();
-
-        return $next !== null && $next->lte($project->end_date) ? $next : $project->start_date->copy();
     }
 
     public function saveNotes(TransProjectPlanningHd $planning, ?string $notes): void

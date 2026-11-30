@@ -47,6 +47,11 @@ class DashboardPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn () => view('filament.hooks.admin-theme'),
             )
+            // Sebelum Alpine berjalan, supaya x-data="ganttDraw(...)" sudah terdefinisi saat halaman dimuat.
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn () => view('filament.hooks.gantt-scripts'),
+            )
             // Transaksi harian di atas, data referensi di bawah (dilipat bawaan).
             ->navigationGroups([
                 NavigationGroup::make('Penjualan'),

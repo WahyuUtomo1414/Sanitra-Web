@@ -72,7 +72,7 @@ Bila dokumen bertentangan dengan kode, laporkan; jangan menebak.
   - Tambah dan Ubah lewat modal. Tanggal kosong terisi periode project.
   - Hapus, urutkan dengan seret (tombol ⇅), tombol **Isi Tanggal Kosong**, dan **Ubah Catatan**.
   - Setiap aksi langsung tersimpan; tombol Simpan Draft sudah dihapus.
-  - `SaveProjectPlanningService` sekarang per tahap: `saveStage`, `deleteStage`, `reorderStages`, `fillEmptyDates`, `saveNotes`. Method `execute` lama dihapus.
+  - `SaveProjectPlanningService` sekarang per tahap: `saveStage`, `deleteStage`, `reorderStages`, `saveNotes`. Method `execute` lama dihapus; `fillEmptyDates` dihapus di paket 08 (tanpa isi tanggal otomatis).
   - Pesan tahap tanpa tanggal diringkas menjadi rentang ("Tahap 1–11 belum punya tanggal.").
   - Catatan: `sequence` punya unique `(planning_hd_id, sequence)` yang juga mengenai baris soft delete, jadi `resequence()` memindah semua baris ke angka sementara dulu.
 - **Tanggal tahap pelaksanaan:**
