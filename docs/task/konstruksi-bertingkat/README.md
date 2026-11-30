@@ -48,6 +48,7 @@ Gambar rincian ada di [mockup/](mockup/) dan ditautkan dari tiap paket. Sumberny
 | `04-pelaksanaan-centang.png`, `04-modal-tandai-selesai.png`, `04-alert-centang.png` | 04 |
 | `05-project-gantt.png` | 05 |
 | `06-planning-grid-seret.png` | 06 |
+| `08-planning-gantt-terpadu.png` (dirender Playwright, bukan `render.sh`) | 08 |
 
 ## Urutan paket
 
@@ -62,6 +63,7 @@ Paket 01–04 dikerjakan **berurutan dalam satu rangkaian**; jangan berhenti di 
 | 05 | [05-gantt-ringkasan.md](05-gantt-ringkasan.md) | Gantt dan kartu ringkasan di halaman project | Selesai |
 | 06 | [06-kemudahan-input.md](06-kemudahan-input.md) | Grid seret, revisi planning, import/unduh Excel, salin planning | Selesai, revisi menunggu `migrate` |
 | 07 | [07-penutup.md](07-penutup.md) | Docs, ERD, uji regresi Konsultan, E2E | Belum |
+| 08 | [08-planning-gantt-terpadu.md](08-planning-gantt-terpadu.md) | Planning dan Gantt satu card, Gantt diperbesar, geser tanpa kalender, menu ⋯, hapus Susun Jadwal Otomatis, data uji E2E ringkas | Belum (task disusun 30 Nov 2026) |
 
 ## Yang dijalankan pemilik project
 

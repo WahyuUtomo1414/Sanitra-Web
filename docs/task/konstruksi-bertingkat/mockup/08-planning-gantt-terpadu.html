@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f4;font-family:-apple-system,"Inter","Segoe UI",sans-serif;color:#111827;padding:28px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;width:1384px;overflow:hidden}
+.head{display:flex;align-items:center;padding:18px 22px;border-bottom:1px solid #e5e7eb;gap:14px}
+.title{font-size:18px;font-weight:600}
+.sub{font-size:13px;color:#6b7280;margin-top:3px}
+.badge{font-size:12px;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:500}
+.seg{display:inline-flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;margin-left:auto}
+.seg span{padding:7px 16px;font-size:14px;display:flex;gap:6px;align-items:center;color:#374151}
+.seg span.on{background:#166534;color:#fff}
+.tool{display:flex;align-items:center;gap:10px;padding:12px 22px;border-bottom:1px solid #e5e7eb;background:#fafafa}
+.btn{border:1px solid #d1d5db;background:#fff;border-radius:9px;padding:7px 14px;font-size:14px;display:flex;gap:6px;align-items:center;color:#1f2937}
+.btn.pri{background:#166534;color:#fff;border-color:#166534}
+.seg2{display:inline-flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden}
+.seg2 span{padding:6px 13px;font-size:13px;color:#374151;background:#fff}
+.seg2 span.on{background:#dcfce7;color:#166534;font-weight:600}
+.legend{font-size:12.5px;color:#6b7280;display:flex;gap:14px;align-items:center;margin-left:8px}
+.legend i.sw{display:inline-block;width:18px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:372px 1fr;position:relative}
+.left{border-right:1px solid #d1d5db}
+.row{height:46px;display:flex;align-items:center;border-bottom:1px solid #eef0f2;position:relative}
+.left .row{padding:0 14px;gap:10px;font-size:14px}
+.no{width:34px;color:#6b7280;font-variant-numeric:tabular-nums}
+.wt{margin-left:auto;color:#6b7280;font-variant-numeric:tabular-nums;width:52px;text-align:right}
+.dots{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#9ca3af}
+.row.hl{background:#eff6ff}
+.row.hl .dots{color:#374151;background:#fff;border:1px solid #d1d5db}
+.hdr{height:64px;background:#fafafa;border-bottom:1px solid #d1d5db}
+.left .hdr{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;align-items:flex-end;padding-bottom:12px}
+.months{display:flex;height:30px;border-bottom:1px solid #e5e7eb}
+.months span{font-size:12.5px;font-weight:600;color:#374151;padding:7px 10px;border-right:1px solid #e5e7eb}
+.days{display:flex;height:34px}
+.days span{width:34px;flex:0 0 34px;text-align:center;font-size:12px;color:#6b7280;line-height:34px}
+.days span.sun{color:#dc2626}
+.days span.today{background:#166534;color:#fff;border-radius:6px;margin:5px 3px;line-height:24px;flex-basis:28px;width:28px}
+.track{position:relative}
+.bar{position:absolute;top:11px;height:24px;border-radius:6px;background:#3b82f6;color:#fff;font-size:12px;line-height:24px;padding:0 10px;white-space:nowrap;font-weight:500}
+.bar .h{position:absolute;top:5px;width:4px;height:14px;border-radius:2px;background:rgba(255,255,255,.75)}
+.bar.par{background:transparent;height:10px;top:18px;padding:0}
+.bar.par::before{content:"";position:absolute;inset:0;background:#1e3a8a;border-radius:2px 2px 0 0}
+.bar.par::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:linear-gradient(135deg,#1e3a8a 50%,transparent 50%) left/6px 6px no-repeat,linear-gradient(225deg,#1e3a8a 50%,transparent 50%) right/6px 6px no-repeat}
+.bar.drag{background:#2563eb;box-shadow:0 0 0 3px #bfdbfe, 0 6px 14px rgba(37,99,235,.35)}
+.bar.done{background:#16a34a}
+.ghost{position:absolute;top:11px;height:24px;left:6px;right:6px;border:1.5px dashed #93c5fd;border-radius:6px;color:#2563eb;font-size:12.5px;display:flex;align-items:center;padding:0 12px;gap:6px;background:rgba(239,246,255,.6)}
+.tip{position:absolute;background:#111827;color:#fff;font-size:12px;border-radius:7px;padding:6px 10px;white-space:nowrap;z-index:5}
+.tip b{font-weight:600}
+.tip::after{content:"";position:absolute;left:18px;bottom:-5px;border:5px solid transparent;border-top-color:#111827;border-bottom:0}
+.menu{position:absolute;left:236px;top:40px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.12);padding:6px;width:224px;z-index:6;font-size:14px}
+.menu div{padding:8px 10px;border-radius:7px;display:flex;gap:9px;align-items:center;color:#1f2937}
+.menu div.a{background:#f3f4f6}
+.menu div.d{color:#dc2626}
+.menu hr{border:0;border-top:1px solid #f0f0f0;margin:4px 0}
+.todayline{position:absolute;top:64px;bottom:0;width:2px;background:#16a34a;z-index:2}
+.foot{display:flex;gap:28px;padding:14px 22px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;background:#fafafa}
+.foot b{color:#111827;font-weight:600;margin-left:6px}
+.note{width:1384px;margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.note div{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;font-size:13px;color:#374151;line-height:1.5}
+.note b{display:flex;gap:8px;align-items:center;color:#166534;margin-bottom:4px;font-size:13.5px}
+.num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#166534;color:#fff;font-size:11.5px;align-items:center;justify-content:center;font-weight:600}
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:9;box-shadow:0 0 0 3px #fff}
+</style></head><body>
+<div style="position:relative">
+<div class="card" id="card">
+  <div class="head">
+    <div><div class="title">Planning <span class="badge">Draft · versi 1</span></div>
+    <div class="sub">PRO/26/11/0006 · RS Harapan Kita · 02 Des 2026 – 30 Jan 2027</div></div>
+    <div class="seg"><span class="on"><i class="ti ti-timeline"></i>Gantt</span><span><i class="ti ti-table"></i>Tabel</span></div>
+  </div>
+  <div class="tool">
+    <span class="btn pri"><i class="ti ti-plus"></i>Tahap</span>
+        <span style="flex:1"></span>
+    <span class="legend"><span><i class="sw" style="background:#3b82f6"></i>Rencana</span><span><i class="sw" style="background:#1e3a8a;height:5px"></i>Tahap induk</span><span><i class="sw" style="background:transparent;border:1.5px dashed #93c5fd"></i>Belum bertanggal</span></span>
+    <span class="seg2"><span class="on">Hari</span><span>Minggu</span><span>Bulan</span></span>
+    <span class="btn"><i class="ti ti-target-arrow"></i>Hari ini</span>
+  </div>
+  <div class="grid" id="grid">
+    <div class="left" id="left"></div>
+    <div class="track" id="track"></div>
+  </div>
+  <div class="foot"><span>Jumlah<b>11 tahap, 8 sub-pekerjaan</b></span><span>Total bobot<b>100%</b></span><span>Paling awal<b>02 Des 2026</b></span><span>Paling akhir<b>14 Des 2026</b></span><span style="margin-left:auto;color:#b45309"><i class="ti ti-alert-triangle"></i> 3 pekerjaan belum dijadwalkan</span></div>
+</div>
+<div class="note">
+  <div><b><span class="num">1</span>Satu card, pindah lewat tombol</b>Gantt jadi tampilan utama. Tabel tetap ada untuk urutan dan ringkasan.</div>
+  <div><b><span class="num">2</span>Klik nama tahap</b>Latar baris disorot dari kolom nama sampai ujung kanan grafik.</div>
+  <div><b><span class="num">3</span>Geser tanpa kalender</b>Geser bar, tarik ujung kiri/kanan. Label tanggal muncul selama digeser, simpan saat dilepas.</div>
+  <div><b><span class="num">4</span>Menu ⋯ per baris</b>Tambah sub-pekerjaan, Ubah, Hapus lewat modal yang sama dengan tabel.</div>
+</div>
+</div>
+<script>
+const DW=34, START=1, N=29; // 1–29 Des 2026; 1 Des = Selasa
+const rows=[
+ {n:'1',t:'Mobilisasi',w:'5%',par:1},
+ {n:'1.1',t:'Personel',w:'2,5%',s:2,e:4,sub:1},
+ {n:'1.2',t:'Peralatan',w:'2,5%',s:5,e:7,sub:1},
+ {n:'2',t:'Persiapan',w:'5%',par:1},
+ {n:'2.1',t:'Pembuatan penutup proyek',w:'2,5%',s:8,e:10,sub:1,hl:1},
+ {n:'2.2',t:'Pembuatan bedeng',w:'2,5%',s:11,e:12,sub:1},
+ {n:'3',t:'Galian Tanah',w:'10%',s:13,e:17,drag:1},
+ {n:'4',t:'Bekisting & Pembesian',w:'15%'},
+ {n:'5',t:'Coring',w:'5%'},
+ {n:'6',t:'Instalasi MEP',w:'20%'},
+ {n:'7',t:'Finishing',w:'15%',par:1},
+];
+rows[0].s=2;rows[0].e=7;rows[3].s=8;rows[3].e=12;
+const left=document.getElementById('left'),track=document.getElementById('track');
+let L='<div class="row hdr"><span class="no">No</span><span>Tahap</span><span class="wt">Bobot</span><span style="width:28px"></span></div>';
+let T='<div class="hdr"><div class="months"><span style="width:'+N*DW+'px">Desember 2026</span></div><div class="days">';
+for(let d=1;d<=N;d++){const sun=(d+1)%7===0; const today=d===2; T+='<span class="'+(today?'today':sun?'sun':'')+'">'+d+'</span>'}
+T+='</div></div>';
+rows.forEach((r,i)=>{
+ const hl=r.hl?' hl':'';
+ L+='<div class="row'+hl+'"><span class="no">'+r.n+'</span><span style="'+(r.par?'font-weight:600':'')+(r.sub?'padding-left:16px;':'')+'">'+(r.par?'<i class="ti ti-chevron-down" style="color:#9ca3af;margin-right:4px"></i>':'')+r.t+'</span><span class="wt">'+r.w+'</span><span class="dots"><i class="ti ti-dots"></i></span></div>';
+ let bg='background-image:repeating-linear-gradient(90deg,transparent 0 '+(DW-1)+'px,#f1f2f4 '+(DW-1)+'px '+DW+'px);';
+ let sundays='';for(let d=1;d<=N;d++){if((d+1)%7===0)sundays+='<i style="position:absolute;top:0;bottom:0;left:'+(d-1)*DW+'px;width:'+DW+'px;background:#fef2f2;opacity:.7"></i>'}
+ T+='<div class="row'+hl+'" style="'+bg+'width:'+N*DW+'px">'+(r.hl?'':sundays);
+ if(r.s){const x=(r.s-1)*DW+2,w=(r.e-r.s+1)*DW-4;
+   if(r.par)T+='<div class="bar par" style="left:'+x+'px;width:'+w+'px"></div>';
+   else T+='<div class="bar'+(r.drag?' drag':'')+'" style="left:'+x+'px;width:'+w+'px">'+(r.e-r.s+1)+' hari<span class="h" style="left:3px"></span><span class="h" style="right:3px"></span></div>';
+   if(r.drag)T+='<div class="tip" style="left:'+(x-4)+'px;top:-26px"><i class="ti ti-arrows-horizontal"></i> <b>13 Des – 17 Des</b> · 5 hari</div>';
+ } else if(!r.par){T+='<div class="ghost"><i class="ti ti-hand-finger"></i>Belum dijadwalkan · klik lalu seret untuk mengisi tanggal</div>'}
+ T+='</div>';
+});
+left.innerHTML=L;track.innerHTML=T+'<div class="todayline" style="left:'+(1*DW+DW/2-1)+'px"></div>';
+// menu ⋯ terbuka di baris 2 Persiapan
+const menu=document.createElement('div');menu.className='menu';
+menu.style.top=(64+46*3+6)+'px';menu.style.left='366px';
+menu.innerHTML='<div class="a"><i class="ti ti-plus"></i>Tambah sub-pekerjaan</div><div><i class="ti ti-edit"></i>Ubah tahap</div><hr><div class="d"><i class="ti ti-trash"></i>Hapus</div>';
+document.getElementById('grid').appendChild(menu);
+// pin nomor
+function pin(n,x,y){const p=document.createElement('div');p.className='pin';p.textContent=n;p.style.left=x+'px';p.style.top=y+'px';document.body.firstElementChild.appendChild(p)}
+const g=document.getElementById('grid').getBoundingClientRect(), c=document.getElementById('card').getBoundingClientRect();
+const oy=g.top-c.top;
+pin(1,1260,8);
+pin(2,8,oy+64+46*4+12);
+pin(3,372+12*DW+228,oy+64+46*6-34);
+pin(4,340,oy+64+46*3+12);
+</script>
+</body></html>
