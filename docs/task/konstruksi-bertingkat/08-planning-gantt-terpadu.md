@@ -147,3 +147,31 @@ Permintaan pemilik project: E2E memakai data uji yang **sedikit tapi menggambark
 - **Script seret** (`ganttDraw`, `ganttDrag`, `ganttDates`) dipindah ke `resources/views/filament/hooks/gantt-scripts.blade.php` (render hook `HEAD_END` panel). Script di HTML yang disisipkan Livewire tidak dijalankan browser, sehingga dulu seret mati setelah pindah dari tampilan Tabel ke Gantt. Ditemukan lewat E2E revisi.
 - **8.6** Tombol Susun Jadwal Otomatis, `SaveProjectPlanningService::fillEmptyDates()`, dan `suggestedStartDate()` dihapus. Tahap baru dan modal Ubah tidak lagi mengisi tanggal bawaan, kecuali sub-pekerjaan baru yang mewarisi tanggal tahap induknya.
 - **E2E:** seeder `E2eKonstruksiRingkasSeeder` (tipe "Konstruksi Ringkas E2E", hanya dipanggil `tests/e2e/start-server.sh`). `planning.spec.ts` ditulis ulang untuk 9 alur di atas. Helper baru: `showPlanningView`, `ganttRow`, `drawSchedule`, `dragBar`, `ganttAction`, dan `scheduleEmptyRows`. Spec pelaksanaan, revisi, dan BAST tetap memakai master bawaan; tanggalnya diisi dengan seret lewat `scheduleEmptyRows`.
+
+## Uji browser dan uji negatif (1 Desember 2026)
+
+Diuji di server E2E terisolasi (SQLite, port 8011), bukan MySQL lokal. Browser Chromium, lebar 1440 px.
+
+| Skenario | Hasil |
+| --- | --- |
+| Isi tanggal dengan seret mouse; bar ringkasan tahap induk langsung muncul | OK |
+| Seret melewati akhir dan awal periode project | Berhenti di batas periode |
+| Tarik ujung kiri melewati ujung kanan, dan sebaliknya | Durasi minimal 1 hari |
+| Bar tahap induk | Tidak bisa diseret |
+| Panggil `moveStage` / `updateStageDates` dengan tanggal di luar periode atau Selesai < Mulai | Ditolak server dengan pesan, bar tidak berubah |
+| Menu ⋯ dengan ID tahap palsu atau milik planning lain | **Bug: error 500** → diperbaiki (`forGanttStage`: aksi disembunyikan) |
+| Tambah sub di bawah sub-pekerjaan (level 3) | Tidak ditawarkan, dan panggilan langsung ditolak |
+| Finalisasi dengan baris kosong / total bobot 105% | Tombol tidak muncul, pesannya jelas; panggilan langsung ditolak service |
+| `finalize()` bisa dipanggil langsung dari browser | Diperbaiki: dijadikan private |
+| Dua tab: baris dihapus di tab lain lalu diubah/diseret di tab lama | Tanpa error; **ditambah** pesan "Planning sudah berubah di tempat lain" |
+| Buka dalam tampilan Tabel → pindah Gantt → seret | OK (bug paket 08 sebelumnya, sudah diperbaiki) |
+| Finalisasi; tahap pelaksanaan dibuat; Gantt detail project tampil | OK |
+| Revisi: alasan kosong | Ditolak ("Harap isi bidang ini") |
+| Revisi: Hapus baris yang sudah selesai dan tahap induknya | Tidak ditawarkan; hapus paksa diabaikan |
+| Revisi: geser jadwal lalu finalisasi | OK, progres 5% dari baris yang sudah selesai tetap |
+| Planning Final: seret, menu ⋯, + Tahap, panggilan langsung | Tidak ada / ditolak |
+| Teknis dan Finance pada planning Draft | Mode baca; panggilan langsung ditolak, data tidak berubah |
+
+Perbaikan tampilan dari uji ini: total bobot ≠ 100% di footer Gantt diberi warna merah, dan bar 1 hari tidak lagi menampilkan label terpotong ("1 h…").
+
+Belum diuji: Safari (browser uji berbasis Chromium) dan layar sentuh.

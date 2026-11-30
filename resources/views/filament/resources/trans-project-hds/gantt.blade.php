@@ -232,9 +232,10 @@
                                         x-on:pointerdown="tip = null; selected = {{ $row['id'] }}; start($event)"
                                     @endif
                                 >
-                                    @unless ($row['isParent'])
+                                    {{-- Bar 1 hari terlalu sempit untuk label ("1 h…"); durasinya tetap ada di tooltip. --}}
+                                    @if (! $row['isParent'] && $row['duration'] > 1)
                                         <span class="sanitra-gantt-bar-label" x-show="scale === 'day'">{{ $row['duration'] }} hari</span>
-                                    @endunless
+                                    @endif
                                     @if ($isLeafEditable)
                                         <i class="sanitra-gantt-handle is-start" data-handle="start" title="Tarik untuk mengubah tanggal mulai"></i>
                                         <i class="sanitra-gantt-handle is-end" data-handle="end" title="Tarik untuk mengubah tanggal selesai"></i>
@@ -274,7 +275,8 @@
         @if ($showDates)
             <div class="sanitra-gantt-footer">
                 <span>Jumlah <b>{{ $rows->where('isSub', false)->count() }} tahap, {{ $rows->where('isSub', true)->count() }} sub-pekerjaan</b></span>
-                <span>Total bobot <b>{{ $weightLabel($rows->where('isSub', false)->sum('weight')) }}</b></span>
+                @php $totalWeight = $rows->where('isSub', false)->sum('weight'); @endphp
+                <span>Total bobot <b @class(['is-danger' => abs($totalWeight - 100) > 0.001])>{{ $weightLabel($totalWeight) }}</b></span>
                 <span>Paling awal <b>{{ $dateLabel($dated->min('start')) }}</b></span>
                 <span>Paling akhir <b>{{ $dateLabel($dated->max('end')) }}</b></span>
                 @if ($unscheduled > 0)
@@ -386,6 +388,7 @@
             .sanitra-gantt-row.is-total .sanitra-gantt-left { background-color: rgb(250 250 250); min-block-size: 2rem; }
             .sanitra-gantt-footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-block-start: 0.75rem; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: rgb(250 250 250); color: rgb(113 113 122); font-size: 0.8rem; }
             .sanitra-gantt-footer b { color: rgb(17 24 39); font-weight: 600; margin-inline-start: 0.3rem; }
+            .sanitra-gantt-footer b.is-danger { color: rgb(220 38 38); }
             .sanitra-gantt-footer .is-warning { margin-inline-start: auto; color: rgb(180 83 9); }
             .dark .sanitra-gantt-left, .dark .sanitra-gantt-head, .dark .sanitra-gantt-head .sanitra-gantt-left, .dark .sanitra-gantt-row.is-total, .dark .sanitra-gantt-row.is-total .sanitra-gantt-left, .dark .sanitra-gantt-menu { background-color: rgb(24 24 27); }
             .dark .sanitra-gantt-row.is-selected, .dark .sanitra-gantt-row.is-selected .sanitra-gantt-left { background-color: rgb(30 41 59); }

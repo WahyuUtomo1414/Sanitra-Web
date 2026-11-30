@@ -195,7 +195,7 @@ export async function drawSchedule(page: Page, number: string, from: number, to:
 export async function dragBar(page: Page, number: string, mode: 'move' | 'start' | 'end', days: number): Promise<void> {
   await showPlanningView(page, 'Gantt');
   const bar = ganttRow(page, number).locator('.sanitra-gantt-bar.is-draggable');
-  const grip = mode === 'move' ? bar.locator('.sanitra-gantt-bar-label') : bar.locator(`[data-handle="${mode}"]`);
+  const grip = mode === 'move' ? bar : bar.locator(`[data-handle="${mode}"]`);
   await resetGanttScroll(page, bar);
   const box = await grip.boundingBox();
   if (box === null) {

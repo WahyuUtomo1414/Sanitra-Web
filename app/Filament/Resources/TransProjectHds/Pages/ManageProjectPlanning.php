@@ -179,8 +179,8 @@ class ManageProjectPlanning extends Page implements HasTable
      */
     public function updateStageDates(int $stageId, ?string $startDate, ?string $endDate): void
     {
-        $stage = $this->planning()->stages()->find($stageId);
-        if ($stage === null || ! $this->canManage()) {
+        $stage = $this->editableStage($stageId);
+        if ($stage === null) {
             return;
         }
 
@@ -193,8 +193,8 @@ class ManageProjectPlanning extends Page implements HasTable
      */
     public function moveStage(int $stageId, int $days, string $mode): void
     {
-        $stage = $this->planning()->stages()->find($stageId);
-        if ($stage === null || $stage->start_date === null || $stage->end_date === null || ! $this->canManage()) {
+        $stage = $this->editableStage($stageId);
+        if ($stage === null || $stage->start_date === null || $stage->end_date === null) {
             return;
         }
 
@@ -202,6 +202,22 @@ class ManageProjectPlanning extends Page implements HasTable
         $end = in_array($mode, ['move', 'end'], true) ? $stage->end_date->copy()->addDays($days) : $stage->end_date->copy();
 
         $this->saveStageDates($stage, $start->min($end)->toDateString(), $end->max($start)->toDateString());
+    }
+
+    /**
+     * Baris planning yang boleh diubah dari Gantt. Null (dengan pesan) bila baris sudah tidak ada atau planning sudah
+     * tidak bisa diubah, mis. dihapus atau difinalisasi di tab lain; tampilan lalu dirender ulang dari data terbaru.
+     */
+    private function editableStage(int $stageId): ?TransProjectPlanningDt
+    {
+        $stage = $this->canManage() ? $this->planning()->stages()->find($stageId) : null;
+
+        if ($stage === null) {
+            Notification::make()->title('Planning sudah berubah di tempat lain. Tampilan diperbarui.')->warning()->send();
+            $this->resetPlanning();
+        }
+
+        return $stage;
     }
 
     private function saveStageDates(TransProjectPlanningDt $stage, ?string $startDate, ?string $endDate): void
@@ -303,20 +319,34 @@ class ManageProjectPlanning extends Page implements HasTable
     /** Menu ⋯ di Gantt: `$wire.mountAction('ganttAddSubStage', { stage: id })`. */
     public function ganttAddSubStageAction(): Action
     {
-        return $this->configureAddSubStageAction(Action::make('ganttAddSubStage'))
-            ->record(fn (array $arguments): ?TransProjectPlanningDt => $this->findStage($arguments['stage'] ?? null));
+        return $this->forGanttStage($this->configureAddSubStageAction(Action::make('ganttAddSubStage')));
     }
 
     public function ganttEditStageAction(): Action
     {
-        return $this->configureEditStageAction(EditAction::make('ganttEditStage'))
-            ->record(fn (array $arguments): ?TransProjectPlanningDt => $this->findStage($arguments['stage'] ?? null));
+        return $this->forGanttStage($this->configureEditStageAction(EditAction::make('ganttEditStage')));
     }
 
     public function ganttDeleteStageAction(): Action
     {
-        return $this->configureDeleteStageAction(DeleteAction::make('ganttDeleteStage'))
-            ->record(fn (array $arguments): ?TransProjectPlanningDt => $this->findStage($arguments['stage'] ?? null));
+        return $this->forGanttStage($this->configureDeleteStageAction(DeleteAction::make('ganttDeleteStage')));
+    }
+
+    /**
+     * Record aksi menu ⋯ diambil dari argumen `stage`. Tahap yang tidak ada di planning ini (mis. sudah dihapus di tab
+     * lain) memakai model kosong lalu aksinya disembunyikan: tanpa itu Filament jatuh ke record halaman (project)
+     * dan closure bertipe TransProjectPlanningDt gagal (500).
+     *
+     * @template TAction of Action
+     *
+     * @param  TAction  $action
+     * @return TAction
+     */
+    private function forGanttStage(Action $action): Action
+    {
+        return $action
+            ->record(fn (array $arguments): TransProjectPlanningDt => $this->findStage($arguments['stage'] ?? null) ?? new TransProjectPlanningDt)
+            ->hidden(fn (TransProjectPlanningDt $record): bool => ! $record->exists);
     }
 
     private function configureAddSubStageAction(Action $action): Action
@@ -536,7 +566,7 @@ class ManageProjectPlanning extends Page implements HasTable
             });
     }
 
-    public function finalize(Action $action): void
+    private function finalize(Action $action): void
     {
         Gate::authorize('ManagePlanning:TransProjectHd');
 
