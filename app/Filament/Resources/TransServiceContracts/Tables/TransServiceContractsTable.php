@@ -25,7 +25,7 @@ class TransServiceContractsTable
                 TextColumn::make('service_type')->label('Jenis Layanan')->badge()
                     ->formatStateUsing(fn (ServiceType $state): string => $state->label()),
                 TextColumn::make('start_date')->label('Pelaksanaan')
-                    ->formatStateUsing(fn (TransServiceContract $record): string => $record->start_date->format('M Y').' – '.$record->end_date->format('M Y')),
+                    ->formatStateUsing(fn (TransServiceContract $record): string => $record->start_date->translatedFormat('M Y').' – '.$record->end_date->translatedFormat('M Y')),
                 TextColumn::make('project.progress_percentage')->label('Progres')->suffix('%'),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ServiceContractStatus::from($state)->label())

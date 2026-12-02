@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsCompanies\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsCompanies\MsCompanyResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -17,8 +18,8 @@ class EditMsCompany extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make()->visible(fn () => $this->record->getKey() !== 1),
-            ForceDeleteAction::make()->visible(fn () => $this->record->getKey() !== 1),
+            ReferencedMasterAction::guard(DeleteAction::make()->visible(fn () => $this->record->getKey() !== 1)),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()->visible(fn () => $this->record->getKey() !== 1)),
             RestoreAction::make(),
         ];
     }

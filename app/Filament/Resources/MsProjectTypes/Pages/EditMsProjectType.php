@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsProjectTypes\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsProjectTypes\MsProjectTypeResource;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
@@ -22,8 +23,8 @@ class EditMsProjectType extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ReferencedMasterAction::guard(DeleteAction::make()),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()),
             RestoreAction::make(),
         ];
     }

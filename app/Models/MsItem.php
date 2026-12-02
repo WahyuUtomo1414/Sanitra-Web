@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProjectCategory;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\BlocksDeletingWhenReferenced;
 use App\Traits\LogsMasterActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MsItem extends Model
 {
-    use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
+    use AuditedBySoftDelete, BlocksDeletingWhenReferenced, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'ms_item';
 
@@ -46,5 +47,14 @@ class MsItem extends Model
         $query->where('active', true)
             ->where(fn (Builder $query): Builder => $query->whereNull('project_category')
                 ->when($category !== null, fn (Builder $query): Builder => $query->orWhere('project_category', $category->value)));
+    }
+
+    /** @return array<string, list<string>> */
+    protected static function referencingColumns(): array
+    {
+        return [
+            'trans_sales_quotation_dt' => ['item_id'],
+            'trans_sales_order_dt' => ['item_id'],
+        ];
     }
 }

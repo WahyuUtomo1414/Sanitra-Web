@@ -333,6 +333,8 @@ export async function uncheckLeaf(page: Page, number: string, reason: string): P
 }
 
 /** Ringkasan tab Tahap: "Progress n% · x dari y pekerjaan selesai." */
+/** Progress tepat (desimal, koma Indonesia), mis. 2.5 → "Progress 2,5%". */
 export async function expectProgress(page: Page, progress: number, done: number, total: number): Promise<void> {
-  await expect(page.getByText(`Progress ${progress}% · ${done} dari ${total} pekerjaan selesai.`)).toBeVisible();
+  const label = String(progress).replace('.', ',');
+  await expect(page.getByText(`Progress ${label}% · ${done} dari ${total} pekerjaan selesai.`)).toBeVisible();
 }

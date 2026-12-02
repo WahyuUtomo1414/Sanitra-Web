@@ -80,7 +80,9 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    // Selalu 'en': terjemahan Filament bahasa Indonesia belum lengkap, sehingga kunci yang belum diterjemahkan
+    // (mis. filament-tables::table.result_count) tampil apa adanya bila cadangannya juga 'id'.
+    'fallback_locale' => 'en',
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 

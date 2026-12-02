@@ -61,7 +61,7 @@ class UnitsRelationManager extends RelationManager
                 TextColumn::make('createdBy.name')
                     ->label('Dibuat Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->created_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->created_at?->translatedFormat('d M Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

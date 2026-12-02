@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsItemCategories\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsItemCategories\MsItemCategoryResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -17,8 +18,8 @@ class EditMsItemCategory extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ReferencedMasterAction::guard(DeleteAction::make()),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()),
             RestoreAction::make(),
         ];
     }

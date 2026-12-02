@@ -35,8 +35,9 @@ class AppServiceProvider extends ServiceProvider
         MsEmployee::observe(MsEmployeeObserver::class);
         TransProjectDt::observe(TransProjectDtObserver::class);
 
-        // Tanggal di form ditampilkan "27 Nov 2026", sama dengan tampilan tabel dan detail.
-        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->defaultDateDisplayFormat('d M Y'));
+        // Tanggal di form ditampilkan "27 Nov 2026", sama dengan tampilan tabel dan detail, lewat date picker
+        // Filament (bukan kalender bawaan browser yang tampilannya berbeda per browser dan per bahasa OS).
+        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->native(false)->defaultDateDisplayFormat('d M Y'));
 
         Relation::morphMap([
             'client' => MsClient::class,

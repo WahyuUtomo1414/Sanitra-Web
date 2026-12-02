@@ -69,12 +69,15 @@ class ConstructionWorkflowsRelationManager extends RelationManager
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->label(fn (?MsProjectWorkflow $record): string => $record?->isSubStage() ? 'Nama Sub-pekerjaan' : 'Nama Tahap')
-                ->required()->maxLength(255),
-            TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->maxValue(100)->suffix('%')->required()
+                ->required()->maxLength(255)->autofocus(),
+            TextInput::make('progress_weight')->label('Bobot')->integer()->minValue(1)->suffix('%')->required()
+                ->maxValue(fn (?MsProjectWorkflow $record): int => max(0, 100 - $this->otherStagesWeight($record)))
+                ->validationMessages(['max' => 'Total bobot semua tahap tidak boleh lebih dari 100%. Sisa bobot yang tersedia: :max%.'])
                 ->visible(fn (?MsProjectWorkflow $record): bool => ! $record?->isSubStage())
                 ->helperText(fn (?MsProjectWorkflow $record): string => sprintf(
-                    'Total bobot tahap lain: %d%%. Total semua tahap harus 100%%. Bobot dibagi rata ke sub-pekerjaannya.',
-                    $this->getOwnerRecord()->workflows()->roots()->when($record, fn (Builder $query) => $query->whereKeyNot($record->getKey()))->sum('progress_weight'),
+                    'Total bobot tahap lain: %d%%, sisa %d%%. Total semua tahap harus 100%%. Bobot dibagi rata ke sub-pekerjaannya.',
+                    $this->otherStagesWeight($record),
+                    max(0, 100 - $this->otherStagesWeight($record)),
                 )),
             Toggle::make('active')->label('Aktif')->default(true)->inline(false),
             Textarea::make('description')->label('Deskripsi')->rows(2)->columnSpanFull()
@@ -87,13 +90,21 @@ class ConstructionWorkflowsRelationManager extends RelationManager
         ]);
     }
 
+    /** Jumlah bobot tahap induk lain (tanpa tahap yang sedang diubah). */
+    private function otherStagesWeight(?MsProjectWorkflow $record): int
+    {
+        return (int) $this->getOwnerRecord()->workflows()->roots()
+            ->when($record, fn (Builder $query) => $query->whereKeyNot($record->getKey()))
+            ->sum('progress_weight');
+    }
+
     /**
      * @return list<mixed>
      */
     private function subStageFormComponents(): array
     {
         return [
-            TextInput::make('name')->label('Nama Sub-pekerjaan')->required()->maxLength(255),
+            TextInput::make('name')->label('Nama Sub-pekerjaan')->required()->maxLength(255)->autofocus(),
             Toggle::make('active')->label('Aktif')->default(true)->inline(false),
             PointListRepeater::make('work_detail')->label('Poin Pekerjaan')->columnSpanFull()
                 ->helperText('Opsional, rincian teks di bawah sub-pekerjaan ini.'),
@@ -120,7 +131,8 @@ class ConstructionWorkflowsRelationManager extends RelationManager
                 TextColumn::make('progress_weight')->label('Bobot')
                     ->formatStateUsing(fn (MsProjectWorkflow $record): string => $this->weightLabel($record))
                     ->color(fn (MsProjectWorkflow $record): ?string => $record->isSubStage() || $this->childCount($record) > 0 ? 'gray' : null)
-                    ->summarize(Sum::make()->label('Total')->suffix('%')),
+                    ->summarize(Sum::make()->label('Total')
+                        ->formatStateUsing(fn (mixed $state): string => (int) $state.'%'.((int) $state === 100 ? '' : ' · harus 100%'))),
                 TextColumn::make('work_detail')->label('Detail')->wrap()->placeholder('—')
                     ->state(fn (MsProjectWorkflow $record): array => $this->childCount($record) > 0
                         ? [sprintf('%d sub-pekerjaan', $this->childCount($record))]
@@ -155,9 +167,20 @@ class ConstructionWorkflowsRelationManager extends RelationManager
                         : 'Bobot tahap akan dibagi rata ke sub-pekerjaannya.')
                     ->schema(fn (): array => [Grid::make(2)->schema($this->subStageFormComponents())])
                     ->modalSubmitActionLabel('Simpan')
+                    ->extraModalFooterActions(fn (Action $action): array => [
+                        $action->makeModalSubmitAction('saveAndAddAnother', arguments: ['another' => true])->label('Simpan & tambah lagi'),
+                    ])
                     ->successNotificationTitle('Sub-pekerjaan ditambahkan')
-                    ->action(function (MsProjectWorkflow $record, array $data, Action $action): void {
+                    ->action(function (MsProjectWorkflow $record, array $data, array $arguments, Action $action, Schema $schema): void {
                         $this->createSubStage($record, $data);
+
+                        if ($arguments['another'] ?? false) {
+                            // Modal tetap terbuka dan form dikosongkan untuk sub-pekerjaan berikutnya.
+                            $action->sendSuccessNotification();
+                            $schema->fill();
+                            $action->halt();
+                        }
+
                         $action->success();
                     }),
                 ViewAction::make()->label('Lihat')->schema([
@@ -179,9 +202,9 @@ class ConstructionWorkflowsRelationManager extends RelationManager
                         TextEntry::make('work_detail')->label('Poin Pekerjaan')->listWithLineBreaks()->bulleted()
                             ->placeholder('—')->columnSpanFull(),
                         TextEntry::make('createdBy.name')->label('Dibuat Oleh')->placeholder('—')
-                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->created_at?->format('d M Y H:i')),
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->created_at?->translatedFormat('d M Y H:i')),
                         TextEntry::make('updatedBy.name')->label('Diubah Oleh')->placeholder('—')
-                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->updated_by ? $record->updated_at?->format('d M Y H:i') : null),
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->updated_by ? $record->updated_at?->translatedFormat('d M Y H:i') : null),
                     ]),
                 ]),
                 EditAction::make()

@@ -102,8 +102,8 @@ class ConstructionStagesRelationManager extends RelationManager
             ->paginated(false)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['status', 'checkedBy']))
             ->description(fn (): string => sprintf(
-                'Progress %d%% · %d dari %d pekerjaan selesai. Centang di kolom Selesai (kanan); tahap yang punya sub-pekerjaan selesai otomatis.',
-                $this->getOwnerRecord()->progress_percentage,
+                'Progress %s · %d dari %d pekerjaan selesai. Centang di kolom Selesai (kanan); tahap yang punya sub-pekerjaan selesai otomatis.',
+                Number::format($this->tree()['progress'], maxPrecision: 2, locale: 'id').'%',
                 $this->tree()['leavesDone'],
                 $this->tree()['leaves'],
             ))
@@ -498,7 +498,7 @@ class ConstructionStagesRelationManager extends RelationManager
     /**
      * Nomor tampilan, bobot efektif, jumlah sub-pekerjaan (total dan selesai), dihitung sekali per render.
      *
-     * @return array{numbers: array<int, string>, weights: array<int, float>, children: array<int, int>, childrenDone: array<int, int>, leaves: int, leavesDone: int}
+     * @return array{numbers: array<int, string>, weights: array<int, float>, progress: float, children: array<int, int>, childrenDone: array<int, int>, leaves: int, leavesDone: int}
      */
     private function tree(): array
     {
@@ -506,10 +506,14 @@ class ConstructionStagesRelationManager extends RelationManager
             $stages = $this->getOwnerRecord()->stages()->with('status')->orderBy('sequence')->get(['id', 'parent_id', 'sequence', 'progress_weight', 'status_id']);
             $children = $stages->whereNotNull('parent_id')->countBy('parent_id')->all();
             $leaves = $stages->reject(fn (TransProjectDt $stage): bool => isset($children[$stage->id]));
+            $weights = TransProjectDt::effectiveWeights($stages);
 
             return [
                 'numbers' => TransProjectDt::displayNumbers($stages),
-                'weights' => TransProjectDt::effectiveWeights($stages),
+                'weights' => $weights,
+                // Progress tepat (desimal) untuk tampilan; kolom progress_percentage project dibulatkan ke bawah.
+                'progress' => (float) $leaves->filter(fn (TransProjectDt $stage): bool => $stage->isChecked())
+                    ->sum(fn (TransProjectDt $stage): float => (float) ($weights[$stage->id] ?? 0)),
                 'children' => $children,
                 'childrenDone' => $stages->whereNotNull('parent_id')->filter(fn (TransProjectDt $stage): bool => $stage->isChecked())->countBy('parent_id')->all(),
                 'leaves' => $leaves->count(),

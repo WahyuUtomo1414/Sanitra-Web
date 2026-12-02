@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsBankAccounts\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsBankAccounts\MsBankAccountResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -17,8 +18,8 @@ class EditMsBankAccount extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ReferencedMasterAction::guard(DeleteAction::make()),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()),
             RestoreAction::make(),
         ];
     }

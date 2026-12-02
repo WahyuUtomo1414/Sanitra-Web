@@ -56,6 +56,26 @@ class TransProjectHd extends Model
     }
 
     /**
+     * Progress untuk ditampilkan. Konstruksi: Σ bobot efektif sub yang selesai apa adanya (mis. 7,5),
+     * sedangkan kolom progress_percentage dibulatkan ke bawah untuk ambang termin. Alur lain memakai kolomnya.
+     */
+    public function displayProgress(): float
+    {
+        if (! $this->isConstruction()) {
+            return (float) $this->progress_percentage;
+        }
+
+        $stages = $this->stages()->with('status')->get(['id', 'parent_id', 'progress_weight', 'status_id']);
+        $weights = TransProjectDt::effectiveWeights($stages);
+        $parents = $stages->whereNotNull('parent_id')->pluck('parent_id')->unique();
+
+        return min(100.0, round((float) $stages
+            ->reject(fn (TransProjectDt $stage): bool => $parents->contains($stage->id))
+            ->filter(fn (TransProjectDt $stage): bool => $stage->isChecked())
+            ->sum(fn (TransProjectDt $stage): float => (float) ($weights[$stage->id] ?? 0)), 2));
+    }
+
+    /**
      * Project Konstruksi memakai checklist tahap. Ditentukan dari kategori tipe project, bukan namanya.
      */
     public function isConstruction(): bool

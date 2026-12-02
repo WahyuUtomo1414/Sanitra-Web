@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsClients\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsClients\MsClientResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -17,8 +18,8 @@ class EditMsClient extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ReferencedMasterAction::guard(DeleteAction::make()),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()),
             RestoreAction::make(),
         ];
     }

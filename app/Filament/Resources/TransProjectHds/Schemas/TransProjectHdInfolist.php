@@ -10,6 +10,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Number;
 
 class TransProjectHdInfolist
 {
@@ -28,7 +29,8 @@ class TransProjectHdInfolist
                 TextEntry::make('picEmployee.name')->label('PIC'),
                 TextEntry::make('start_date')->label('Tanggal Mulai')->date('d M Y'),
                 TextEntry::make('end_date')->label('Tanggal Selesai')->date('d M Y'),
-                TextEntry::make('progress_percentage')->label('Progress')->suffix('%'),
+                TextEntry::make('progress_percentage')->label('Progress')
+                    ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%'),
                 TextEntry::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())
                     ->color(fn (string $state): string => ProjectStatus::from($state)->color()),

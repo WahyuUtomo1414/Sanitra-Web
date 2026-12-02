@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProjectCategory;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\BlocksDeletingWhenReferenced;
 use App\Traits\LogsMasterActivity;
 use DomainException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MsProjectType extends Model
 {
-    use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
+    use AuditedBySoftDelete, BlocksDeletingWhenReferenced, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'ms_project_type';
 
@@ -96,5 +97,15 @@ class MsProjectType extends Model
     public function workflows(): HasMany
     {
         return $this->hasMany(MsProjectWorkflow::class, 'type_id');
+    }
+
+    /** @return array<string, list<string>> */
+    protected static function referencingColumns(): array
+    {
+        return [
+            'trans_sales_quotation_hd' => ['project_type_id'],
+            'trans_sales_order_hd' => ['project_type_id'],
+            'trans_project_hd' => ['project_type_id'],
+        ];
     }
 }

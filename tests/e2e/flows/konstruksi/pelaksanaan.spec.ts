@@ -37,13 +37,13 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
       await expect(dialog.getByRole('button', { name: 'Tandai selesai' })).toHaveCount(0);
       await closeDialog(page, dialog);
 
-      // Sub pertama: progres naik 2,5% (dibulatkan ke bawah → 2%), induk "1 dari 2 selesai".
+      // Sub pertama: progres naik 2,5% (tampil tepat; kolom progress dibulatkan ke bawah untuk termin), induk "1 dari 2 selesai".
       dialog = await openStageBox(page, '1.1');
       await expect(dialog).toContainText('Progres project naik 2,5%.');
       await expect(dialog).toContainText('Tahap "Mobilisasi" masih menunggu 1 sub-pekerjaan lain.');
       await closeDialog(page, dialog);
       await checkLeaf(page, '1.1');
-      await expectProgress(page, 2, 1, LEAVES);
+      await expectProgress(page, 2.5, 1, LEAVES);
       await expect(tableRow(page, '1')).toContainText('1 dari 2 selesai');
       await expect(stageBox(page, '1')).toHaveAttribute('aria-checked', 'mixed');
 
@@ -68,7 +68,7 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
       await expect(page.getByText('Tahap berhasil diperbarui.')).toHaveCount(0);
       await closeDialog(page, visibleDialog(page));
       await uncheckLeaf(page, '1.2', 'Peralatan belum lengkap di lokasi.');
-      await expectProgress(page, 12, 2, LEAVES);
+      await expectProgress(page, 12.5, 2, LEAVES);
       await expect(tableRow(page, '1')).toContainText('1 dari 2 selesai');
 
       await openTab(page, 'Log Monitoring');
@@ -132,7 +132,7 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
       await submitModal(owner);
       await expect(owner.getByText('Tahap berhasil diperbarui.').last()).toBeVisible();
       await openTab(owner, 'Tahap');
-      await expectProgress(owner, 7, 3, LEAVES);
+      await expectProgress(owner, 7.5, 3, LEAVES);
       await expect(tableRow(owner, '1')).toContainText('1 dari 2 selesai');
       await openTab(owner, 'Log Monitoring');
       await expect(rowWith(owner, 'Koreksi centang Personel.')).toContainText('Override');

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MsItems\Tables;
 
 use App\Enums\ProjectCategory;
+use App\Filament\Actions\ReferencedMasterAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -59,20 +60,20 @@ class MsItemsTable
                 TextColumn::make('createdBy.name')
                     ->label('Dibuat Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->created_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->created_at?->translatedFormat('d M Y H:i'))
                     ->sortable(),
 
                 TextColumn::make('updatedBy.name')
                     ->label('Diubah Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->updated_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->updated_at?->translatedFormat('d M Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('deletedBy.name')
                     ->label('Dihapus Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->deleted_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->deleted_at?->translatedFormat('d M Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -92,9 +93,9 @@ class MsItemsTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                DeleteAction::make(),
+                ReferencedMasterAction::guard(DeleteAction::make()),
                 RestoreAction::make(),
-                ForceDeleteAction::make(),
+                ReferencedMasterAction::guard(ForceDeleteAction::make()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

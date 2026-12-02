@@ -114,9 +114,9 @@ class WorkflowsRelationManager extends RelationManager
                         TextEntry::make('work_detail')->label('Detail Pekerjaan')->listWithLineBreaks()->bulleted()
                             ->placeholder('—')->columnSpanFull(),
                         TextEntry::make('createdBy.name')->label('Dibuat Oleh')->placeholder('—')
-                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->created_at?->format('d M Y H:i')),
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->created_at?->translatedFormat('d M Y H:i')),
                         TextEntry::make('updatedBy.name')->label('Diubah Oleh')->placeholder('—')
-                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->updated_by ? $record->updated_at?->format('d M Y H:i') : null),
+                            ->helperText(fn (MsProjectWorkflow $record): ?string => $record->updated_by ? $record->updated_at?->translatedFormat('d M Y H:i') : null),
                     ]),
                 ]),
                 EditAction::make(),

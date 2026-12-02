@@ -28,7 +28,7 @@ class FinanceRevenueChartWidget extends ChartWidget
         $months = collect(range(5, 0))->map(fn (int $i): Carbon => now()->subMonths($i));
 
         return [
-            'labels' => $months->map(fn (Carbon $m): string => $m->format('M Y'))->toArray(),
+            'labels' => $months->map(fn (Carbon $m): string => $m->translatedFormat('M Y'))->toArray(),
             'datasets' => [
                 [
                     'label' => 'Revenue (Rp)',

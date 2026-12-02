@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MsEmployees\Schemas;
 
 use App\Enums\EmployeePosition;
 use App\Models\MsCompany;
+use App\Models\MsEmployee;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -60,7 +61,11 @@ class MsEmployeeForm
                 ->schema([
                     Select::make('company_id')
                         ->label('Perusahaan')
-                        ->options(fn () => MsCompany::query()->orderBy('name')->pluck('name', 'id'))
+                        // Hanya perusahaan aktif; perusahaan yang sudah terpilih tetap tampil walau nonaktif.
+                        ->options(fn (?MsEmployee $record) => MsCompany::query()
+                            ->where(fn ($query) => $query->where('active', true)->when($record?->company_id, fn ($query, $companyId) => $query->orWhereKey($companyId)))
+                            ->orderBy('name')->pluck('name', 'id'))
+                        ->default(fn (): ?int => MsCompany::query()->whereKey(1)->value('id'))
                         ->searchable()
                         ->preload()
                         ->required(),

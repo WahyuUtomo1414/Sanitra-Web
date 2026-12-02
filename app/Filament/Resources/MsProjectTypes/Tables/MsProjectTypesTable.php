@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MsProjectTypes\Tables;
 
 use App\Enums\ProjectCategory;
+use App\Filament\Actions\ReferencedMasterAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -14,6 +15,7 @@ use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -51,24 +53,27 @@ class MsProjectTypesTable
                 TextColumn::make('createdBy.name')
                     ->label('Dibuat Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->created_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->created_at?->translatedFormat('d M Y H:i'))
                     ->sortable(),
 
                 TextColumn::make('updatedBy.name')
                     ->label('Diubah Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->updated_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->updated_at?->translatedFormat('d M Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('deletedBy.name')
                     ->label('Dihapus Oleh')
                     ->badge()
-                    ->description(fn ($record) => $record->deleted_at?->format('d M Y H:i'))
+                    ->description(fn ($record) => $record->deleted_at?->translatedFormat('d M Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('category')
+                    ->label('Alur Kerja')
+                    ->options(ProjectCategory::options()),
                 TernaryFilter::make('active')
                     ->label('Status Aktif'),
                 TrashedFilter::make(),
@@ -76,9 +81,9 @@ class MsProjectTypesTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                DeleteAction::make(),
+                ReferencedMasterAction::guard(DeleteAction::make()),
                 RestoreAction::make(),
-                ForceDeleteAction::make(),
+                ReferencedMasterAction::guard(ForceDeleteAction::make()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

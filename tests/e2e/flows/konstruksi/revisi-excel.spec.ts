@@ -83,7 +83,7 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       await page.goto(project);
       await openTab(page, 'Tahap');
       await checkLeaf(page, '1.1');
-      await expectProgress(page, 2, 1, LEAF_NUMBERS.length);
+      await expectProgress(page, 2.5, 1, LEAF_NUMBERS.length);
 
       // Buat revisi: alasan wajib.
       await ppic.goto(project + '/planning');
@@ -110,11 +110,11 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       await page.goto(project);
       await expect(page.getByText(/Revisi planning versi 2 masih Draft/)).toHaveCount(0);
       await openTab(page, 'Tahap');
-      await expectProgress(page, 2, 1, LEAF_NUMBERS.length);
+      await expectProgress(page, 2.5, 1, LEAF_NUMBERS.length);
       await expect(stageBox(page, '1.1')).toHaveAttribute('aria-checked', 'true');
       await expect(tableRow(page, '3.1')).toContainText('Galian manual');
       await checkLeaf(page, '3.1');
-      await expectProgress(page, 12, 2, LEAF_NUMBERS.length);
+      await expectProgress(page, 12.5, 2, LEAF_NUMBERS.length);
 
       // Kurva S menampilkan rencana awal (v1) sebagai pembanding. Legenda Chart.js digambar di canvas, jadi
       // yang diperiksa adalah data dataset yang dikirim widget ke halaman.

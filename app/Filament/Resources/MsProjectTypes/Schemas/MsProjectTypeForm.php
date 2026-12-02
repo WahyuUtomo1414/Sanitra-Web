@@ -47,7 +47,11 @@ class MsProjectTypeForm
                 ->schema([
                     Select::make('company_id')
                         ->label('Perusahaan')
-                        ->options(fn () => MsCompany::query()->orderBy('name')->pluck('name', 'id'))
+                        // Hanya perusahaan aktif; perusahaan yang sudah terpilih tetap tampil walau nonaktif.
+                        ->options(fn (?MsProjectType $record) => MsCompany::query()
+                            ->where(fn ($query) => $query->where('active', true)->when($record?->company_id, fn ($query, $companyId) => $query->orWhereKey($companyId)))
+                            ->orderBy('name')->pluck('name', 'id'))
+                        ->default(fn (): ?int => MsCompany::query()->whereKey(1)->value('id'))
                         ->searchable()
                         ->preload()
                         ->nullable(),

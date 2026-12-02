@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\BlocksDeletingWhenReferenced;
 use App\Traits\LogsMasterActivity;
 use Database\Factories\MsClientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class MsClient extends Model
 {
     /** @use HasFactory<MsClientFactory> */
-    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
+    use AuditedBySoftDelete, BlocksDeletingWhenReferenced, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'ms_client';
 
@@ -39,5 +40,17 @@ class MsClient extends Model
     public function contacts(): HasMany
     {
         return $this->hasMany(MsClientContact::class, 'client_id');
+    }
+
+    /** @return array<string, list<string>> */
+    protected static function referencingColumns(): array
+    {
+        return [
+            'trans_sales_quotation_hd' => ['client_id'],
+            'trans_sales_order_hd' => ['client_id'],
+            'trans_project_hd' => ['client_id'],
+            'trans_sales_invoice_hd' => ['client_id'],
+            'trans_bast' => ['client_id'],
+        ];
     }
 }
