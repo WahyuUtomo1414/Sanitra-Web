@@ -164,7 +164,7 @@ class ConstructionStagesRelationManager extends RelationManager
                             TextEntry::make('editable')->label('Penguncian')
                                 ->state(fn (TransProjectDt $record): string => $record->isLocked() ? 'Terkunci (sudah ditagih)' : 'Dapat diubah'),
                             TextEntry::make('work_detail')->label('Poin Pekerjaan')->listWithLineBreaks()->bulleted()
-                                ->placeholder('—')->columnSpanFull(),
+                                ->visible(fn (TransProjectDt $record): bool => filled($record->work_detail))->columnSpanFull(),
                             TextEntry::make('notes')->label('Catatan')->placeholder('Tidak ada catatan.')->columnSpanFull(),
                         ]),
                     ]),
