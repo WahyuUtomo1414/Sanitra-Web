@@ -95,10 +95,11 @@ class BuildStageGanttService
     }
 
     /**
-     * Baris alur dan kartu ringkasan project Konstruksi (05 §5.1). Langkah BAST I, Masa Pemeliharaan, dan
-     * BAST II dibaca dari tahap pelaksanaan bernama demikian (nama bawaan master Konstruksi).
+     * Alur tahap dan kartu ringkasan project Konstruksi (05 §5.1). Alur dibangun dari tahap induk project
+     * (bukan label tetap), sehingga mengikuti tahap yang benar-benar ada: tahap induk selesai bila
+     * dicentang (tahap dengan sub-pekerjaan tercentang otomatis saat semua sub selesai).
      *
-     * @return array{steps: list<array{label: string, state: string}>, plannedToDate: float, actualToDate: float, deviation: float, deviationLabel: string, deviationColor: string, termsReady: int, termsBilled: int, termsTotal: int}
+     * @return array{planningFinal: bool, stages: list<array{number: int, name: string, state: string}>, current: ?array{number: int, name: string}, next: ?array{number: int, name: string}, plannedToDate: float, actualToDate: float, deviation: float, deviationLabel: string, deviationColor: string, termsReady: int, termsBilled: int, termsTotal: int}
      */
     public function summary(TransProjectHd $project, ?CarbonImmutable $today = null): array
     {
@@ -106,36 +107,31 @@ class BuildStageGanttService
         $stages = $project->stages()->with('status')->orderBy('sequence')->get();
         $result = $project->hasFinalPlanning() ? $this->sCurve->execute($project, $today) : null;
 
-        $findStage = fn (string $pattern): ?TransProjectDt => $stages->whereNull('parent_id')
-            ->first(fn (TransProjectDt $stage): bool => (bool) preg_match($pattern, trim((string) $stage->work_name)));
-        $bastOne = $findStage('/^BAST\s*I$/i');
-        $maintenance = $findStage('/pemeliharaan/i');
-        $bastTwo = $findStage('/^BAST\s*II$/i');
+        $roots = $stages->whereNull('parent_id')->values();
+        $currentIndex = $roots->search(fn (TransProjectDt $stage): bool => ! $stage->isChecked());
 
-        $beforeBast = $bastOne === null ? $stages : $stages->filter(fn (TransProjectDt $stage): bool => $stage->sequence < $bastOne->sequence);
-        $executionDone = $beforeBast->isNotEmpty() && $beforeBast->every(fn (TransProjectDt $stage): bool => $stage->isChecked());
+        $segments = $roots->map(fn (TransProjectDt $stage, int $index): array => [
+            'number' => $index + 1,
+            'name' => (string) $stage->work_name,
+            'state' => match (true) {
+                $stage->isChecked() => 'done',
+                $index === $currentIndex => 'current',
+                default => 'pending',
+            },
+        ])->all();
 
-        $done = [
-            'Planning final' => (bool) $planning?->isFinal(),
-            'Pelaksanaan' => $executionDone,
-            'BAST I' => (bool) $bastOne?->isChecked(),
-            'Pemeliharaan' => (bool) $maintenance?->isChecked(),
-            'BAST II' => (bool) $bastTwo?->isChecked(),
-        ];
-
-        $steps = [];
-        $currentFound = false;
-        foreach ($done as $label => $isDone) {
-            $state = $isDone ? 'done' : ($currentFound ? 'pending' : 'current');
-            $currentFound = $currentFound || ! $isDone;
-            $steps[] = ['label' => $label, 'state' => $state];
-        }
+        $pick = fn (int|false $index): ?array => $index !== false && isset($segments[$index])
+            ? ['number' => $segments[$index]['number'], 'name' => $segments[$index]['name']]
+            : null;
 
         $terms = $project->order?->terms()->with('status')->get() ?? collect();
         $status = $result?->deviationStatus() ?? ['label' => 'Belum ada planning final', 'color' => 'gray'];
 
         return [
-            'steps' => $steps,
+            'planningFinal' => (bool) $planning?->isFinal(),
+            'stages' => $segments,
+            'current' => $pick($currentIndex),
+            'next' => $pick($currentIndex === false ? false : $currentIndex + 1),
             'plannedToDate' => $result?->plannedToDate() ?? 0.0,
             'actualToDate' => $result?->actualToDate() ?? (float) $project->progress_percentage,
             'deviation' => $result?->deviation() ?? 0.0,
