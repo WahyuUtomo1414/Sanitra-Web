@@ -213,6 +213,33 @@ export async function dragBar(page: Page, number: string, mode: 'move' | 'start'
   await response;
 }
 
+/**
+ * Pindah urutan sub-pekerjaan dengan seret vertikal: lewat nama pekerjaan atau lewat badan bar Gantt
+ * (gerak vertikal pada bar = urutan, gerak horizontal = tanggal).
+ */
+export async function reorderRow(page: Page, number: string, targetNumber: string, placement: 'before' | 'after', via: 'name' | 'bar'): Promise<void> {
+  await showPlanningView(page, 'Gantt');
+  const source = ganttRow(page, number);
+  const grip = via === 'name' ? source.locator('.c-name') : source.locator('.sanitra-gantt-bar.is-draggable');
+  await resetGanttScroll(page, grip);
+  const from = await grip.boundingBox();
+  const to = await ganttRow(page, targetNumber).boundingBox();
+  if (from === null || to === null) {
+    throw new Error(`Baris ${number} atau ${targetNumber} tidak terlihat.`);
+  }
+
+  const x = from.x + Math.min(from.width / 2, 40);
+  const y = from.y + from.height / 2;
+  const response = page.waitForResponse((r) => r.url().includes('/livewire') && r.request().method() === 'POST');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, placement === 'before' ? to.y + 6 : to.y + to.height - 6, { steps: 8 });
+  await expect(source).toHaveClass(/is-reordering/);
+  await expect(ganttRow(page, targetNumber)).toHaveClass(placement === 'before' ? /is-drop-before/ : /is-drop-after/);
+  await page.mouse.up();
+  await response;
+}
+
 /** Buka menu ⋯ baris Gantt lalu pilih item; kembalikan modal yang terbuka. */
 export async function ganttAction(page: Page, number: string, item: string | RegExp): Promise<Locator> {
   await showPlanningView(page, 'Gantt');

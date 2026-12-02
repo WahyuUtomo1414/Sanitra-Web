@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { approvedOrder, openTab, rolePage } from '../helpers/project-helpers';
 import {
   COMPACT_ORDER, addDays, constructionPeriod, createPlanningProject, displayDate, dragBar, drawSchedule, expectProgress,
-  finalizePlanning, ganttAction, ganttRow, planningRow, showPlanningView, submitDialog,
+  finalizePlanning, ganttAction, ganttRow, planningRow, reorderRow, showPlanningView, submitDialog,
 } from '../helpers/konstruksi-helpers';
 
 // Planning Konstruksi: tabel + Gantt dalam satu card (docs/task/konstruksi-bertingkat paket 03, 06, 08).
@@ -71,6 +71,16 @@ test.describe('Planning Konstruksi bertingkat', () => {
       await dragBar(ppic, '1.1', 'end', 1);
       await expect(ganttRow(ppic, '1.1')).toContainText('4 hari');
       await expect(ganttRow(ppic, '1.2')).toContainText('3 hari');
+
+      // Pindah urutan sub-pekerjaan: seret nama ke atas saudaranya, lalu seret bar ke bawah (kembali ke urutan semula).
+      await reorderRow(ppic, '1.2', '1.1', 'before', 'name');
+      await expect(ganttRow(ppic, '1.1')).toContainText('Peralatan');
+      await expect(ganttRow(ppic, '1.1')).toContainText('3 hari');
+      await expect(ganttRow(ppic, '1.2')).toContainText('Personel');
+      await reorderRow(ppic, '1.1', '1.2', 'after', 'bar');
+      await expect(ganttRow(ppic, '1.1')).toContainText('Personel');
+      await expect(ganttRow(ppic, '1.2')).toContainText('Peralatan');
+      await expect(ganttRow(ppic, '1.1')).toContainText('4 hari');
 
       // Isi tanggal lewat modal Ubah (date picker Filament, bukan kalender bawaan browser).
       dialog = await ganttAction(ppic, '4', 'Ubah tahap');

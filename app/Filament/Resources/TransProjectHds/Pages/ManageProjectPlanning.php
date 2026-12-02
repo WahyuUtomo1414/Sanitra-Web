@@ -208,6 +208,39 @@ class ManageProjectPlanning extends Page implements HasTable
      * Baris planning yang boleh diubah dari Gantt. Null (dengan pesan) bila baris sudah tidak ada atau planning sudah
      * tidak bisa diubah, mis. dihapus atau difinalisasi di tab lain; tampilan lalu dirender ulang dari data terbaru.
      */
+    /**
+     * Pindah urutan sub-pekerjaan lewat seret di Gantt: di atas atau di bawah saudaranya (satu tahap induk).
+     * Urutan disimpan lewat service yang sama dengan seret di tabel.
+     */
+    public function reorderSubStage(int $stageId, int $targetId, string $placement): void
+    {
+        $stage = $this->editableStage($stageId);
+        if ($stage === null) {
+            return;
+        }
+
+        Gate::authorize('ManagePlanning:TransProjectHd');
+
+        $target = $stage->parent_id !== null && $targetId !== $stageId ? $this->planning()->stages()->find($targetId) : null;
+        if ($target === null || $target->parent_id !== $stage->parent_id || ! in_array($placement, ['before', 'after'], true)) {
+            Notification::make()->title('Sub-pekerjaan hanya bisa dipindah di dalam tahapnya.')->warning()->send();
+            $this->resetPlanning();
+
+            return;
+        }
+
+        $order = $this->planning()->stages()->orderBy('sequence')->pluck('id')->reject(fn (int $id): bool => $id === $stage->id)->values();
+        $order->splice($order->search($target->id) + ($placement === 'after' ? 1 : 0), 0, [$stage->id]);
+
+        try {
+            app(SaveProjectPlanningService::class)->reorderStages($this->planning(), $order->all());
+        } catch (DomainException|ValidationException $exception) {
+            $this->notifyServiceError($exception);
+        }
+
+        $this->resetPlanning();
+    }
+
     private function editableStage(int $stageId): ?TransProjectPlanningDt
     {
         $stage = $this->canManage() ? $this->planning()->stages()->find($stageId) : null;

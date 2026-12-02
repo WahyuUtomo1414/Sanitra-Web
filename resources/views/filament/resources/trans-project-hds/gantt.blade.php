@@ -149,6 +149,7 @@
                     @php
                         $isLeafEditable = $editableDates && ! $row['isParent'];
                         $isDrawable = $isLeafEditable && $row['plan'] === null;
+                        $isReorderable = $editableDates && $row['isSub'];
                         $canDelete = $deletableIds === null || in_array($row['id'], $deletableIds, true);
                         $tip = [
                             'title' => $row['number'].' '.$row['name'],
@@ -172,10 +173,19 @@
                         @if ($editableDates) x-data="{ menu: false }" :style="menu ? 'z-index: 30' : ''" @endif
                         wire:key="gantt-row-{{ $row['id'] }}"
                         data-stage="{{ $row['number'] }}"
+                        data-id="{{ $row['id'] }}"
+                        @if ($isReorderable) data-parent="{{ $row['parentId'] }}" @endif
                     >
                         <div class="sanitra-gantt-left">
                             <span class="c-no" x-on:click="select({{ $row['id'] }})">{{ $row['number'] }}</span>
-                            <span class="c-name" title="{{ $row['name'] }}">
+                            <span
+                                class="c-name"
+                                title="{{ $row['name'] }}"
+                                @if ($isReorderable) x-on:pointerdown="ganttReorder($event, $wire, true)" @endif
+                            >
+                                @if ($isReorderable)
+                                    <span class="sanitra-gantt-grip" title="Seret untuk memindah urutan" aria-hidden="true">⋮⋮</span>
+                                @endif
                                 @if ($row['isParent'])
                                     <button type="button" class="sanitra-gantt-fold" x-on:click="toggle({{ $row['id'] }})" :aria-expanded="! collapsed[{{ $row['id'] }}]" aria-label="Lipat {{ $row['name'] }}">
                                         <span x-text="collapsed[{{ $row['id'] }}] ? '▸' : '▾'">▾</span>
@@ -341,6 +351,15 @@
             .sanitra-gantt-row.is-parent .sanitra-gantt-name { font-weight: 600; }
             .sanitra-gantt-row.is-sub .c-name { padding-inline-start: 1.75rem; }
             .sanitra-gantt-fold { inline-size: 1rem; color: rgb(113 113 122); }
+            .sanitra-gantt-grip { flex: none; margin-inline-end: 0.25rem; color: rgb(161 161 170); font-size: 0.8rem; line-height: 1; letter-spacing: -0.15em; cursor: grab; opacity: 0; user-select: none; touch-action: none; }
+            .sanitra-gantt-row:hover .sanitra-gantt-grip, .sanitra-gantt-row.is-reordering .sanitra-gantt-grip { opacity: 1; }
+            .sanitra-gantt-row[data-parent] .c-name { cursor: grab; }
+            .sanitra-gantt-row.is-reordering { z-index: 40; opacity: 0.92; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); background-color: rgb(239 246 255); }
+            .sanitra-gantt-row.is-reordering * { cursor: grabbing !important; }
+            .sanitra-gantt-row.is-drop-before::after, .sanitra-gantt-row.is-drop-after::after { content: ''; position: absolute; inset-inline: 0; block-size: 2px; background: rgb(37 99 235); z-index: 45; pointer-events: none; }
+            .sanitra-gantt-row.is-drop-before::after { inset-block-start: -1px; }
+            .sanitra-gantt-row.is-drop-after::after { inset-block-end: -1px; }
+            body.sanitra-gantt-reordering { user-select: none; cursor: grabbing; }
             .sanitra-gantt-row.is-selected, .sanitra-gantt-row.is-selected .sanitra-gantt-left { background-color: rgb(239 246 255); }
             .sanitra-gantt-row.is-selected .sanitra-gantt-name { color: rgb(29 78 216); }
             .sanitra-gantt-dots { display: inline-flex; align-items: center; justify-content: center; inline-size: 1.85rem; block-size: 1.85rem; border-radius: 0.4rem; color: rgb(161 161 170); }
