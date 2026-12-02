@@ -134,11 +134,6 @@ class ConstructionStagesRelationManager extends RelationManager
                     ->color(fn (TransProjectDt $record): string => $this->stateColor($record)),
                 TextColumn::make('checked_at')->label('Tgl Selesai')->date('d M Y')->placeholder('—')
                     ->description(fn (TransProjectDt $record): ?string => $record->checkedBy?->name),
-                TextColumn::make('billing')->label('Tagihan')->badge()
-                    ->state(fn (TransProjectDt $record): ?string => $this->billingLabel($record))
-                    ->color(fn (TransProjectDt $record): string => $this->lockingInvoice($record)?->status?->code === InvoiceStatus::Paid->value ? 'success' : 'warning')
-                    ->icon(fn (TransProjectDt $record): ?string => $record->isLocked() ? 'heroicon-o-lock-closed' : null)
-                    ->placeholder('—'),
                 ViewColumn::make('done_box')->label('Selesai')->alignCenter()
                     ->view('filament.tables.columns.stage-checkbox')
                     ->state(fn (TransProjectDt $record): string => $this->boxState($record))

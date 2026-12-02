@@ -14,7 +14,7 @@
         default => '',
     };
 @endphp
-<span @class([
+<div class="sanitra-stage-box-cell"><span class="sanitra-stage-box-wrap"><span @class([
     'sanitra-stage-box',
     'is-done' => in_array($state, ['done', 'done-auto'], true) || ($state === 'frozen' && $isChecked),
     'is-partial' => $state === 'partial',
@@ -29,5 +29,8 @@
     @endif
 </span>
 @if ($state === 'locked')
-    <span class="sanitra-stage-box-lock" aria-hidden="true">🔒</span>
+    <span class="sanitra-stage-box-lock" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg>
+    </span>
 @endif
+</span></div>

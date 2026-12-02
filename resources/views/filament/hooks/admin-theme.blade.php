@@ -368,9 +368,44 @@
         cursor: not-allowed;
     }
 
+    /* Gembok kecil di pojok kanan bawah checkbox: posisi checkbox tetap sejajar dengan baris lain. */
+    .sanitra-stage-box-cell {
+        display: flex;
+        justify-content: center;
+        inline-size: 100%;
+        padding-inline: 0.75rem;
+    }
+
+    .sanitra-stage-box-wrap {
+        position: relative;
+        display: inline-flex;
+    }
+
     .sanitra-stage-box-lock {
-        margin-inline-start: 0.25rem;
-        font-size: 0.75rem;
+        position: absolute;
+        inset-block-end: -0.3rem;
+        inset-inline-end: -0.35rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 0.95rem;
+        block-size: 0.95rem;
+        border-radius: 999px;
+        background: #fff;
+        color: rgb(82 82 91);
+        box-shadow: 0 0 0 1px rgb(212 212 216);
+        pointer-events: none;
+    }
+
+    .sanitra-stage-box-lock svg {
+        inline-size: 0.6rem;
+        block-size: 0.6rem;
+    }
+
+    .dark .sanitra-stage-box-lock {
+        background: rgb(39 39 42);
+        color: rgb(212 212 216);
+        box-shadow: 0 0 0 1px rgb(82 82 91);
     }
 
     .fi-ta-row.sanitra-stage-checked,
