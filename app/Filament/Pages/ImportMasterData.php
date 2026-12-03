@@ -102,7 +102,11 @@ class ImportMasterData extends Page
                             ->disk('local')
                             ->directory('imports/tmp')
                             ->maxSize(5120)
-                            ->required(),
+                            ->required()
+                            ->validationMessages([
+                                'mimetypes' => 'File harus berformat Excel .xlsx. Unduh template lalu simpan sebagai .xlsx (bukan .xls atau .csv).',
+                                'max' => 'Ukuran file maksimal 5 MB.',
+                            ]),
 
                         Actions::make([
                             FilamentAction::make('submitImport')
