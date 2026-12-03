@@ -12,8 +12,11 @@ use App\Models\TransServiceDailyHd;
 use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -48,6 +51,14 @@ class AppServiceProvider extends ServiceProvider
                 : null,
         ));
 
+        // Konfirmasi hapus menyebut data yang akan dihapus, bukan sekadar "Apakah Anda yakin...".
+        DeleteAction::configureUsing(fn (DeleteAction $action) => $action->modalDescription(
+            fn (DeleteAction $action): string => sprintf('Yakin ingin menghapus "%s"?', self::recordIdentity($action->getRecord(), $action->getRecordTitle())),
+        ));
+        ForceDeleteAction::configureUsing(fn (ForceDeleteAction $action) => $action->modalDescription(
+            fn (ForceDeleteAction $action): string => sprintf('"%s" akan dihapus permanen dan tidak bisa dikembalikan.', self::recordIdentity($action->getRecord(), $action->getRecordTitle())),
+        ));
+
         Relation::morphMap([
             'client' => MsClient::class,
             'employee' => MsEmployee::class,
@@ -55,5 +66,15 @@ class AppServiceProvider extends ServiceProvider
             'project_issue' => TransProjectIssue::class,
             'service_daily' => TransServiceDailyHd::class,
         ]);
+    }
+
+    /** Kode dan nama record (mis. "CLI0009 — PT Contoh"), atau judul record Filament bila keduanya kosong. */
+    private static function recordIdentity(?Model $record, string $fallback): string
+    {
+        $identity = collect([$record?->getAttribute('code'), $record?->getAttribute('name')])
+            ->filter(fn (mixed $value): bool => is_string($value) && filled($value))
+            ->implode(' — ');
+
+        return $identity !== '' ? $identity : $fallback;
     }
 }
