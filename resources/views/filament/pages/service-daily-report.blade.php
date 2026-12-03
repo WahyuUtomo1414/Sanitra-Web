@@ -15,7 +15,7 @@
                     <p class="lkh-muted">Anda belum ditugaskan sebagai operator pada kontrak layanan yang aktif.</p>
                 @else
                     <label class="lkh-label" for="lkh-contract">Kontrak / Lokasi</label>
-                    <select id="lkh-contract" class="lkh-input" wire:model="contractId">
+                    <select id="lkh-contract" class="lkh-input" wire:model.live="contractId">
                         <option value="">Pilih kontrak</option>
                         @foreach ($contracts as $id => $label)
                             <option value="{{ $id }}">{{ $label }}</option>
@@ -26,7 +26,11 @@
                     <input id="lkh-date" type="date" class="lkh-input" wire:model="reportDate"
                            max="{{ today()->toDateString() }}" min="{{ today()->subDays(\App\Services\ServiceContract\DailyReportGuard::MAX_BACKDATE_DAYS)->toDateString() }}">
 
-                    <button type="button" class="lkh-btn lkh-btn-primary lkh-block" wire:click="start">Isi LKH</button>
+                    @if ($suspendedMessage = $this->selectedContractBlockedMessage())
+                        <div class="lkh-alert">{{ $suspendedMessage }}</div>
+                    @endif
+
+                    <button type="button" class="lkh-btn lkh-btn-primary lkh-block" wire:click="start" @disabled($suspendedMessage)>Isi LKH</button>
                 @endif
                 <a class="lkh-link" href="{{ $this->historyUrl() }}">Lihat riwayat LKH</a>
             </div>
@@ -55,7 +59,7 @@
                 <div class="lkh-card" wire:key="group-{{ $groupKey }}">
                     <div class="lkh-group-head">
                         <span class="lkh-group-title">{{ $group['label'] }}</span>
-                        @php $groupEmpty = collect($group['rows'])->filter(fn ($row) => $row['condition'] === null || $row['work_status'] === null)->count(); @endphp
+                        @php $groupEmpty = collect($group['rows'])->filter(fn ($row) => $row['condition'] === null || $row['work_status'] === null || ($row['section'] === 'D' && blank($row['task_name'])))->count(); @endphp
                         @if ($groupEmpty > 0)
                             <span class="lkh-pill">{{ $groupEmpty }} belum</span>
                         @endif
@@ -68,7 +72,7 @@
                         <div class="lkh-row" wire:key="row-{{ $index }}-{{ $row['id'] ?? 'new' }}">
                             @if ($row['section'] === 'D')
                                 <div class="lkh-row-top">
-                                    <input type="text" class="lkh-input" placeholder="Nama pekerjaan lain"
+                                    <input type="text" class="lkh-input" placeholder="Nama pekerjaan lain" maxlength="255"
                                            wire:model.live.debounce.800ms="rows.{{ $index }}.task_name" @disabled(! $editable)>
                                     @if ($editable)
                                         <button type="button" class="lkh-mini lkh-danger" wire:click="removeExtra({{ $index }})">Hapus</button>
@@ -95,7 +99,7 @@
                             @if (in_array($row['condition'], ['K', 'R'], true) || filled($row['hint']) || filled($row['remarks']))
                                 <input type="text" class="lkh-input lkh-remarks"
                                        placeholder="{{ $row['hint'] ?: 'Keterangan (wajib untuk Kurang/Rusak)' }}"
-                                       aria-label="Keterangan {{ $row['task_name'] }}"
+                                       aria-label="Keterangan {{ $row['task_name'] }}" maxlength="{{ \App\Services\ServiceContract\SaveDailyReportService::MAX_TEXT_LENGTH }}"
                                        wire:model.live.debounce.800ms="rows.{{ $index }}.remarks" @disabled(! $editable)>
                             @endif
                         </div>
@@ -117,7 +121,7 @@
             {{-- Catatan dan foto --}}
             <div class="lkh-card">
                 <label class="lkh-label" for="lkh-notes">Catatan</label>
-                <textarea id="lkh-notes" class="lkh-input" rows="3" wire:model.live.debounce.800ms="notes" @disabled(! $editable)></textarea>
+                <textarea id="lkh-notes" class="lkh-input" rows="3" maxlength="{{ \App\Services\ServiceContract\SaveDailyReportService::MAX_TEXT_LENGTH }}" wire:model.live.debounce.800ms="notes" @disabled(! $editable)></textarea>
 
                 <div class="lkh-label">Foto</div>
                 @foreach ($report->documents as $document)

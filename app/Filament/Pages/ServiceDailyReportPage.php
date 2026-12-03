@@ -220,7 +220,17 @@ class ServiceDailyReportPage extends Page
             return;
         }
 
-        $this->validate(['photo' => ['image', 'max:10240']], ['photo.image' => 'Lampiran harus berupa foto.']);
+        try {
+            $this->validate(['photo' => ['image', 'max:10240']], [
+                'photo.image' => 'Foto harus berupa gambar (JPG, PNG, atau format foto lain).',
+                'photo.max' => 'Ukuran foto maksimal 10 MB.',
+            ]);
+        } catch (ValidationException $exception) {
+            $this->photo = null;
+            $this->fail($this->message($exception));
+
+            return;
+        }
 
         try {
             SaveDailyReportService::ensureEditable($report->loadMissing(['contract', 'period']));
@@ -243,7 +253,17 @@ class ServiceDailyReportPage extends Page
     public function submit(): void
     {
         $report = $this->report();
-        if ($report === null || ! $this->persist()) {
+        if ($report === null) {
+            return;
+        }
+
+        if ($this->unnamedExtraCount() > 0) {
+            $this->fail('Nama pekerjaan lain wajib diisi. Hapus barisnya bila tidak dipakai.');
+
+            return;
+        }
+
+        if (! $this->persist()) {
             return;
         }
 
@@ -269,9 +289,34 @@ class ServiceDailyReportPage extends Page
         return (bool) $this->report()?->statusEnum()?->isEditable();
     }
 
+    /** Baris belum lengkap: kondisi/status kosong, atau pekerjaan Lain-lain tanpa nama (baris itu tidak disimpan). */
     public function emptyCount(): int
     {
-        return collect($this->rows)->filter(fn (array $row): bool => $row['condition'] === null || $row['work_status'] === null)->count();
+        return collect($this->rows)->filter(fn (array $row): bool => $row['condition'] === null
+            || $row['work_status'] === null
+            || ($row['section'] === ServiceChecklistSection::D->value && blank($row['task_name'])))->count();
+    }
+
+    private function unnamedExtraCount(): int
+    {
+        return collect($this->rows)->filter(fn (array $row): bool => $row['section'] === ServiceChecklistSection::D->value && blank($row['task_name']))->count();
+    }
+
+    /** Pesan penangguhan untuk kontrak yang dipilih, agar operator tahu sebelum menekan Isi LKH. */
+    public function selectedContractBlockedMessage(): ?string
+    {
+        $contract = $this->contractId ? TransServiceContract::query()->find($this->contractId) : null;
+        if ($contract === null) {
+            return null;
+        }
+
+        try {
+            DailyReportGuard::ensureServiceRunning($contract);
+        } catch (DomainException $exception) {
+            return $exception->getMessage();
+        }
+
+        return null;
     }
 
     /** @return array<string, array{label: string, rows: array<int, array<string, mixed>>}> */
