@@ -74,6 +74,12 @@ class PeriodsRelationManager extends RelationManager
                 Action::make('closePeriod')->label('Tutup Periode')->icon('heroicon-o-lock-closed')
                     ->visible(fn (TransServicePeriod $record): bool => Gate::allows('ClosePeriod:TransServiceContract')
                         && $record->statusEnum() === ServicePeriodStatus::Running)
+                    ->disabled(fn (TransServicePeriod $record): bool => ! $record->end_date->lt(today()))
+                    ->tooltip(fn (TransServicePeriod $record): ?string => ! $record->end_date->lt(today())
+                        ? 'Periode dapat ditutup mulai '.$record->end_date->addDay()->locale('id')->translatedFormat('d F Y').'.'
+                        : null)
+                    ->modalHeading(fn (TransServicePeriod $record): string => 'Tutup Periode · '.$record->start_date->locale('id')->translatedFormat('F Y'))
+                    ->modalSubmitActionLabel('Tutup Periode')
                     ->modalDescription('Unggah Laporan Pemeliharaan yang sudah ditandatangani Operator, Supervisor, dan pelanggan. LKH periode ini akan dikunci.')
                     ->schema(fn (TransServicePeriod $record): array => [
                         FileUpload::make('signed_file_path')->label('Laporan Bertanda Tangan')->required()
