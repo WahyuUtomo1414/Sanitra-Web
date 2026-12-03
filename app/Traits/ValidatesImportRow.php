@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
  */
 trait ValidatesImportRow
 {
+    /** Batas baris data per file; file yang lebih besar ditolak utuh, bukan dipotong diam-diam. */
+    private const MAX_ROWS = 500;
+
     /** Kolom template yang boleh tidak ada di file. */
     private const OPTIONAL_COLUMNS = ['deskripsi', 'kode_pic'];
 
@@ -27,6 +30,25 @@ trait ValidatesImportRow
         $validator = Validator::make($data, $rules, $messages + ['unique' => ":Attribute ':input' sudah dipakai."], $attributes);
 
         return $validator->fails() ? "Baris {$rowNum}: ".$validator->errors()->first() : null;
+    }
+
+    /**
+     * Hanya sheet pertama yang dibaca; sheet lain (mis. catatan) diabaikan.
+     *
+     * @return array<int, static>
+     */
+    public function sheets(): array
+    {
+        return [0 => $this];
+    }
+
+    protected function tooManyRowsError(Collection $rows): ?string
+    {
+        $rowCount = $rows->reject(fn (mixed $row): bool => $this->isBlankRow($row))->count();
+
+        return $rowCount > self::MAX_ROWS
+            ? 'File berisi '.$rowCount.' baris data, maksimal '.self::MAX_ROWS.' baris per import. Pecah file lalu import bertahap. Tidak ada data yang disimpan.'
+            : null;
     }
 
     /** Judul kolom wajib yang tidak ada di file (mis. judul diubah atau template lama), dilaporkan sekali. */

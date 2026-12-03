@@ -15,9 +15,9 @@ use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithLimit;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class MsItemImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithLimit
+class MsItemImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithMultipleSheets
 {
     use ValidatesImportRow;
 
@@ -32,13 +32,16 @@ class MsItemImport implements ToCollection, WithCalculatedFormulas, WithHeadingR
         $this->codeService = app(GenerateCodeService::class);
     }
 
-    public function limit(): int
-    {
-        return 500;
-    }
-
     public function collection(Collection $rows): void
     {
+        $tooManyRowsError = $this->tooManyRowsError($rows);
+
+        if ($tooManyRowsError !== null) {
+            $this->errors[] = $tooManyRowsError;
+
+            return;
+        }
+
         $columnsError = $this->missingColumnsError($rows, 'item');
 
         if ($columnsError !== null) {

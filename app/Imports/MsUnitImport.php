@@ -9,9 +9,9 @@ use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithLimit;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class MsUnitImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithLimit
+class MsUnitImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithMultipleSheets
 {
     use ValidatesImportRow;
 
@@ -19,14 +19,17 @@ class MsUnitImport implements ToCollection, WithCalculatedFormulas, WithHeadingR
 
     public int $successCount = 0;
 
-    public function limit(): int
-    {
-        return 500;
-    }
-
     public function collection(Collection $rows): void
     {
         $validTypes = array_column(UnitType::cases(), 'value');
+
+        $tooManyRowsError = $this->tooManyRowsError($rows);
+
+        if ($tooManyRowsError !== null) {
+            $this->errors[] = $tooManyRowsError;
+
+            return;
+        }
 
         foreach ($rows as $index => $row) {
             $rowNum = $index + 2;
