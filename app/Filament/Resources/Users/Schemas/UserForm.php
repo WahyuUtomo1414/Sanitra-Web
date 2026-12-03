@@ -65,7 +65,8 @@ class UserForm
                         ->label('Role')
                         ->relationship('roles', 'name')
                         ->options(fn () => Role::query()->whereNot('name', 'super_admin')->orderBy('name')->pluck('name', 'id'))
-                        ->required(fn (?User $record): bool => ! $record?->hasRole('super_admin'))
+                        ->hidden(fn (?User $record): bool => (bool) $record?->hasRole('super_admin'))
+                        ->required()
                         ->validationMessages(['required' => 'Pilih minimal satu role.'])
                         ->columns(2)
                         ->columnSpanFull(),
