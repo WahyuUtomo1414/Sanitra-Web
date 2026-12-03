@@ -27,7 +27,7 @@ class MsTermHdForm
                         ->label('Kode')
                         ->disabled()
                         ->dehydrated(false)
-                        ->placeholder('Akan di-generate otomatis saat disimpan'),
+                        ->placeholder('Dibuat otomatis saat disimpan'),
 
                     TextInput::make('name')
                         ->label('Nama Template')
