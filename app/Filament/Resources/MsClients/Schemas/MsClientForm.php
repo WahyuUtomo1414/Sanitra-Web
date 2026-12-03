@@ -40,6 +40,7 @@ class MsClientForm
                         ->label('Telepon Umum')
                         ->tel()
                         ->required()
+                        ->minLength(8)
                         ->maxLength(18),
 
                     Textarea::make('address')

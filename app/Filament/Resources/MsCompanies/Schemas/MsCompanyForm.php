@@ -47,6 +47,7 @@ class MsCompanyForm
                         ->label('Telepon')
                         ->tel()
                         ->required()
+                        ->minLength(8)
                         ->maxLength(18),
 
                     TextInput::make('website')

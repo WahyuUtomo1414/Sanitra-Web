@@ -52,6 +52,7 @@ class MsEmployeeForm
                         ->label('Telepon')
                         ->tel()
                         ->required()
+                        ->minLength(8)
                         ->maxLength(18),
                 ]),
 

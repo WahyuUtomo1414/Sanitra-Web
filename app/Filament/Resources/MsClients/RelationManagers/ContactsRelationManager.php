@@ -43,6 +43,7 @@ class ContactsRelationManager extends RelationManager
                 TextInput::make('phone')
                     ->label('Telepon')
                     ->tel()
+                    ->minLength(8)
                     ->maxLength(18),
                 Toggle::make('is_primary')
                     ->label('Kontak Utama')
