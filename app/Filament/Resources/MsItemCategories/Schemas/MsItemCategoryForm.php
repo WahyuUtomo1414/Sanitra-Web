@@ -7,6 +7,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class MsItemCategoryForm
 {
@@ -26,7 +27,9 @@ class MsItemCategoryForm
                     TextInput::make('name')
                         ->label('Nama Kategori')
                         ->required()
-                        ->maxLength(128),
+                        ->maxLength(128)
+                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('deleted_at'))
+                        ->validationMessages(['unique' => 'Sudah ada kategori item dengan nama ini.']),
 
                     Textarea::make('description')
                         ->columnSpanFull()

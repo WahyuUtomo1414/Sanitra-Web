@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class MsItemForm
 {
@@ -30,7 +31,9 @@ class MsItemForm
                     TextInput::make('name')
                         ->label('Nama Item')
                         ->required()
-                        ->maxLength(128),
+                        ->maxLength(128)
+                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('deleted_at'))
+                        ->validationMessages(['unique' => 'Sudah ada item dengan nama ini.']),
 
                     Textarea::make('description')
                         ->columnSpanFull()

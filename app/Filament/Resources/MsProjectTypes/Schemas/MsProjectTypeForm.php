@@ -10,6 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class MsProjectTypeForm
 {
@@ -29,7 +30,9 @@ class MsProjectTypeForm
                     TextInput::make('name')
                         ->label('Nama Tipe Project')
                         ->required()
-                        ->maxLength(128),
+                        ->maxLength(128)
+                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('deleted_at'))
+                        ->validationMessages(['unique' => 'Sudah ada tipe project dengan nama ini.']),
 
                     Select::make('category')
                         ->label('Alur Kerja')

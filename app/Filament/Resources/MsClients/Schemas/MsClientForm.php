@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class MsClientForm
 {
@@ -28,7 +29,9 @@ class MsClientForm
                     TextInput::make('name')
                         ->label('Nama Klien')
                         ->required()
-                        ->maxLength(128),
+                        ->maxLength(128)
+                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('deleted_at'))
+                        ->validationMessages(['unique' => 'Sudah ada klien dengan nama ini.']),
 
                     TextInput::make('email')
                         ->label('Email Umum')
