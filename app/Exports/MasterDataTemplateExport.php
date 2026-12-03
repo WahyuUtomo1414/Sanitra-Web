@@ -3,20 +3,40 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class MasterDataTemplateExport implements FromArray, WithHeadings, WithStyles
+/**
+ * Template import master. Semua sel ditulis sebagai teks (StringValueBinder) supaya contoh seperti nomor
+ * rekening atau kode pos tidak berubah jadi angka.
+ */
+class MasterDataTemplateExport extends StringValueBinder implements FromArray, WithCustomValueBinder, WithHeadings, WithStyles
 {
     private array $headings;
 
     private array $exampleRow;
 
+    /** Kolom berformat teks agar Excel tidak membuang nol di depan (telepon, nomor rekening, kode pos). */
+    private const TEXT_COLUMNS = ['Telepon', 'Kode Pos', 'Nomor Rekening'];
+
+    /** Baris yang diberi format teks, cukup untuk batas import 500 baris. */
+    private const FORMATTED_ROW_LIMIT = 501;
+
     public function __construct(array $headings, array $exampleRow)
     {
         $this->headings = $headings;
         $this->exampleRow = $exampleRow;
+    }
+
+    /** @return list<string> */
+    public function exampleRow(): array
+    {
+        return $this->exampleRow;
     }
 
     public function array(): array
@@ -31,6 +51,13 @@ class MasterDataTemplateExport implements FromArray, WithHeadings, WithStyles
 
     public function styles(Worksheet $sheet): array
     {
+        foreach ($this->headings as $index => $heading) {
+            if (in_array($heading, self::TEXT_COLUMNS, true)) {
+                $column = Coordinate::stringFromColumnIndex($index + 1);
+                $sheet->getStyle("{$column}2:{$column}".self::FORMATTED_ROW_LIMIT)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+            }
+        }
+
         return [
             1 => ['font' => ['bold' => true]],
         ];
