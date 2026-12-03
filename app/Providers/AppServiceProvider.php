@@ -15,6 +15,7 @@ use App\Observers\TransProjectDtObserver;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,21 @@ class AppServiceProvider extends ServiceProvider
         // di database (error 500). Field yang punya batas sendiri (mis. Alamat Klien 255) tetap memakai batasnya.
         Textarea::configureUsing(fn (Textarea $textarea) => $textarea->maxLength(5000));
 
+        // Pesan tipe dan ukuran file memakai nama format yang dikenal pengguna ("PDF, JPG, atau PNG"),
+        // bukan MIME type ("application/pdf, image/jpeg, image/png") dan kilobyte.
+        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->validationMessages([
+            'mimetypes' => fn (FileUpload $component): string => sprintf(
+                '%s harus berformat %s.',
+                ucfirst($component->getValidationAttribute()),
+                self::fileTypeNames($component->getAcceptedFileTypes() ?? []),
+            ),
+            'max' => fn (FileUpload $component): string => sprintf(
+                'Ukuran %s maksimal %s MB.',
+                $component->getValidationAttribute(),
+                rtrim(rtrim(number_format(((int) $component->getMaxSize()) / 1024, 1, ',', '.'), '0'), ','),
+            ),
+        ]));
+
         // Konfirmasi hapus menyebut data yang akan dihapus, bukan sekadar "Apakah Anda yakin...".
         DeleteAction::configureUsing(fn (DeleteAction $action) => $action->modalDescription(
             fn (DeleteAction $action): string => sprintf('Yakin ingin menghapus "%s"?', self::recordIdentity($action->getRecord(), $action->getRecordTitle())),
@@ -74,6 +90,28 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /** Kode dan nama record (mis. "CLI0009 — PT Contoh"), atau judul record Filament bila keduanya kosong. */
+    /**
+     * Nama format file untuk pesan validasi, mis. "PDF, JPG, atau PNG".
+     *
+     * @param  array<int, string>  $mimeTypes
+     */
+    private static function fileTypeNames(array $mimeTypes): string
+    {
+        $names = collect($mimeTypes)->map(fn (string $mimeType): string => match ($mimeType) {
+            'application/pdf' => 'PDF',
+            'image/jpeg' => 'JPG',
+            'image/png' => 'PNG',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'Excel .xlsx',
+            default => strtoupper(str($mimeType)->afterLast('/')->toString()),
+        })->unique()->values();
+
+        return match (true) {
+            $names->count() > 2 => $names->slice(0, -1)->implode(', ').', atau '.$names->last(),
+            $names->count() === 2 => $names->implode(' atau '),
+            default => (string) $names->first(),
+        };
+    }
+
     private static function recordIdentity(?Model $record, string $fallback): string
     {
         $identity = collect([$record?->getAttribute('code'), $record?->getAttribute('name')])
