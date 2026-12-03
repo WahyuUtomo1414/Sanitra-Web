@@ -15,6 +15,7 @@ use App\Observers\TransProjectDtObserver;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Textarea;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -50,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
                 ? __('filament-tables::table.empty.description', ['model' => $table->getModelLabel()])
                 : null,
         ));
+
+        // Kolom TEXT MySQL maksimal 65.535 byte; tanpa batas, teks sangat panjang lolos validasi lalu gagal
+        // di database (error 500). Field yang punya batas sendiri (mis. Alamat Klien 255) tetap memakai batasnya.
+        Textarea::configureUsing(fn (Textarea $textarea) => $textarea->maxLength(5000));
 
         // Konfirmasi hapus menyebut data yang akan dihapus, bukan sekadar "Apakah Anda yakin...".
         DeleteAction::configureUsing(fn (DeleteAction $action) => $action->modalDescription(
