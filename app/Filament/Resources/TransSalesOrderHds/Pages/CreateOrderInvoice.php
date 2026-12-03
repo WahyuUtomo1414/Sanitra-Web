@@ -5,16 +5,17 @@ namespace App\Filament\Resources\TransSalesOrderHds\Pages;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
 use App\Filament\Forms\Components\DatePickerWithPresets;
+use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Filament\Resources\TransSalesInvoiceHds\TransSalesInvoiceHdResource;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\MsBankAccount;
 use App\Models\TransSalesOrderHd;
 use App\Services\Invoice\CreateInvoiceFromTermsService;
+use App\Services\Shared\TransactionDateRule;
 use App\Support\Formatting\IndonesianMoneyFormatter;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -91,8 +92,8 @@ class CreateOrderInvoice extends Page
                     ->content(fn (Get $get): string => IndonesianMoneyFormatter::formatRupiah($this->previewAmounts($get('term_ids'))['grand_total'])),
             ]),
             Section::make('Informasi Invoice')->columnSpanFull()->columns(2)->schema([
-                DatePicker::make('transaction_date')->label('Tanggal Invoice')->required()->native(false)
-                    ->minDate($this->order->transaction_date?->toDateString()),
+                TransactionDatePicker::make('transaction_date')->label('Tanggal Invoice')->required()
+                    ->notBeforeSource(fn (): array => TransactionDateRule::invoiceSource($this->order), 'Invoice'),
                 DatePickerWithPresets::make('due_date')->label('Jatuh Tempo')->required()->afterOrEqual('transaction_date')
                     ->presetRelativeTo('transaction_date', 'Tanggal Invoice'),
                 Select::make('bank_account_id')->label('Rekening Tujuan')

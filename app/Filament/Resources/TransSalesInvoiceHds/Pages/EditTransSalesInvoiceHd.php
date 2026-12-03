@@ -6,6 +6,7 @@ use App\Enums\Status\InvoiceStatus;
 use App\Filament\Resources\TransSalesInvoiceHds\RelationManagers\ItemsRelationManager;
 use App\Filament\Resources\TransSalesInvoiceHds\TransSalesInvoiceHdResource;
 use App\Models\MsBankAccount;
+use App\Services\Shared\TransactionDateRule;
 use DomainException;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -51,6 +52,9 @@ class EditTransSalesInvoiceHd extends EditRecord
             if (! MsBankAccount::query()->whereKey($data['bank_account_id'])->where('active', true)->exists()) {
                 throw new DomainException('Rekening bank aktif wajib dipilih.');
             }
+
+            $source = TransactionDateRule::invoiceSource($record->order);
+            TransactionDateRule::ensureNotBefore($data['transaction_date'], $source['date'], 'Invoice', $source['label'], 'data.transaction_date');
 
             $record->update([
                 'transaction_date' => $data['transaction_date'],

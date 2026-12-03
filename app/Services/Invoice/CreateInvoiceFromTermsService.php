@@ -13,6 +13,7 @@ use App\Models\MsStatus;
 use App\Models\TransSalesInvoiceHd;
 use App\Models\TransSalesOrderHd;
 use App\Services\Shared\GenerateCodeService;
+use App\Services\Shared\TransactionDateRule;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,9 @@ class CreateInvoiceFromTermsService
             if ($order->status?->code !== OrderStatus::Open->value) {
                 throw new DomainException('Invoice hanya dapat dibuat untuk Sales Order yang sedang berjalan.');
             }
+
+            $source = TransactionDateRule::invoiceSource($order);
+            TransactionDateRule::ensureNotBefore($data['transaction_date'], $source['date'], 'Invoice', $source['label']);
 
             if (! MsBankAccount::query()->whereKey($data['bank_account_id'])->where('active', true)->exists()) {
                 throw new DomainException('Rekening bank aktif wajib dipilih.');

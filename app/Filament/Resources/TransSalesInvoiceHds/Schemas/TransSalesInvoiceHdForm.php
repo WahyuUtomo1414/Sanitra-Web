@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\TransSalesInvoiceHds\Schemas;
 
 use App\Filament\Forms\Components\DatePickerWithPresets;
-use Filament\Forms\Components\DatePicker;
+use App\Filament\Forms\Components\TransactionDatePicker;
+use App\Models\TransSalesInvoiceHd;
+use App\Services\Shared\TransactionDateRule;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -19,7 +21,10 @@ class TransSalesInvoiceHdForm
             Section::make('Informasi Invoice')->columnSpanFull()->columns(2)->schema([
                 TextInput::make('code')->label('Nomor Invoice')->disabled()->dehydrated(false),
                 TextInput::make('grand_total')->label('Total Tagihan')->disabled()->dehydrated(false),
-                DatePicker::make('transaction_date')->label('Tanggal Invoice')->required()->native(false),
+                TransactionDatePicker::make('transaction_date')->label('Tanggal Invoice')->required()
+                    ->notBeforeSource(fn (?TransSalesInvoiceHd $record): ?array => $record?->order
+                        ? TransactionDateRule::invoiceSource($record->order)
+                        : null, 'Invoice'),
                 DatePickerWithPresets::make('due_date')->label('Jatuh Tempo')->required()->afterOrEqual('transaction_date')
                     ->presetRelativeTo('transaction_date', 'Tanggal Invoice'),
                 Select::make('bank_account_id')->label('Rekening Tujuan')
