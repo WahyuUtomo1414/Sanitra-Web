@@ -18,7 +18,8 @@ class TransProjectMonitoring extends Model
 
     protected $guarded = ['id'];
 
-    public $timestamps = false;
+    /** Append-only: hanya created_at, diisi Laravel (zona waktu aplikasi) bukan default CURRENT_TIMESTAMP database (UTC di server). */
+    public const UPDATED_AT = null;
 
     protected function casts(): array
     {
