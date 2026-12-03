@@ -40,7 +40,7 @@ class TransServiceContractForm
                         ->label('Nomor Kontrak')
                         ->disabled()
                         ->dehydrated(false)
-                        ->placeholder('Akan di-generate otomatis saat disimpan'),
+                        ->placeholder('Dibuat otomatis saat disimpan'),
                     Select::make('project_hd_id')
                         ->label('Project')
                         ->options(fn (): array => self::projectOptions())
@@ -90,7 +90,11 @@ class TransServiceContractForm
                         ->helperText('Minimal 12 bulan. Berakhir di akhir bulan terakhir.')
                         ->required()
                         ->live(onBlur: true),
-                    Text::make(fn (Get $get): string => self::summary($get('start_date'), $get('duration_months')))
+                    Text::make(fn (Get $get, ?TransServiceContract $record): string => self::summary(
+                        $get('start_date'),
+                        $get('duration_months'),
+                        self::orderTermCount($record?->project ?? TransProjectHd::query()->find($get('project_hd_id'))),
+                    ))
                         ->columnSpanFull(),
                     Select::make('supervisor_employee_id')
                         ->label('Supervisor')
@@ -188,7 +192,13 @@ class TransServiceContractForm
         return CarbonImmutable::parse($start)->startOfMonth()->addMonthsNoOverflow(max(1, (int) $months) - 1)->endOfMonth()->toDateString();
     }
 
-    private static function summary(mixed $start, mixed $months): string
+    /** Jumlah termin sales order project; harus sama dengan lama kontrak. */
+    private static function orderTermCount(?TransProjectHd $project): ?int
+    {
+        return $project?->order?->terms()->count();
+    }
+
+    private static function summary(mixed $start, mixed $months, ?int $orderTermCount = null): string
     {
         if (blank($start) || blank($months) || (int) $months < 1) {
             return 'Akhir pelaksanaan dan tanggal pengingat perpanjangan dihitung setelah bulan mulai dan lama kontrak diisi.';
@@ -200,11 +210,19 @@ class TransServiceContractForm
             return '';
         }
 
-        return sprintf(
-            'Berakhir %s (%d termin bulanan di sales order). Pengingat perpanjangan ke Marketing: %s.',
+        $summary = sprintf(
+            'Berakhir %s (%d bulan). Pengingat perpanjangan ke Marketing: %s.',
             $endDate->locale('id')->translatedFormat('d F Y'),
             (int) $months,
             ServicePeriodPlanner::renewalReminderDate($endDate)->locale('id')->translatedFormat('d F Y'),
         );
+
+        if ($orderTermCount === null) {
+            return $summary;
+        }
+
+        return $orderTermCount === (int) $months
+            ? $summary.sprintf(' Sales order memiliki %d termin bulanan, sesuai lama kontrak.', $orderTermCount)
+            : $summary.sprintf(' Perhatian: sales order memiliki %d termin bulanan; lama kontrak harus %d bulan.', $orderTermCount, $orderTermCount);
     }
 }
