@@ -144,6 +144,7 @@ class RoleSeeder extends Seeder
             'ViewAny:MsBankAccount',
             'View:MsBankAccount',
             'ViewAny:MsClient',
+            'View:MsClient',
             'View:FinanceStatsWidget',
             'View:FinanceRevenueChartWidget',
             'View:FinanceInvoiceStatusChartWidget',
