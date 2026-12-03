@@ -16,6 +16,8 @@ class SaveClientContactService
 
             if ($data['is_primary'] ?? false) {
                 $this->clearPrimaryContact($client);
+            } elseif (! $this->hasPrimaryContact($client)) {
+                $data['is_primary'] = true;
             }
 
             return $client->contacts()->create($data);
@@ -36,6 +38,12 @@ class SaveClientContactService
 
             return $contact;
         });
+    }
+
+    /** Klien tanpa kontak utama otomatis menjadikan kontak baru sebagai kontak utama. */
+    private function hasPrimaryContact(MsClient $client): bool
+    {
+        return $client->contacts()->where('is_primary', true)->exists();
     }
 
     private function clearPrimaryContact(MsClient $client, ?int $exceptId = null): void

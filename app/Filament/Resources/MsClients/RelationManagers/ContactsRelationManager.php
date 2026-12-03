@@ -46,8 +46,8 @@ class ContactsRelationManager extends RelationManager
                     ->maxLength(18),
                 Toggle::make('is_primary')
                     ->label('Kontak Utama')
-                    ->helperText('Hanya satu kontak utama per klien.')
-                    ->default(false),
+                    ->helperText('Hanya satu kontak utama per klien. Kontak pertama otomatis menjadi kontak utama.')
+                    ->default(fn (): bool => ! $this->getOwnerRecord()->contacts()->where('is_primary', true)->exists()),
             ]);
     }
 
