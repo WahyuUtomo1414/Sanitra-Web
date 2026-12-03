@@ -34,7 +34,8 @@ class UnitsRelationManager extends RelationManager
                     ->pluck('name', 'id'))
                 ->searchable()
                 ->preload()
-                ->required(),
+                ->required()
+                ->validationMessages(['in' => 'Unit ini sudah ditambahkan ke item ini atau sudah tidak aktif.']),
             TextInput::make('conversion')
                 ->label('Konversi')
                 ->integer()
