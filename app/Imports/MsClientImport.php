@@ -69,7 +69,7 @@ class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
                 continue;
             }
 
-            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'phone' => $phone, 'address' => $address, 'description' => $description], ['name' => ['max:128', Rule::unique('ms_client', 'name')->whereNull('deleted_at')], 'phone' => ['min:8', 'max:18'], 'address' => ['max:255'], 'description' => ['max:5000']], ['name' => 'nama', 'phone' => 'telepon', 'address' => 'alamat', 'description' => 'deskripsi']);
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'phone' => $phone, 'address' => $address, 'description' => $description], ['name' => ['max:128', Rule::unique('ms_client', 'name')->whereNull('deleted_at')], 'phone' => ['starts_with:0,+', 'min:8', 'max:18'], 'address' => ['max:255'], 'description' => ['max:5000']], ['name' => 'nama', 'phone' => 'telepon', 'address' => 'alamat', 'description' => 'deskripsi'], ['phone.starts_with' => 'Telepon harus diawali 0 atau +. Pastikan kolom Telepon berformat teks agar nol di depan tidak hilang.']);
 
             if ($rowError !== null) {
                 $this->errors[] = $rowError;

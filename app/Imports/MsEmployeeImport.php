@@ -74,7 +74,7 @@ class MsEmployeeImport implements ToCollection, WithHeadingRow, WithLimit
                 continue;
             }
 
-            $rowError = $this->firstRowError($rowNum, ['phone' => $phone], ['phone' => ['min:8']], ['phone' => 'telepon']);
+            $rowError = $this->firstRowError($rowNum, ['phone' => $phone], ['phone' => ['starts_with:0,+', 'min:8']], ['phone' => 'telepon'], ['phone.starts_with' => 'Telepon harus diawali 0 atau +. Pastikan kolom Telepon berformat teks agar nol di depan tidak hilang.']);
 
             if ($rowError !== null) {
                 $this->errors[] = $rowError;

@@ -52,6 +52,8 @@ class MsEmployeeForm
                     TextInput::make('phone')
                         ->label('Telepon')
                         ->tel()
+                        ->startsWith(['0', '+'])
+                        ->validationMessages(['starts_with' => 'Nomor telepon harus diawali 0 atau + (contoh 081234567890 atau +6281234567890).'])
                         ->required()
                         ->minLength(8)
                         ->maxLength(18),

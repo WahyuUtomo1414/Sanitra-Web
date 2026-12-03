@@ -62,7 +62,7 @@ class MsCompanyImport implements ToCollection, WithHeadingRow, WithLimit
                 continue;
             }
 
-            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'legal_name' => $legalName, 'email' => $email, 'phone' => $phone, 'address' => $address, 'postal_code' => $postalCode, 'description' => $description], ['name' => ['max:128'], 'legal_name' => ['max:128'], 'email' => ['max:128'], 'phone' => ['min:8', 'max:18'], 'address' => ['max:5000'], 'postal_code' => ['regex:/^[0-9]{5}$/'], 'description' => ['max:5000']], ['name' => 'nama', 'legal_name' => 'nama legal', 'email' => 'email', 'phone' => 'telepon', 'address' => 'alamat', 'postal_code' => 'kode pos', 'description' => 'deskripsi'], ['postal_code.regex' => 'Kode pos harus 5 digit angka.']);
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'legal_name' => $legalName, 'email' => $email, 'phone' => $phone, 'address' => $address, 'postal_code' => $postalCode, 'description' => $description], ['name' => ['max:128'], 'legal_name' => ['max:128'], 'email' => ['max:128'], 'phone' => ['starts_with:0,+', 'min:8', 'max:18'], 'address' => ['max:5000'], 'postal_code' => ['regex:/^[0-9]{5}$/'], 'description' => ['max:5000']], ['name' => 'nama', 'legal_name' => 'nama legal', 'email' => 'email', 'phone' => 'telepon', 'address' => 'alamat', 'postal_code' => 'kode pos', 'description' => 'deskripsi'], ['postal_code.regex' => 'Kode pos harus 5 digit angka.', 'phone.starts_with' => 'Telepon harus diawali 0 atau +. Pastikan kolom Telepon berformat teks agar nol di depan tidak hilang.']);
 
             if ($rowError !== null) {
                 $this->errors[] = $rowError;
