@@ -34,6 +34,7 @@ class CreateBastService
             }
 
             BastDocument::ensureActiveEmployee((int) $details['handover_by']);
+            BastDocument::ensureDateNotBeforeProject($details['transaction_date'], $project);
 
             return $project->basts()->create([
                 ...$details,

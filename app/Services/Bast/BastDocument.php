@@ -6,7 +6,10 @@ use App\Enums\Status\BastStatus;
 use App\Models\MsEmployee;
 use App\Models\MsStatus;
 use App\Models\TransBast;
+use App\Models\TransProjectHd;
+use App\Services\Shared\TransactionDateRule;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -46,6 +49,14 @@ final class BastDocument
         ], [
             'period_end.after_or_equal' => 'Periode selesai harus sama dengan atau setelah periode mulai.',
         ])->validate();
+    }
+
+    /** Tanggal BAST tidak boleh sebelum tanggal project yang diserahterimakan. */
+    public static function ensureDateNotBeforeProject(string $date, ?Model $project): void
+    {
+        if ($project instanceof TransProjectHd) {
+            TransactionDateRule::ensureNotBefore($date, $project->transaction_date, 'BAST', 'Project');
+        }
     }
 
     public static function ensureActiveEmployee(int $id): void

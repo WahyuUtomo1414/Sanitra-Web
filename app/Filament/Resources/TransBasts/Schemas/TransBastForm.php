@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\TransBasts\Schemas;
 
 use App\Enums\Status\ProjectStatus;
+use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Models\MsEmployee;
+use App\Models\TransBast;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use Filament\Forms\Components\DatePicker;
@@ -46,7 +48,12 @@ class TransBastForm
                     ->columnSpanFull(),
             ]),
             Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema([
-                DatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())->native(false),
+                TransactionDatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())
+                    ->notBeforeSource(function (Get $get, ?TransBast $record): ?array {
+                        $project = $record?->reference ?? TransProjectHd::query()->find($get('project_id'));
+
+                        return $project instanceof TransProjectHd ? ['date' => $project->transaction_date, 'label' => 'Project'] : null;
+                    }, 'BAST'),
                 TextInput::make('place')->label('Tempat')->required()->maxLength(128)->default('Tangerang Selatan'),
                 TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull()
                     ->default(fn (): ?string => self::requestedProject()?->project_name),

@@ -16,6 +16,7 @@ class UpdateBastService
             $bast = TransBast::query()->with('status')->lockForUpdate()->findOrFail($bast->id);
             BastDocument::ensureDraft($bast);
             BastDocument::ensureActiveEmployee((int) $details['handover_by']);
+            BastDocument::ensureDateNotBeforeProject($details['transaction_date'], $bast->reference);
             $bast->update($details);
 
             return $bast;
