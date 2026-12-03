@@ -12,6 +12,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class MsServiceChecklistHdForm
 {
@@ -35,7 +36,14 @@ class MsServiceChecklistHdForm
                         ->label('Urutan dalam Bagian')
                         ->integer()
                         ->minValue(1)
-                        ->required(),
+                        ->required()
+                        ->unique(
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
+                                ->where('section', $get('section'))
+                                ->whereNull('deleted_at'),
+                        )
+                        ->validationMessages(['unique' => 'Urutan ini sudah dipakai grup lain di bagian yang sama.']),
                     Toggle::make('is_single_row')
                         ->label('Cetak satu baris')
                         ->helperText('Grup diisi langsung tanpa sub-pekerjaan (contoh: Analisa Lab). Wajib tepat satu pekerjaan.')
