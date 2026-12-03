@@ -50,7 +50,8 @@ class IssuesRelationManager extends RelationManager
         return $table->defaultSort('issue_date', 'desc')->columns([
             TextColumn::make('issue_date')->label('Tanggal Kendala')->date('d M Y')->sortable(),
             TextColumn::make('description')->label('Uraian')->limit(80),
-            TextColumn::make('stage.work_name')->label('Tahap Terkait'),
+            TextColumn::make('stage.work_name')->label('Tahap Terkait')
+                ->hidden(fn (): bool => $this->getOwnerRecord()->isSupportService()),
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectIssueStatus::from($state)->label())
                 ->color(fn (string $state): string => ProjectIssueStatus::from($state)->color()),
@@ -120,7 +121,8 @@ class IssuesRelationManager extends RelationManager
                 Grid::make(2)->schema([
                     TextEntry::make('issue_date')->label('Tanggal Kendala')->date('d M Y'),
                     TextEntry::make('status.name')->label('Status'),
-                    TextEntry::make('stage.work_name')->label('Tahap Terkait')->placeholder('—')->columnSpanFull(),
+                    TextEntry::make('stage.work_name')->label('Tahap Terkait')->placeholder('—')->columnSpanFull()
+                        ->hidden(fn (): bool => $this->getOwnerRecord()->isSupportService()),
                     TextEntry::make('description')->label('Uraian Kendala')->columnSpanFull(),
                     TextEntry::make('resolvedBy.name')->label('Diselesaikan Oleh')->placeholder('—'),
                     TextEntry::make('resolved_at')->label('Diselesaikan Pada')->dateTime('d M Y H:i')->placeholder('—'),
