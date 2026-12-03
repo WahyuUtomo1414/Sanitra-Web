@@ -89,6 +89,7 @@ class MsTermHdForm
                                 ->label('Persentase')
                                 ->numeric()
                                 ->step(0.01)
+                                ->rule('decimal:0,2')
                                 ->minValue(0.01)
                                 ->maxValue(100)
                                 ->required()
