@@ -18,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Route di luar panel Filament (mis. unduh template import) mengarahkan tamu ke halaman login panel.
+        $middleware->redirectGuestsTo(fn (): string => route('filament.dashboard.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
