@@ -17,6 +17,9 @@ use Illuminate\Validation\Rule;
  */
 class SaveDailyReportService
 {
+    /** Sama dengan batas Textarea panel (kolom TEXT MySQL maksimal 65.535 byte). */
+    public const MAX_TEXT_LENGTH = 5000;
+
     /**
      * @param  array{notes?: string|null, rows?: array<int, array{id?: int|string|null, task_name?: string|null, condition?: string|null,
      *     work_status?: string|null, remarks?: string|null}>}  $data
@@ -24,13 +27,17 @@ class SaveDailyReportService
     public function execute(TransServiceDailyHd $report, array $data): TransServiceDailyHd
     {
         $data = Validator::make($data, [
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:'.self::MAX_TEXT_LENGTH],
             'rows' => ['array'],
             'rows.*.id' => ['nullable', 'integer'],
             'rows.*.task_name' => ['nullable', 'string', 'max:255'],
             'rows.*.condition' => ['nullable', Rule::enum(ServiceCondition::class)],
             'rows.*.work_status' => ['nullable', Rule::enum(ServiceWorkStatus::class)],
-            'rows.*.remarks' => ['nullable', 'string'],
+            'rows.*.remarks' => ['nullable', 'string', 'max:'.self::MAX_TEXT_LENGTH],
+        ], [], [
+            'notes' => 'Catatan',
+            'rows.*.task_name' => 'Nama pekerjaan lain',
+            'rows.*.remarks' => 'Keterangan',
         ])->validate();
 
         return DB::transaction(function () use ($report, $data): TransServiceDailyHd {
