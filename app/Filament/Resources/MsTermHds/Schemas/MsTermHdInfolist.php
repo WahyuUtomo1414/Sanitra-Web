@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MsTermHds\Schemas;
 
 use App\Enums\ProjectCategory;
+use App\Support\Terms\TermPercentage;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -52,7 +53,7 @@ class MsTermHdInfolist
                         ->schema([
                             TextEntry::make('sequence'),
                             TextEntry::make('term_name'),
-                            TextEntry::make('percentage')->suffix('%'),
+                            TextEntry::make('percentage')->formatStateUsing(fn ($state): string => TermPercentage::format($state)),
                             TextEntry::make('progress_threshold')->suffix('%'),
                             IconEntry::make('is_retention')->boolean()->trueColor('warning')->falseIcon('heroicon-o-minus')->falseColor('gray'),
                             TextEntry::make('notes')->placeholder('-'),

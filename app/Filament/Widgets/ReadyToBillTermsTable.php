@@ -7,6 +7,7 @@ use App\Enums\Status\TermStatus;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\TransSalesTerm;
 use App\Support\Formatting\IndonesianMoneyFormatter;
+use App\Support\Terms\TermPercentage;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -40,7 +41,7 @@ class ReadyToBillTermsTable extends TableWidget
                 TextColumn::make('order.code')->label('Sales Order'),
                 TextColumn::make('order.client.name')->label('Klien'),
                 TextColumn::make('term_name')->label('Termin'),
-                TextColumn::make('percentage')->label('Persentase')->suffix('%'),
+                TextColumn::make('percentage')->label('Persentase')->formatStateUsing(fn ($state): string => TermPercentage::format($state)),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('updated_at')->label('Siap Sejak')->date('d M Y'),

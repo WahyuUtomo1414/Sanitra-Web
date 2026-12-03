@@ -6,6 +6,7 @@ use App\Enums\Status\TermStatus;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\TransSalesTerm;
 use App\Support\Formatting\IndonesianMoneyFormatter;
+use App\Support\Terms\TermPercentage;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
@@ -63,7 +64,7 @@ class TermsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('sequence')->label('Urutan')->sortable(),
                 TextColumn::make('term_name')->label('Termin')->searchable(),
-                TextColumn::make('percentage')->label('Persentase')->suffix('%'),
+                TextColumn::make('percentage')->label('Persentase')->formatStateUsing(fn ($state): string => TermPercentage::format($state)),
                 TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
                 IconColumn::make('is_retention')->label('Retensi')->boolean()
                     ->trueIcon('heroicon-o-check-circle')->trueColor('warning')

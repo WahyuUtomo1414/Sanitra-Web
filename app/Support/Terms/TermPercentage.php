@@ -26,6 +26,14 @@ final class TermPercentage
         return $total;
     }
 
+    /** Format Indonesia tanpa nol berlebih: 40 → "40%", 8.33 → "8,33%", 12.5 → "12,5%". */
+    public static function format(float|int|string|null $percentage): string
+    {
+        $number = number_format((float) $percentage, 2, ',', '.');
+
+        return rtrim(rtrim($number, '0'), ',').'%';
+    }
+
     /** @param  iterable<float|int|string|null>  $percentages */
     public static function isComplete(iterable $percentages): bool
     {

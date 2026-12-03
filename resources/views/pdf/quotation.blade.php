@@ -117,7 +117,7 @@
             @foreach ($terms as $term)
                 <tr>
                     <td>{{ $term->term_name }}</td>
-                    <td class="center" style="width: 12%;">{{ $term->percentage }}%</td>
+                    <td class="center" style="width: 12%;">{{ \App\Support\Terms\TermPercentage::format($term->percentage) }}</td>
                     <td style="width: 30%;">
                         {{ (int) $term->progress_threshold === 0 ? 'Saat pekerjaan dimulai' : 'Progress pekerjaan '.$term->progress_threshold.'%' }}
                     </td>
