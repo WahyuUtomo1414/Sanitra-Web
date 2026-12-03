@@ -38,10 +38,10 @@ class MsUnitImport implements ToCollection, WithCalculatedFormulas, WithHeadingR
                 continue;
             }
 
-            $code = trim((string) ($row['kode'] ?? ''));
-            $name = trim((string) ($row['nama'] ?? ''));
-            $type = trim((string) ($row['tipe'] ?? ''));
-            $description = trim((string) ($row['deskripsi'] ?? ''));
+            $code = $this->cellText($row, 'kode');
+            $name = $this->cellText($row, 'nama');
+            $type = $this->cellText($row, 'tipe');
+            $description = $this->cellText($row, 'deskripsi');
 
             if ($code === '') {
                 $this->errors[] = "Baris {$rowNum}: kolom 'kode' wajib diisi.";

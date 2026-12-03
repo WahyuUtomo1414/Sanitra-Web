@@ -60,12 +60,12 @@ class MsClientImport implements ToCollection, WithCalculatedFormulas, WithHeadin
                 continue;
             }
 
-            $name = trim((string) ($row['nama'] ?? ''));
-            $email = trim((string) ($row['email'] ?? ''));
-            $phone = trim((string) ($row['telepon'] ?? ''));
-            $address = trim((string) ($row['alamat'] ?? ''));
-            $description = trim((string) ($row['deskripsi'] ?? ''));
-            $picCode = trim((string) ($row['kode_pic'] ?? ''));
+            $name = $this->cellText($row, 'nama');
+            $email = $this->cellText($row, 'email');
+            $phone = $this->cellText($row, 'telepon');
+            $address = $this->cellText($row, 'alamat');
+            $description = $this->cellText($row, 'deskripsi');
+            $picCode = $this->cellText($row, 'kode_pic');
 
             if ($name === '') {
                 $this->errors[] = "Baris {$rowNum}: kolom 'nama' wajib diisi.";

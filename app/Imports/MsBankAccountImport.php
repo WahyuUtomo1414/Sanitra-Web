@@ -60,11 +60,11 @@ class MsBankAccountImport implements ToCollection, WithCalculatedFormulas, WithH
                 continue;
             }
 
-            $name = trim((string) ($row['nama'] ?? ''));
-            $bankName = trim((string) ($row['nama_bank'] ?? ''));
-            $accountNumber = trim((string) ($row['nomor_rekening'] ?? ''));
-            $accountName = trim((string) ($row['nama_pemilik'] ?? ''));
-            $description = trim((string) ($row['deskripsi'] ?? ''));
+            $name = $this->cellText($row, 'nama');
+            $bankName = $this->cellText($row, 'nama_bank');
+            $accountNumber = $this->cellText($row, 'nomor_rekening');
+            $accountName = $this->cellText($row, 'nama_pemilik');
+            $description = $this->cellText($row, 'deskripsi');
 
             if ($name === '') {
                 $this->errors[] = "Baris {$rowNum}: kolom 'nama' wajib diisi.";

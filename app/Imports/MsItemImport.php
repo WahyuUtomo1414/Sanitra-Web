@@ -63,10 +63,10 @@ class MsItemImport implements ToCollection, WithCalculatedFormulas, WithHeadingR
                 continue;
             }
 
-            $name = trim((string) ($row['nama'] ?? ''));
-            $description = trim((string) ($row['deskripsi'] ?? ''));
-            $categoryName = trim((string) ($row['kategori'] ?? ''));
-            $baseUnitCode = trim((string) ($row['kode_unit_dasar'] ?? ''));
+            $name = $this->cellText($row, 'nama');
+            $description = $this->cellText($row, 'deskripsi');
+            $categoryName = $this->cellText($row, 'kategori');
+            $baseUnitCode = $this->cellText($row, 'kode_unit_dasar');
 
             if ($name === '') {
                 $this->errors[] = "Baris {$rowNum}: kolom 'nama' wajib diisi.";

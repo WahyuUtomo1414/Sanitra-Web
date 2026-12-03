@@ -58,13 +58,13 @@ class MsCompanyImport implements ToCollection, WithCalculatedFormulas, WithHeadi
                 continue;
             }
 
-            $name = trim((string) ($row['nama'] ?? ''));
-            $legalName = trim((string) ($row['nama_legal'] ?? ''));
-            $email = trim((string) ($row['email'] ?? ''));
-            $phone = trim((string) ($row['telepon'] ?? ''));
-            $address = trim((string) ($row['alamat'] ?? ''));
-            $postalCode = trim((string) ($row['kode_pos'] ?? ''));
-            $description = trim((string) ($row['deskripsi'] ?? ''));
+            $name = $this->cellText($row, 'nama');
+            $legalName = $this->cellText($row, 'nama_legal');
+            $email = $this->cellText($row, 'email');
+            $phone = $this->cellText($row, 'telepon');
+            $address = $this->cellText($row, 'alamat');
+            $postalCode = $this->cellText($row, 'kode_pos');
+            $description = $this->cellText($row, 'deskripsi');
 
             if ($name === '' || $legalName === '' || $email === '' || $phone === '' || $address === '' || $postalCode === '') {
                 $this->errors[] = "Baris {$rowNum}: nama, nama legal, email, telepon, alamat, dan kode pos wajib diisi.";

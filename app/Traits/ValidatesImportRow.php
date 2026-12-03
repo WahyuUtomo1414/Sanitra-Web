@@ -20,6 +20,9 @@ trait ValidatesImportRow
     private const OPTIONAL_COLUMNS = ['deskripsi', 'kode_pic'];
 
     /**
+     * Kolom 'name' selalu wajib mengandung huruf: sel tanggal, angka, atau TRUE/FALSE di kolom nama terbaca
+     * sebagai angka (mis. 46359) dan tidak boleh tersimpan sebagai nama.
+     *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $rules
      * @param  array<string, string>  $attributes
@@ -27,6 +30,11 @@ trait ValidatesImportRow
      */
     protected function firstRowError(int $rowNum, array $data, array $rules, array $attributes = [], array $messages = []): ?string
     {
+        if (array_key_exists('name', $data)) {
+            $rules['name'] = [...(array) ($rules['name'] ?? []), 'regex:/\pL/u'];
+            $messages += ['name.regex' => 'Nama harus mengandung huruf. Periksa sel yang berisi tanggal, angka, atau TRUE/FALSE.'];
+        }
+
         $validator = Validator::make($data, $rules, $messages + ['unique' => ":Attribute ':input' sudah dipakai."], $attributes);
 
         return $validator->fails() ? "Baris {$rowNum}: ".$validator->errors()->first() : null;
@@ -66,6 +74,14 @@ trait ValidatesImportRow
         return $missingColumns === []
             ? null
             : 'Kolom wajib tidak ditemukan: '.implode(', ', $missingColumns).'. Unduh template terbaru dan jangan ubah judul kolom.';
+    }
+
+    /** Isi sel sebagai teks; selain alamat dan deskripsi, spasi dan ganti baris berlebih dirapikan jadi satu spasi. */
+    protected function cellText(Collection|array $row, string $column): string
+    {
+        $value = trim((string) (collect($row)->get($column) ?? ''));
+
+        return in_array($column, ['alamat', 'deskripsi'], true) ? $value : (string) preg_replace('/\s+/u', ' ', $value);
     }
 
     /** Baris yang semua selnya kosong dilewati tanpa dianggap gagal (nomor baris tetap sesuai Excel). */

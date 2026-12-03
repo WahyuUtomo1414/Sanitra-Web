@@ -60,11 +60,11 @@ class MsEmployeeImport implements ToCollection, WithCalculatedFormulas, WithHead
                 continue;
             }
 
-            $name = trim((string) ($row['nama'] ?? ''));
-            $position = trim((string) ($row['jabatan'] ?? ''));
-            $email = trim((string) ($row['email'] ?? ''));
-            $phone = trim((string) ($row['telepon'] ?? ''));
-            $companyCode = trim((string) ($row['kode_perusahaan'] ?? ''));
+            $name = $this->cellText($row, 'nama');
+            $position = $this->cellText($row, 'jabatan');
+            $email = $this->cellText($row, 'email');
+            $phone = $this->cellText($row, 'telepon');
+            $companyCode = $this->cellText($row, 'kode_perusahaan');
 
             if ($name === '') {
                 $this->errors[] = "Baris {$rowNum}: kolom 'nama' wajib diisi.";
@@ -99,7 +99,7 @@ class MsEmployeeImport implements ToCollection, WithCalculatedFormulas, WithHead
                 continue;
             }
 
-            $rowError = $this->firstRowError($rowNum, ['phone' => $phone], ['phone' => ['starts_with:0,+', 'min:8']], ['phone' => 'telepon'], ['phone.starts_with' => 'Telepon harus diawali 0 atau +. Pastikan kolom Telepon berformat teks agar nol di depan tidak hilang.']);
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'phone' => $phone], ['name' => ['max:128'], 'phone' => ['starts_with:0,+', 'min:8']], ['name' => 'nama', 'phone' => 'telepon'], ['phone.starts_with' => 'Telepon harus diawali 0 atau +. Pastikan kolom Telepon berformat teks agar nol di depan tidak hilang.']);
 
             if ($rowError !== null) {
                 $this->errors[] = $rowError;
