@@ -2,14 +2,20 @@
 
 namespace App\Traits;
 
+use App\Exports\MasterDataTemplateExport;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
- * Validasi satu baris import master memakai aturan yang sama dengan form-nya, supaya nilai yang ditolak form
+ * Validasi baris import master memakai aturan yang sama dengan form-nya, supaya nilai yang ditolak form
  * (terlalu panjang, nama dobel, format salah) tidak lolos lewat Excel atau memicu error database.
  */
 trait ValidatesImportRow
 {
+    /** Kolom template yang boleh tidak ada di file. */
+    private const OPTIONAL_COLUMNS = ['deskripsi', 'kode_pic'];
+
     /**
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $rules
@@ -21,5 +27,52 @@ trait ValidatesImportRow
         $validator = Validator::make($data, $rules, $messages + ['unique' => ":Attribute ':input' sudah dipakai."], $attributes);
 
         return $validator->fails() ? "Baris {$rowNum}: ".$validator->errors()->first() : null;
+    }
+
+    /** Judul kolom wajib yang tidak ada di file (mis. judul diubah atau template lama), dilaporkan sekali. */
+    protected function missingColumnsError(Collection $rows, string $entity): ?string
+    {
+        $firstRow = $rows->first();
+
+        if ($firstRow === null) {
+            return null;
+        }
+
+        $requiredColumns = array_diff($this->templateColumnKeys($entity), self::OPTIONAL_COLUMNS);
+        $missingColumns = array_diff($requiredColumns, array_keys(collect($firstRow)->all()));
+
+        return $missingColumns === []
+            ? null
+            : 'Kolom wajib tidak ditemukan: '.implode(', ', $missingColumns).'. Unduh template terbaru dan jangan ubah judul kolom.';
+    }
+
+    /** Baris yang semua selnya kosong dilewati tanpa dianggap gagal (nomor baris tetap sesuai Excel). */
+    protected function isBlankRow(Collection|array $row): bool
+    {
+        return collect($row)->every(fn (mixed $value): bool => trim((string) $value) === '');
+    }
+
+    /** Baris contoh bawaan template yang lupa dihapus tidak ikut diimport. */
+    protected function isTemplateExampleRow(Collection|array $row, string $entity): bool
+    {
+        $row = collect($row);
+        $example = MasterDataTemplateExport::forEntity($entity)->exampleRow();
+
+        foreach ($this->templateColumnKeys($entity) as $index => $key) {
+            if (trim((string) $row->get($key)) !== $example[$index]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<string> Judul kolom template dalam format kunci baris import (slug, mis. nomor_rekening). */
+    private function templateColumnKeys(string $entity): array
+    {
+        return array_map(
+            fn (string $heading): string => Str::slug($heading, '_'),
+            MasterDataTemplateExport::forEntity($entity)->headings(),
+        );
     }
 }

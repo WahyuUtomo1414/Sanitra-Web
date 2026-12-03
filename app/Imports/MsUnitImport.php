@@ -7,10 +7,11 @@ use App\Models\MsUnit;
 use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithLimit;
 
-class MsUnitImport implements ToCollection, WithHeadingRow, WithLimit
+class MsUnitImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithLimit
 {
     use ValidatesImportRow;
 
@@ -29,6 +30,10 @@ class MsUnitImport implements ToCollection, WithHeadingRow, WithLimit
 
         foreach ($rows as $index => $row) {
             $rowNum = $index + 2;
+
+            if ($this->isBlankRow($row)) {
+                continue;
+            }
 
             $code = trim((string) ($row['kode'] ?? ''));
             $name = trim((string) ($row['nama'] ?? ''));

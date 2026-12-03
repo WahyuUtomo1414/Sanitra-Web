@@ -10,10 +10,11 @@ use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithLimit;
 
-class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
+class MsClientImport implements ToCollection, WithCalculatedFormulas, WithHeadingRow, WithLimit
 {
     use ValidatesImportRow;
 
@@ -35,8 +36,26 @@ class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
 
     public function collection(Collection $rows): void
     {
+        $columnsError = $this->missingColumnsError($rows, 'client');
+
+        if ($columnsError !== null) {
+            $this->errors[] = $columnsError;
+
+            return;
+        }
+
         foreach ($rows as $index => $row) {
             $rowNum = $index + 2;
+
+            if ($this->isBlankRow($row)) {
+                continue;
+            }
+
+            if ($this->isTemplateExampleRow($row, 'client')) {
+                $this->errors[] = "Baris {$rowNum}: baris contoh dari template dilewati. Hapus baris contoh sebelum import.";
+
+                continue;
+            }
 
             $name = trim((string) ($row['nama'] ?? ''));
             $email = trim((string) ($row['email'] ?? ''));
