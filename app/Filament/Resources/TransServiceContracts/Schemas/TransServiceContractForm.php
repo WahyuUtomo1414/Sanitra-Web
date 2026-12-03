@@ -6,6 +6,7 @@ use App\Enums\EmployeePosition;
 use App\Enums\ProjectCategory;
 use App\Enums\ServiceType;
 use App\Enums\Status\ProjectStatus;
+use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\TransServiceContract;
@@ -13,7 +14,6 @@ use App\Services\Quotation\TermScheduleRules;
 use App\Services\ServiceContract\ServicePeriodPlanner;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -49,11 +49,15 @@ class TransServiceContractForm
                         ->required()
                         ->disabledOn('edit')
                         ->dehydrated(fn (string $operation): bool => $operation === 'create'),
-                    DatePicker::make('transaction_date')
+                    TransactionDatePicker::make('transaction_date')
                         ->label('Tanggal Kontrak')
-                        ->native(false)
                         ->default(today())
-                        ->required(),
+                        ->required()
+                        ->notBeforeSource(function (Get $get, ?TransServiceContract $record): ?array {
+                            $project = $record?->project ?? TransProjectHd::query()->find($get('project_hd_id'));
+
+                            return $project !== null ? ['date' => $project->transaction_date, 'label' => 'Project'] : null;
+                        }, 'Kontrak'),
                     TextInput::make('location')
                         ->label('Lokasi IPAL')
                         ->required()

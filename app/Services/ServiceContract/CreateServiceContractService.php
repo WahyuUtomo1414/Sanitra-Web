@@ -12,6 +12,7 @@ use App\Models\TransProjectHd;
 use App\Models\TransServiceContract;
 use App\Services\Project\ProjectMutation;
 use App\Services\Shared\GenerateCodeService;
+use App\Services\Shared\TransactionDateRule;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,8 @@ class CreateServiceContractService
             if ($project->serviceContract()->withTrashed()->exists()) {
                 throw new DomainException('Project ini sudah memiliki kontrak layanan.');
             }
+
+            TransactionDateRule::ensureNotBefore($data['transaction_date'], $project->transaction_date, 'Kontrak', 'Project');
 
             $start = CarbonImmutable::parse($data['start_date']);
             $end = CarbonImmutable::parse($data['end_date']);

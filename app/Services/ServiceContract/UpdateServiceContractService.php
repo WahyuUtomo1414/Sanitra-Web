@@ -5,6 +5,7 @@ namespace App\Services\ServiceContract;
 use App\Enums\ServiceType;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Models\TransServiceContract;
+use App\Services\Shared\TransactionDateRule;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +50,8 @@ class UpdateServiceContractService
             }
 
             CreateServiceContractService::ensureSupervisor($data['supervisor_employee_id'] ?? null, $contract->supervisor_employee_id);
+
+            TransactionDateRule::ensureNotBefore($data['transaction_date'], $contract->project?->transaction_date, 'Kontrak', 'Project');
 
             $months = ServicePeriodPlanner::validateDates(CarbonImmutable::parse($data['transaction_date']), $start, $end);
 
