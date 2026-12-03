@@ -20,16 +20,16 @@ class TransServiceDailyHdsTable
             ->defaultSort('report_date', 'desc')
             ->columns([
                 TextColumn::make('report_date')->label('Tanggal')->date('d M Y')->sortable(),
-                TextColumn::make('contract.location')->label('Lokasi')->searchable()->limit(35),
-                TextColumn::make('contract.project.client.name')->label('Klien'),
-                TextColumn::make('operator.name')->label('Operator')->searchable(),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ServiceDailyStatus::from($state)->label())
                     ->color(fn (string $state): string => ServiceDailyStatus::from($state)->color()),
-                TextColumn::make('issues')->label('Kurang/Rusak')
+                TextColumn::make('contract.location')->label('Lokasi')->searchable()->limit(35)->visibleFrom('md'),
+                TextColumn::make('contract.project.client.name')->label('Klien')->visibleFrom('md'),
+                TextColumn::make('operator.name')->label('Operator')->searchable()->visibleFrom('md'),
+                TextColumn::make('issues')->label('Kurang/Rusak')->visibleFrom('md')
                     ->state(fn (TransServiceDailyHd $record): int => $record->details()
                         ->whereIn('condition', [ServiceCondition::Kurang->value, ServiceCondition::Rusak->value])->count()),
-                TextColumn::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-'),
+                TextColumn::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-')->visibleFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')

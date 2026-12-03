@@ -41,6 +41,9 @@ class ViewTransServiceDailyHd extends ViewRecord
                 }),
             Action::make('reject')->label('Tolak')->icon('heroicon-o-x-circle')->color('danger')
                 ->visible(fn (): bool => $this->canReview())
+                ->modalHeading(fn (): string => 'Tolak LKH · '.$this->getRecord()->report_date->locale('id')->translatedFormat('l, d F Y'))
+                ->modalDescription('Operator akan melihat alasan ini, memperbaiki LKH, lalu mengirim ulang.')
+                ->modalSubmitActionLabel('Tolak LKH')
                 ->schema([Textarea::make('rejected_reason')->label('Alasan Penolakan')->required()])
                 ->action(function (array $data, Action $action): void {
                     abort_unless($this->canReview(), 403);

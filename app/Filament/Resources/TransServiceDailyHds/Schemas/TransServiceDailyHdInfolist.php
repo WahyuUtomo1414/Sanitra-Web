@@ -37,7 +37,7 @@ class TransServiceDailyHdInfolist
                     TextEntry::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-'),
                     TextEntry::make('verified_at')->label('Diperiksa Pada')->dateTime('d M Y H:i')->placeholder('-'),
                     TextEntry::make('rejected_reason')->label('Alasan Penolakan')->color('danger')->columnSpanFull()
-                        ->visible(fn (TransServiceDailyHd $record): bool => filled($record->rejected_reason)),
+                        ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected && filled($record->rejected_reason)),
                     TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
                 ]),
 
@@ -81,7 +81,7 @@ class TransServiceDailyHdInfolist
                         ->label('Dokumen')
                         ->hiddenLabel()
                         ->schema([
-                            TextEntry::make('name')->hiddenLabel()
+                            TextEntry::make('name')->label('Nama Berkas')->hiddenLabel()
                                 ->url(fn ($record): string => Storage::disk('local')->temporaryUrl($record->file_path, now()->addMinutes(5)), shouldOpenInNewTab: true),
                         ])
                         ->grid(3),
