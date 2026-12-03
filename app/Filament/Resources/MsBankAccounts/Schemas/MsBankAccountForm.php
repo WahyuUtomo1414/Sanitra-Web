@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\MsBankAccounts\Schemas;
 
-use Closure;
+use App\Rules\BankAccountNumber;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,19 +39,9 @@ class MsBankAccountForm
                         ->label('Nomor Rekening')
                         ->required()
                         ->maxLength(128)
-                        ->regex('/^[0-9]+([ .-][0-9]+)*$/')
-                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                            $digitCount = strlen(preg_replace('/\D/', '', (string) $value));
-
-                            if ($digitCount < 6 || $digitCount > 20) {
-                                $fail('Nomor Rekening harus berisi 6 sampai 20 digit angka.');
-                            }
-                        })
+                        ->rule(new BankAccountNumber)
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('deleted_at'))
-                        ->validationMessages([
-                            'regex' => 'Nomor Rekening hanya boleh berisi angka, dipisah satu spasi, titik, atau tanda hubung.',
-                            'unique' => 'Nomor Rekening ini sudah terdaftar.',
-                        ])
+                        ->validationMessages(['unique' => 'Nomor Rekening ini sudah terdaftar.'])
                         ->helperText('Tulis sesuai buku tabungan, boleh memakai tanda hubung. Angka nol di depan tetap tersimpan.'),
 
                     TextInput::make('account_name')
