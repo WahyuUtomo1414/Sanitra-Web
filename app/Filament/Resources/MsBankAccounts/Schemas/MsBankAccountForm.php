@@ -37,7 +37,9 @@ class MsBankAccountForm
                         ->label('Nomor Rekening')
                         ->required()
                         ->maxLength(128)
-                        ->helperText('Disimpan sebagai string agar nol awal tidak hilang.'),
+                        ->regex('/^[0-9][0-9 .-]*$/')
+                        ->validationMessages(['regex' => 'Nomor Rekening hanya boleh berisi angka, spasi, titik, atau tanda hubung.'])
+                        ->helperText('Tulis sesuai buku tabungan, boleh memakai tanda hubung. Angka nol di depan tetap tersimpan.'),
 
                     TextInput::make('account_name')
                         ->label('Nama Pemilik Rekening')

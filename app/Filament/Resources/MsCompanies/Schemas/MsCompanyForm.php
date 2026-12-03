@@ -64,7 +64,9 @@ class MsCompanyForm
                     TextInput::make('postal_code')
                         ->label('Kode Pos')
                         ->required()
-                        ->maxLength(10),
+                        ->regex('/^[0-9]{5}$/')
+                        ->validationMessages(['regex' => 'Kode Pos harus 5 digit angka.'])
+                        ->maxLength(5),
 
                     Textarea::make('description')
                         ->columnSpanFull()
