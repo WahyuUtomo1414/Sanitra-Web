@@ -4,14 +4,19 @@ namespace App\Imports;
 
 use App\Enums\AutoCodePrefix;
 use App\Models\MsBankAccount;
+use App\Rules\BankAccountNumber;
 use App\Services\Shared\GenerateCodeService;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsBankAccountImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -65,6 +70,14 @@ class MsBankAccountImport implements ToCollection, WithHeadingRow, WithLimit
 
             if (MsBankAccount::where('account_number', $accountNumber)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: nomor rekening '{$accountNumber}' sudah digunakan.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'bank_name' => $bankName, 'account_number' => $accountNumber, 'account_name' => $accountName, 'description' => $description], ['name' => ['max:128'], 'bank_name' => ['max:128'], 'account_number' => ['max:128', new BankAccountNumber, Rule::unique('ms_bank_account', 'account_number')->whereNull('deleted_at')], 'account_name' => ['max:128'], 'description' => ['max:5000']], ['name' => 'nama', 'bank_name' => 'nama bank', 'account_number' => 'nomor rekening', 'account_name' => 'nama pemilik', 'description' => 'deskripsi']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }

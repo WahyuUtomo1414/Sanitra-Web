@@ -8,14 +8,18 @@ use App\Models\MsItemCategory;
 use App\Models\MsUnit;
 use App\Services\Item\ManageItemUnitsService;
 use App\Services\Shared\GenerateCodeService;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsItemImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -70,6 +74,14 @@ class MsItemImport implements ToCollection, WithHeadingRow, WithLimit
             $baseUnit = MsUnit::query()->where('code', $baseUnitCode)->where('active', true)->first();
             if ($baseUnit === null) {
                 $this->errors[] = "Baris {$rowNum}: unit dasar dengan kode '{$baseUnitCode}' tidak ditemukan atau tidak aktif.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'description' => $description], ['name' => ['max:128', Rule::unique('ms_item', 'name')->whereNull('deleted_at')], 'description' => ['max:5000']], ['name' => 'nama', 'description' => 'deskripsi']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }

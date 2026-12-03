@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Enums\AutoCodePrefix;
 use App\Models\MsCompany;
 use App\Services\Shared\GenerateCodeService;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -12,6 +13,8 @@ use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsCompanyImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -55,6 +58,14 @@ class MsCompanyImport implements ToCollection, WithHeadingRow, WithLimit
 
             if ($email !== '' && MsCompany::where('email', $email)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: email '{$email}' sudah digunakan.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'legal_name' => $legalName, 'email' => $email, 'phone' => $phone, 'address' => $address, 'postal_code' => $postalCode, 'description' => $description], ['name' => ['max:128'], 'legal_name' => ['max:128'], 'email' => ['max:128'], 'phone' => ['min:8', 'max:18'], 'address' => ['max:5000'], 'postal_code' => ['regex:/^[0-9]{5}$/'], 'description' => ['max:5000']], ['name' => 'nama', 'legal_name' => 'nama legal', 'email' => 'email', 'phone' => 'telepon', 'address' => 'alamat', 'postal_code' => 'kode pos', 'description' => 'deskripsi'], ['postal_code.regex' => 'Kode pos harus 5 digit angka.']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }

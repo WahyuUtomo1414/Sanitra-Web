@@ -7,6 +7,7 @@ use App\Enums\EmployeePosition;
 use App\Models\MsCompany;
 use App\Models\MsEmployee;
 use App\Services\Shared\GenerateCodeService;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -14,6 +15,8 @@ use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsEmployeeImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -67,6 +70,14 @@ class MsEmployeeImport implements ToCollection, WithHeadingRow, WithLimit
 
             if (MsEmployee::where('email', $email)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: email '{$email}' sudah digunakan.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['phone' => $phone], ['phone' => ['min:8']], ['phone' => 'telepon']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }

@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Enums\UnitType;
 use App\Models\MsUnit;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -11,6 +12,8 @@ use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsUnitImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -52,6 +55,14 @@ class MsUnitImport implements ToCollection, WithHeadingRow, WithLimit
 
             if (MsUnit::where('code', $code)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: kode unit '{$code}' sudah digunakan.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['code' => $code, 'name' => $name, 'description' => $description], ['code' => ['max:50'], 'name' => ['max:128'], 'description' => ['max:5000']], ['code' => 'kode', 'name' => 'nama', 'description' => 'deskripsi']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }

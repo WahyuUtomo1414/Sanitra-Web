@@ -6,13 +6,17 @@ use App\Enums\AutoCodePrefix;
 use App\Models\MsClient;
 use App\Models\MsEmployee;
 use App\Services\Shared\GenerateCodeService;
+use App\Traits\ValidatesImportRow;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithLimit;
 
 class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
 {
+    use ValidatesImportRow;
+
     public array $errors = [];
 
     public int $successCount = 0;
@@ -61,6 +65,14 @@ class MsClientImport implements ToCollection, WithHeadingRow, WithLimit
 
             if (MsClient::where('email', $email)->exists()) {
                 $this->errors[] = "Baris {$rowNum}: email '{$email}' sudah digunakan.";
+
+                continue;
+            }
+
+            $rowError = $this->firstRowError($rowNum, ['name' => $name, 'phone' => $phone, 'address' => $address, 'description' => $description], ['name' => ['max:128', Rule::unique('ms_client', 'name')->whereNull('deleted_at')], 'phone' => ['min:8', 'max:18'], 'address' => ['max:255'], 'description' => ['max:5000']], ['name' => 'nama', 'phone' => 'telepon', 'address' => 'alamat', 'description' => 'deskripsi']);
+
+            if ($rowError !== null) {
+                $this->errors[] = $rowError;
 
                 continue;
             }
