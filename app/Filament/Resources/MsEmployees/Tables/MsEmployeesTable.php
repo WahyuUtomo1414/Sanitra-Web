@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsEmployees\Tables;
 
+use App\Enums\EmployeePosition;
 use App\Filament\Actions\ReferencedMasterAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -14,6 +15,7 @@ use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -74,6 +76,9 @@ class MsEmployeesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('position')
+                    ->label('Jabatan')
+                    ->options(EmployeePosition::options()),
                 TernaryFilter::make('active')
                     ->label('Status Aktif'),
                 TrashedFilter::make(),
