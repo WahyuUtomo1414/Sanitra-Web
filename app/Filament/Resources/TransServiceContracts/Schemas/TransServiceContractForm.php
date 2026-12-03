@@ -108,6 +108,7 @@ class TransServiceContractForm
                 ->visibleOn('create')
                 ->schema([
                     Repeater::make('operators')
+                        ->label('Operator')
                         ->hiddenLabel()
                         ->addActionLabel('Tambah Operator')
                         ->minItems(1)

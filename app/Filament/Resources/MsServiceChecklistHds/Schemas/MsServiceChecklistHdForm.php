@@ -62,6 +62,7 @@ class MsServiceChecklistHdForm
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
+                        ->label('Pekerjaan')
                         ->hiddenLabel()
                         ->relationship('details')
                         ->orderColumn('sequence')

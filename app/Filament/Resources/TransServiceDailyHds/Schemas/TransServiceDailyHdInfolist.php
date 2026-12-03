@@ -45,6 +45,7 @@ class TransServiceDailyHdInfolist
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('details')
+                        ->label('Pekerjaan')
                         ->hiddenLabel()
                         ->table([
                             RepeatableEntry\TableColumn::make('Bagian'),
@@ -77,6 +78,7 @@ class TransServiceDailyHdInfolist
                 ->visible(fn (TransServiceDailyHd $record): bool => $record->documents()->exists())
                 ->schema([
                     RepeatableEntry::make('documents')
+                        ->label('Dokumen')
                         ->hiddenLabel()
                         ->schema([
                             TextEntry::make('name')->hiddenLabel()

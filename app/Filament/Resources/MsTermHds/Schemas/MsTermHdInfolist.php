@@ -39,6 +39,7 @@ class MsTermHdInfolist
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('details')
+                        ->label('Baris Termin')
                         ->hiddenLabel()
                         ->table([
                             RepeatableEntry\TableColumn::make('Urutan'),

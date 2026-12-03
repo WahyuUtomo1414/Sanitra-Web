@@ -32,6 +32,7 @@ class MsServiceChecklistHdInfolist
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('details')
+                        ->label('Pekerjaan')
                         ->hiddenLabel()
                         ->table([
                             RepeatableEntry\TableColumn::make('Urutan'),

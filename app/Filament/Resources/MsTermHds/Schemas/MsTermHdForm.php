@@ -56,6 +56,7 @@ class MsTermHdForm
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
+                        ->label('Baris Termin')
                         ->hiddenLabel()
                         ->relationship('details')
                         ->orderColumn('sequence')
