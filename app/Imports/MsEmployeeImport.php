@@ -69,6 +69,9 @@ class MsEmployeeImport implements ToCollection, WithCalculatedFormulas, WithHead
                 continue;
             }
 
+            $position = collect(EmployeePosition::cases())
+                ->first(fn (EmployeePosition $case): bool => strcasecmp($case->value, $position) === 0)?->value ?? $position;
+
             if (EmployeePosition::tryFrom($position) === null) {
                 $this->errors[] = "Baris {$rowNum}: jabatan '{$position}' tidak dikenal. Gunakan: ".implode(', ', array_column(EmployeePosition::cases(), 'value')).'.';
 
