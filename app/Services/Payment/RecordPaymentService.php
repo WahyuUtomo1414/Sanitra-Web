@@ -10,6 +10,7 @@ use App\Models\MsStatus;
 use App\Models\TransSalesInvoiceHd;
 use App\Models\TransSalesPayment;
 use App\Services\Shared\GenerateCodeService;
+use App\Services\Shared\TransactionDateRule;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,8 @@ class RecordPaymentService
             if ($invoice->status?->code !== InvoiceStatus::Unpaid->value) {
                 throw new DomainException('Pembayaran hanya dapat dicatat untuk invoice Belum Dibayar.');
             }
+
+            TransactionDateRule::ensureNotBefore($data['transaction_date'], $invoice->transaction_date, 'Pembayaran', 'Invoice');
 
             if (preg_match('/^\d{1,14}(?:\.\d{1,6})?$/D', (string) $data['amount']) !== 1) {
                 throw new DomainException('Nominal pembayaran harus menggunakan maksimal 14 digit dan 6 angka desimal.');
