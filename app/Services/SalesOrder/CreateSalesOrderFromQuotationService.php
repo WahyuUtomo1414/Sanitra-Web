@@ -33,6 +33,14 @@ class CreateSalesOrderFromQuotationService
             throw new DomainException('Quotation ini sudah memiliki Sales Order.');
         }
 
+        // Tanggal Sales Order selalu hari ini, jadi tidak boleh mendahului Quotation bertanggal di masa depan.
+        if ($quotation->transaction_date?->isAfter(today())) {
+            throw new DomainException(sprintf(
+                'Sales Order belum dapat dibuat karena tanggal Quotation (%s) belum tiba.',
+                $quotation->transaction_date->translatedFormat('d M Y'),
+            ));
+        }
+
         $quotation->load(['items', 'terms']);
 
         if ($quotation->items->isEmpty() || $quotation->terms->isEmpty()) {
