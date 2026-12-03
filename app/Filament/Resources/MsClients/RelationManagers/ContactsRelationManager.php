@@ -39,6 +39,7 @@ class ContactsRelationManager extends RelationManager
                 TextInput::make('email')
                     ->label('Email')
                     ->email()
+                    ->rule('email:filter')
                     ->maxLength(128),
                 TextInput::make('phone')
                     ->label('Telepon')

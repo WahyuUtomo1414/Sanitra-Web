@@ -31,6 +31,7 @@ class UserForm
                     TextInput::make('email')
                         ->label('Email')
                         ->email()
+                        ->rule('email:filter')
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(128),

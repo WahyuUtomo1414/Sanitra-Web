@@ -36,6 +36,7 @@ class MsClientForm
                     TextInput::make('email')
                         ->label('Email Umum')
                         ->email()
+                        ->rule('email:filter')
                         ->required()
                         ->maxLength(128),
 

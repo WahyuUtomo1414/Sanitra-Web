@@ -40,6 +40,7 @@ class MsCompanyForm
                     TextInput::make('email')
                         ->label('Email')
                         ->email()
+                        ->rule('email:filter')
                         ->required()
                         ->maxLength(128),
 
