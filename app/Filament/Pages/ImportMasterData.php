@@ -23,6 +23,7 @@ use Filament\Support\Enums\VerticalAlignment;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
+use Throwable;
 use UnitEnum;
 
 class ImportMasterData extends Page
@@ -130,7 +131,35 @@ class ImportMasterData extends Page
             'bank_account' => new MsBankAccountImport,
         };
 
-        Excel::import($importer, $filePath, 'local');
+        try {
+            // Laravel Excel membungkus import dalam transaksi database, jadi error tak terduga membatalkan semua baris.
+            Excel::import($importer, $filePath, 'local');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            Storage::disk('local')->delete($filePath);
+
+            ImportLog::create([
+                'imported_by' => Auth::id(),
+                'entity' => $entity,
+                'filename' => basename($filePath),
+                'total_rows' => 0,
+                'success_count' => 0,
+                'failed_count' => 0,
+                'errors' => ['Import dibatalkan karena kesalahan sistem. Tidak ada data yang disimpan.'],
+                'status' => 'failed',
+            ]);
+
+            $this->importResult = null;
+
+            Notification::make()
+                ->title('Import gagal')
+                ->body('Terjadi kesalahan saat membaca file. Tidak ada data yang disimpan. Pastikan file memakai template terbaru.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $totalRows = $importer->successCount + count($importer->errors);
         $status = match (true) {
