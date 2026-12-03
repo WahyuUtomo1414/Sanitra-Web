@@ -13,6 +13,7 @@ use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
         // Tanggal di form ditampilkan "27 Nov 2026", sama dengan tampilan tabel dan detail, lewat date picker
         // Filament (bukan kalender bawaan browser yang tampilannya berbeda per browser dan per bahasa OS).
         DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->native(false)->defaultDateDisplayFormat('d M Y'));
+
+        // Ajakan "Buat ... untuk memulai" di tabel kosong hanya muncul bila tombol buatnya benar-benar tampil
+        // (bukan di halaman Lihat atau untuk role tanpa izin membuat).
+        Table::configureUsing(fn (Table $table) => $table->emptyStateDescription(
+            fn (Table $table): ?string => $table->getAction('create')?->isVisible()
+                ? __('filament-tables::table.empty.description', ['model' => $table->getModelLabel()])
+                : null,
+        ));
 
         Relation::morphMap([
             'client' => MsClient::class,
