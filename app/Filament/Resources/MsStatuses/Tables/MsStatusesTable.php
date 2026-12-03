@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MsStatuses\Tables;
 
 use App\Enums\StatusType;
+use App\Filament\Actions\ReferencedMasterAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -77,9 +78,9 @@ class MsStatusesTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                DeleteAction::make(),
+                ReferencedMasterAction::guard(DeleteAction::make()),
                 RestoreAction::make(),
-                ForceDeleteAction::make(),
+                ReferencedMasterAction::guard(ForceDeleteAction::make()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

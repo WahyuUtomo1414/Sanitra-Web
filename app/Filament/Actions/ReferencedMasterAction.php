@@ -17,6 +17,10 @@ class ReferencedMasterAction
     {
         return $action
             ->disabled(fn (Model $record): bool => $record->isReferenced())
-            ->tooltip(fn (Model $record): ?string => $record->isReferenced() ? self::BLOCKED_MESSAGE : null);
+            ->tooltip(fn (Model $record): ?string => match (true) {
+                ! $record->isReferenced() => null,
+                method_exists($record, 'deletionBlockedMessage') => $record->deletionBlockedMessage(),
+                default => self::BLOCKED_MESSAGE,
+            });
     }
 }

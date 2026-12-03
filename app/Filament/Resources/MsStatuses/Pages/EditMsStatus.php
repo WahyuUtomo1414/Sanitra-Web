@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MsStatuses\Pages;
 
+use App\Filament\Actions\ReferencedMasterAction;
 use App\Filament\Resources\MsStatuses\MsStatusResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -17,8 +18,8 @@ class EditMsStatus extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ReferencedMasterAction::guard(DeleteAction::make()),
+            ReferencedMasterAction::guard(ForceDeleteAction::make()),
             RestoreAction::make(),
         ];
     }
