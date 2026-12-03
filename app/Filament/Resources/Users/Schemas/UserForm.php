@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\MsEmployee;
+use App\Models\User;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -40,6 +42,7 @@ class UserForm
                         ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Hash::make($state) : null)
                         ->dehydrated(fn (?string $state): bool => filled($state))
                         ->required(fn (string $operation): bool => $operation === 'create')
+                        ->minLength(8)
                         ->maxLength(255),
                 ]),
 
@@ -49,7 +52,10 @@ class UserForm
                 ->schema([
                     Select::make('employee_id')
                         ->label('Karyawan')
-                        ->options(fn () => MsEmployee::query()->orderBy('name')->pluck('name', 'id'))
+                        ->options(fn (?User $record) => MsEmployee::query()
+                            ->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $record?->employee_id))
+                            ->orderBy('name')
+                            ->pluck('name', 'id'))
                         ->searchable()
                         ->preload()
                         ->unique(ignoreRecord: true)
@@ -59,6 +65,8 @@ class UserForm
                         ->label('Role')
                         ->relationship('roles', 'name')
                         ->options(fn () => Role::query()->whereNot('name', 'super_admin')->orderBy('name')->pluck('name', 'id'))
+                        ->required(fn (?User $record): bool => ! $record?->hasRole('super_admin'))
+                        ->validationMessages(['required' => 'Pilih minimal satu role.'])
                         ->columns(2)
                         ->columnSpanFull(),
                 ]),
