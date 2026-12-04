@@ -23,6 +23,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
@@ -47,12 +48,22 @@ class TransServiceContractForm
                         ->default(fn (): ?int => request()->integer('project') ?: null)
                         ->searchable()
                         ->required()
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => $set('duration_months',
+                            self::orderTermCount(TransProjectHd::query()->find($get('project_hd_id'))) ?: TermScheduleRules::MIN_MONTHLY_TERMS))
                         ->disabledOn('edit')
                         ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                     TransactionDatePicker::make('transaction_date')
                         ->label('Tanggal Kontrak')
                         ->default(today())
                         ->required()
+                        ->live()
+                        // Bulan mulai sebelum bulan tanggal kontrak ditolak service, jadi pilihan yang tidak lagi valid dikosongkan.
+                        ->afterStateUpdated(function (Get $get, Set $set): void {
+                            if (filled($get('start_date')) && ! array_key_exists($get('start_date'), self::startMonthOptions(null, $get('transaction_date')))) {
+                                $set('start_date', null);
+                            }
+                        })
                         ->notBeforeSource(function (Get $get, ?TransServiceContract $record): ?array {
                             $project = $record?->project ?? TransProjectHd::query()->find($get('project_hd_id'));
 
@@ -79,15 +90,15 @@ class TransServiceContractForm
                     Select::make('start_date')
                         ->label('Mulai Pelaksanaan')
                         ->helperText('Pelaksanaan selalu dimulai tanggal 1.')
-                        ->options(fn (?TransServiceContract $record): array => self::startMonthOptions($record?->start_date?->toDateString()))
+                        ->options(fn (Get $get, ?TransServiceContract $record): array => self::startMonthOptions($record?->start_date?->toDateString(), $get('transaction_date')))
                         ->required()
                         ->live(),
                     TextInput::make('duration_months')
                         ->label('Lama Kontrak (bulan)')
                         ->integer()
                         ->minValue(TermScheduleRules::MIN_MONTHLY_TERMS)
-                        ->default(TermScheduleRules::MIN_MONTHLY_TERMS)
-                        ->helperText('Minimal 12 bulan. Berakhir di akhir bulan terakhir.')
+                        ->default(fn (): int => self::orderTermCount(TransProjectHd::query()->find(request()->integer('project'))) ?: TermScheduleRules::MIN_MONTHLY_TERMS)
+                        ->helperText('Minimal 12 bulan, terisi dari jumlah termin sales order. Berakhir di akhir bulan terakhir.')
                         ->required()
                         ->live(onBlur: true),
                     Text::make(fn (Get $get, ?TransServiceContract $record): string => self::summary(
@@ -167,14 +178,15 @@ class TransServiceContractForm
     }
 
     /**
-     * Pilihan bulan mulai pelaksanaan (tanggal 1): 3 bulan ke belakang sampai 12 bulan ke depan.
+     * Pilihan bulan mulai pelaksanaan (tanggal 1): bulan tanggal kontrak sampai 12 bulan sesudahnya. Bulan sebelum
+     * tanggal kontrak tidak ditawarkan karena ditolak ServicePeriodPlanner.
      *
      * @return array<string, string>
      */
-    public static function startMonthOptions(?string $current = null): array
+    public static function startMonthOptions(?string $current = null, ?string $contractDate = null): array
     {
-        $first = CarbonImmutable::today()->startOfMonth()->subMonths(3);
-        $months = collect(range(0, 15))->map(fn (int $offset): CarbonImmutable => $first->addMonths($offset));
+        $first = (filled($contractDate) ? CarbonImmutable::parse($contractDate) : CarbonImmutable::today())->startOfMonth();
+        $months = collect(range(0, 12))->map(fn (int $offset): CarbonImmutable => $first->addMonths($offset));
 
         if ($current !== null) {
             $months->prepend(CarbonImmutable::parse($current));
