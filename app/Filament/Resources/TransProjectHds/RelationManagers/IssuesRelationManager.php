@@ -139,14 +139,15 @@ class IssuesRelationManager extends RelationManager
     }
 
     /**
-     * Pilihan tahap terkait. Konstruksi memakai label "{urutan}. {nama}"; Konsultan tetap nama tahap saja.
+     * Pilihan tahap terkait. Konstruksi memakai label "{urutan}. {nama}" dan hanya sub-pekerjaan yang belum
+     * dicentang selesai; Konsultan tetap semua tahap dengan nama saja.
      *
      * @return array<int, string>
      */
     private function stageOptions(): array
     {
         $project = $this->getOwnerRecord();
-        $stages = $project->stages()->orderBy('sequence')->get(['id', 'parent_id', 'sequence', 'work_name']);
+        $stages = $project->stages()->with('status')->orderBy('sequence')->get(['id', 'parent_id', 'sequence', 'work_name', 'status_id']);
 
         if (! $project->isConstruction()) {
             return $stages->pluck('work_name', 'id')->all();
@@ -156,7 +157,7 @@ class IssuesRelationManager extends RelationManager
         $numbers = TransProjectDt::displayNumbers($stages);
         $parentIds = $stages->whereNotNull('parent_id')->pluck('parent_id');
 
-        return $stages->reject(fn (TransProjectDt $stage): bool => $parentIds->contains($stage->id))
+        return $stages->reject(fn (TransProjectDt $stage): bool => $parentIds->contains($stage->id) || $stage->isChecked())
             ->mapWithKeys(fn (TransProjectDt $stage): array => [$stage->id => $numbers[$stage->id].' '.$stage->work_name])
             ->all();
     }
