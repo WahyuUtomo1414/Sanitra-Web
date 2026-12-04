@@ -25,11 +25,9 @@ class TransProjectHdForm
                 Select::make('order_hd_id')->label('Sales Order')->required()->searchable()->live()
                     ->columnSpanFull()
                     ->default(fn (): ?int => request()->integer('order') ?: null)
-                    ->getSearchResultsUsing(fn (string $search): array => self::orders()
-                        ->where(fn (Builder $query) => $query->where('code', 'like', '%'.$search.'%')
-                            ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', '%'.$search.'%')))
-                        ->limit(50)->get()->mapWithKeys(fn (TransSalesOrderHd $order): array => [$order->id => self::orderLabel($order)])->all())
-                    ->getOptionLabelUsing(fn ($value): ?string => ($order = self::orders()->find($value)) ? self::orderLabel($order) : null)
+                    ->options(fn (): array => self::orders()->latest('id')->get()
+                        ->mapWithKeys(fn (TransSalesOrderHd $order): array => [$order->id => self::orderLabel($order)])->all())
+                    ->helperText('Hanya Sales Order Berjalan yang belum memiliki project.')
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         $set('pic_employee_id', null);
                         self::fillOrderDetails($get, $set);
@@ -67,7 +65,7 @@ class TransProjectHdForm
 
     private static function orderLabel(TransSalesOrderHd $order): string
     {
-        return $order->code.' · '.$order->client?->name;
+        return $order->code.' - '.$order->client?->name;
     }
 
     private static function fillOrderDetails(Get $get, Set $set): void
