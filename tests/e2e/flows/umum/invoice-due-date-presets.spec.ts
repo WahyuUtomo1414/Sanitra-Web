@@ -96,10 +96,12 @@ test.describe('Preset Jatuh Tempo invoice', () => {
       const invoiceUrl = finance.url();
       await expect(await dueDateEntry(finance)).toContainText(displayedDate(addDays(today, 3)));
 
-      // Edit Invoice: Tanggal Invoice diganti ke tanggal 1 bulan berjalan, preset "30 hari" → tanggal 1 + 30.
-      const base = new Date(today.getFullYear(), today.getMonth(), 1);
+      // Edit Invoice: Tanggal Invoice diganti ke besok (tetap di bulan berjalan), preset "30 hari" → tanggal itu + 30.
+      // Tanggal sebelum SO tidak bisa dipilih (TransactionDatePicker), jadi tanggal 1 bulan berjalan tidak dipakai lagi.
+      const tomorrow = addDays(today, 1);
+      const base = tomorrow.getMonth() === today.getMonth() ? tomorrow : today;
       await finance.goto(invoiceUrl + '/edit');
-      await chooseDate(finance, 'Tanggal Invoice', '1');
+      await chooseDate(finance, 'Tanggal Invoice', String(base.getDate()));
       await finance.getByRole('heading').first().click();
       await finance.waitForLoadState('networkidle');
       await choosePreset(finance, 'Jatuh Tempo', '30 hari');
