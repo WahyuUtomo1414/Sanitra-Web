@@ -166,9 +166,15 @@ class IssuesRelationManager extends RelationManager
         return 'documents/project-issue/'.$this->getOwnerRecord()->getKey();
     }
 
+    /** Muat ulang halaman project (status dan banner ikut berubah) dengan tab Kendala tetap aktif. */
     private function reloadProject(): void
     {
-        $this->redirect(TransProjectHdResource::getUrl('view', ['record' => $this->getOwnerRecord()]));
+        $key = array_search(static::class, TransProjectHdResource::getRelations(), true);
+
+        $this->redirect(TransProjectHdResource::getUrl('view', [
+            'record' => $this->getOwnerRecord(),
+            'relation' => $key === false ? null : (string) $key,
+        ]).'#tab-relasi');
     }
 
     /** Pesan pertama dari error service, agar tampil sebagai notifikasi di modal. */

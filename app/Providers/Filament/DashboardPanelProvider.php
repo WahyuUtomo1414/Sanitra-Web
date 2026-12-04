@@ -52,6 +52,10 @@ class DashboardPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn () => view('filament.hooks.gantt-scripts'),
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.hooks.relation-tab-scroll'),
+            )
             // Transaksi harian di atas, data referensi di bawah (dilipat bawaan).
             ->navigationGroups([
                 NavigationGroup::make('Penjualan'),
