@@ -19,6 +19,11 @@ class CreateBastService
     /** @param array<string, mixed> $data */
     public function execute(TransProjectHd $project, array $data): TransBast
     {
+        // Support Service memakai Laporan Pemeliharaan bulanan bertanda tangan sebagai bukti pekerjaan.
+        if ($project->loadMissing('projectType')->isSupportService()) {
+            throw new DomainException('Project Support Service tidak memakai BAST. Bukti pekerjaan berupa Laporan Pemeliharaan per periode.');
+        }
+
         $details = BastDocument::validate($data);
         $stageId = $data['project_dt_id'] ?? null;
 

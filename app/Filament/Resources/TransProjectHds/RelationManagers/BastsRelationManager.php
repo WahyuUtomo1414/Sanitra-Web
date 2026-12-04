@@ -22,7 +22,8 @@ class BastsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return TransBastResource::canViewAny() && parent::canViewForRecord($ownerRecord, $pageClass);
+        // Support Service tidak memakai BAST, jadi tab BAST disembunyikan.
+        return TransBastResource::canViewAny() && ! $ownerRecord->isSupportService() && parent::canViewForRecord($ownerRecord, $pageClass);
     }
 
     public function table(Table $table): Table

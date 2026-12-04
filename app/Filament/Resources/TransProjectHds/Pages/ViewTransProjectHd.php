@@ -67,7 +67,8 @@ class ViewTransProjectHd extends ViewRecord
                 ->url(fn (): string => TransServiceContractResource::getUrl('view', ['record' => $this->record->serviceContract])),
             Action::make('createBast')->label('Buat BAST')->icon('heroicon-o-document-plus')
                 ->authorize('Create:TransBast')
-                ->visible(fn (): bool => $this->record->status?->code !== ProjectStatus::Cancelled->value && ! $this->constructionBastComplete())
+                ->visible(fn (): bool => ! $this->record->isSupportService()
+                    && $this->record->status?->code !== ProjectStatus::Cancelled->value && ! $this->constructionBastComplete())
                 ->url(fn (): string => TransBastResource::getUrl('create', ['project' => $this->record->getKey()])),
         ];
     }

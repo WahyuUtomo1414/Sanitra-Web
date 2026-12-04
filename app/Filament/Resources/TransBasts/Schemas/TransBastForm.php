@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransBasts\Schemas;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Models\MsEmployee;
@@ -89,7 +90,9 @@ class TransBastForm
     private static function projects(): Builder
     {
         return TransProjectHd::query()->whereHas('status', fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)
-            ->where('code', '!=', ProjectStatus::Cancelled->value));
+            ->where('code', '!=', ProjectStatus::Cancelled->value))
+            // Support Service tidak memakai BAST (bukti pekerjaan: Laporan Pemeliharaan per periode).
+            ->whereHas('projectType', fn (Builder $query) => $query->where('category', '!=', ProjectCategory::SupportService->value));
     }
 
     private static function projectLabel(TransProjectHd $project): string
