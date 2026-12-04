@@ -79,7 +79,7 @@ class TransSalesInvoiceHdResource extends Resource
 
     public static function getRelations(): array
     {
-        return [ItemsRelationManager::class, PaymentsRelationManager::class];
+        return [PaymentsRelationManager::class, ItemsRelationManager::class];
     }
 
     public static function getPages(): array

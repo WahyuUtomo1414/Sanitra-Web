@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransSalesInvoiceHds\Schemas;
 
 use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Filament\Forms\Components\TransactionDatePicker;
+use App\Models\MsBankAccount;
 use App\Models\TransSalesInvoiceHd;
 use App\Services\Shared\TransactionDateRule;
 use Filament\Forms\Components\Select;
@@ -29,6 +30,7 @@ class TransSalesInvoiceHdForm
                     ->presetRelativeTo('transaction_date', 'Tanggal Invoice'),
                 Select::make('bank_account_id')->label('Rekening Tujuan')
                     ->relationship('bankAccount', 'name', modifyQueryUsing: fn (Builder $query): Builder => $query->where('active', true))
+                    ->getOptionLabelFromRecordUsing(fn (MsBankAccount $account): string => $account->optionLabel())
                     ->searchable()->preload()->required(),
                 Textarea::make('notes')->label('Catatan')->nullable()->columnSpanFull(),
             ]),

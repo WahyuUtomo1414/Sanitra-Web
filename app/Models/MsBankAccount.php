@@ -28,4 +28,10 @@ class MsBankAccount extends Model
             'trans_sales_invoice_hd' => ['bank_account_id'],
         ];
     }
+
+    /** Label pilihan rekening: nama, bank, dan nomor rekening supaya mudah dibedakan. */
+    public function optionLabel(): string
+    {
+        return $this->name.' · '.$this->bank_name.' '.$this->account_number;
+    }
 }

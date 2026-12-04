@@ -99,9 +99,10 @@ class CreateOrderInvoice extends Page
                 Select::make('bank_account_id')->label('Rekening Tujuan')
                     ->options(fn () => MsBankAccount::query()->where('active', true)->orderBy('name')->get()
                         ->mapWithKeys(fn (MsBankAccount $account): array => [
-                            $account->id => $account->name.' · '.$account->bank_name,
+                            $account->id => $account->optionLabel(),
                         ])->all())
-                    ->searchable()->preload()->required(),
+                    ->searchable()->preload()->required()
+                    ->helperText('Pilih rekening yang dicantumkan di invoice untuk transfer klien.'),
                 Textarea::make('notes')->label('Catatan')->nullable()->columnSpanFull(),
             ]),
         ]);
