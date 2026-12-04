@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransSalesOrderHds\Tables;
 
+use App\Enums\Status\OrderCloseReason;
 use App\Enums\Status\OrderStatus;
 use App\Models\TransSalesOrderHd;
 use App\Support\Formatting\IndonesianMoneyFormatter;
@@ -31,15 +32,28 @@ class TransSalesOrderHdsTable
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state))
                     ->sortable(),
                 TextColumn::make('status.name')->label('Status Order')->badge()
-                    ->color(fn (TransSalesOrderHd $record): string => OrderStatus::tryFrom($record->status?->code ?? '')?->color() ?? 'gray'),
+                    ->formatStateUsing(fn ($state, TransSalesOrderHd $record): string => $record->statusLabel())
+                    ->color(fn (TransSalesOrderHd $record): string => $record->statusColor()),
                 TextColumn::make('payment_summary')->label('Status Bayar')
                     ->state(fn (TransSalesOrderHd $record): string => $record->paymentSummary()),
                 TextColumn::make('createdBy.name')->label('Dibuat Oleh')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updatedBy.name')->label('Diubah Oleh')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('status_id')->label('Status Order')->relationship('status', 'name',
-                    modifyQueryUsing: fn (Builder $query) => $query->where('type', OrderStatus::type()->value)),
+                SelectFilter::make('order_state')->label('Status Order')
+                    ->options([
+                        OrderStatus::Open->value => OrderStatus::Open->label(),
+                        OrderCloseReason::Completed->value => OrderCloseReason::Completed->label(),
+                        OrderCloseReason::Manual->value => OrderCloseReason::Manual->label(),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        OrderStatus::Open->value => $query->whereRelation('status', 'code', OrderStatus::Open->value),
+                        OrderCloseReason::Completed->value => $query->whereRelation('status', 'code', OrderStatus::Closed->value)
+                            ->where(fn (Builder $query): Builder => $query->whereNull('close_reason')->orWhere('close_reason', OrderCloseReason::Completed->value)),
+                        OrderCloseReason::Manual->value => $query->whereRelation('status', 'code', OrderStatus::Closed->value)
+                            ->where('close_reason', OrderCloseReason::Manual->value),
+                        default => $query,
+                    }),
                 SelectFilter::make('client_id')->label('Klien')->relationship('client', 'name')->searchable(),
                 SelectFilter::make('company_id')->label('Perusahaan')->relationship('company', 'name')->searchable(),
                 Filter::make('transaction_date')->label('Rentang Tanggal')

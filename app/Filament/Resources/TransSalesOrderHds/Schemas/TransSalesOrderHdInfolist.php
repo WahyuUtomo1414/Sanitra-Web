@@ -33,12 +33,8 @@ class TransSalesOrderHdInfolist
                     ->url(fn (TransSalesOrderHd $record): string => TransProjectHdResource::getUrl('view', ['record' => $record->project])),
                 TextEntry::make('payment_type')->label('Skema Pembayaran'),
                 TextEntry::make('status.name')->label('Status Order')->badge()
-                    ->color(fn ($record): string => $record->status?->code === OrderStatus::Closed->value
-                        ? ($record->close_reason?->color() ?? OrderStatus::Closed->color())
-                        : (OrderStatus::tryFrom($record->status?->code ?? '')?->color() ?? 'gray'))
-                    ->formatStateUsing(fn ($state, $record): string => $record->status?->code === OrderStatus::Closed->value && $record->close_reason !== null
-                        ? $record->close_reason->label()
-                        : $state),
+                    ->formatStateUsing(fn ($state, TransSalesOrderHd $record): string => $record->statusLabel())
+                    ->color(fn (TransSalesOrderHd $record): string => $record->statusColor()),
                 TextEntry::make('paymentSummary')->label('Status Bayar')
                     ->state(fn ($record): string => $record->paymentSummary()),
                 TextEntry::make('close_reason')->label('Alasan Penutupan')

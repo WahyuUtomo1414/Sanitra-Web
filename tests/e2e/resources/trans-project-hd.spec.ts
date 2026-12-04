@@ -84,9 +84,9 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     const closedOrder = await approvedOrder(marketing);
     await page.goto(closedOrder.url);
     await page.getByRole('button', { name: 'Tutup SO' }).click();
-    await selectOption(page, 'Alasan Penutupan', 'Ditutup');
+    await selectOption(page, 'Alasan Penutupan', 'Dibatalkan');
     await visibleDialog(page).locator('button[type="submit"]').click();
-    await expect(page.getByText('Ditutup', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Dibatalkan', { exact: true }).first()).toBeVisible();
     await ppic.goto(projectIndex + '/create');
     await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
     await expect(ppic.getByRole('option', { name: new RegExp(closedOrder.code) })).toBeHidden();

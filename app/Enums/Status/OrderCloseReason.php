@@ -11,7 +11,7 @@ enum OrderCloseReason: string
     {
         return match ($this) {
             self::Completed => 'Selesai',
-            self::Manual => 'Ditutup',
+            self::Manual => 'Dibatalkan',
         };
     }
 
@@ -19,7 +19,7 @@ enum OrderCloseReason: string
     {
         return match ($this) {
             self::Completed => 'success',
-            self::Manual => 'gray',
+            self::Manual => 'danger',
         };
     }
 }

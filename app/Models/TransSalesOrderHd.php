@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Status\OrderCloseReason;
+use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
 use App\Enums\VatType;
 use App\Traits\AuditedBySoftDelete;
@@ -96,5 +97,24 @@ class TransSalesOrderHd extends Model
             $paidCount > 0 => 'Dibayar Sebagian',
             default => 'Belum Dibayar',
         };
+    }
+
+    /** Label status untuk pengguna: SO tertutup dibedakan antara Selesai dan Dibatalkan lewat alasan penutupannya. */
+    public function statusLabel(): string
+    {
+        if ($this->status?->code === OrderStatus::Closed->value && $this->close_reason !== null) {
+            return $this->close_reason->label();
+        }
+
+        return OrderStatus::tryFrom($this->status?->code ?? '')?->label() ?? ($this->status?->name ?? '-');
+    }
+
+    public function statusColor(): string
+    {
+        if ($this->status?->code === OrderStatus::Closed->value && $this->close_reason !== null) {
+            return $this->close_reason->color();
+        }
+
+        return OrderStatus::tryFrom($this->status?->code ?? '')?->color() ?? 'gray';
     }
 }
