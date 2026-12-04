@@ -126,11 +126,11 @@ test.describe('Support Service — alur', () => {
       await expect(supervisor.getByText('Pembersihan area IPAL').first()).toBeVisible();
       await supervisor.getByRole('button', { name: 'Tolak', exact: true }).click();
       await visibleDialog(supervisor).getByRole('textbox', { name: /^Alasan Penolakan\*?$/ }).fill('Lampirkan foto grease trap.');
-      await visibleDialog(supervisor).getByRole('button', { name: 'Kirim', exact: true }).click();
+      await visibleDialog(supervisor).getByRole('button', { name: 'Tolak LKH', exact: true }).click();
       await expect(supervisor.getByText('Ditolak', { exact: true }).first()).toBeVisible();
 
       await operator.goto(`/dashboard/lkh?report=${reportId}`);
-      await expect(operator.getByText('Ditolak Supervisor: Lampirkan foto grease trap.')).toBeVisible();
+      await expect(operator.getByText(/^Ditolak oleh .+: Lampirkan foto grease trap\.$/)).toBeVisible();
       await operator.getByRole('button', { name: 'Kirim', exact: true }).click();
       await expect(operator.locator('.lkh-badge')).toHaveText('Dikirim');
 
@@ -158,9 +158,9 @@ test.describe('Support Service — alur', () => {
       await operator.goto('/dashboard/lkh');
       const value = await operator.locator('#lkh-contract option', { hasText: location }).getAttribute('value');
       await operator.locator('#lkh-contract').selectOption(value ?? '');
-      await operator.locator('#lkh-date').fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
-      await operator.getByRole('button', { name: 'Isi LKH', exact: true }).click();
+      // Pesan tampil begitu kontrak dipilih dan tombol Isi LKH dinonaktifkan (tidak perlu klik dulu).
       await expect(operator.getByText('Layanan sedang ditangguhkan. LKH tidak dapat diisi.')).toBeVisible();
+      await expect(operator.getByRole('button', { name: 'Isi LKH', exact: true })).toBeDisabled();
 
       await teknis.goto(projectUrl);
       await openTab(teknis, 'Kendala');
