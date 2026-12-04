@@ -16,6 +16,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class OpenProjectIssuesTable extends TableWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 4;
 
     protected int|string|array $columnSpan = 'full';

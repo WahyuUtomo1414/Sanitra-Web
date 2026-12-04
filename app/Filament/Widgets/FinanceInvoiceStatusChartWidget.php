@@ -9,6 +9,9 @@ use Filament\Widgets\ChartWidget;
 
 class FinanceInvoiceStatusChartWidget extends ChartWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected ?string $heading = 'Status Invoice';
 
     protected static ?int $sort = 5;

@@ -17,6 +17,9 @@ use Illuminate\Support\Number;
  */
 class ActiveProjectsTable extends TableWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 2;
 
     protected int|string|array $columnSpan = 'full';

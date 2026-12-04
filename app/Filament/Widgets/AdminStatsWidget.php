@@ -17,6 +17,9 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class AdminStatsWidget extends StatsOverviewWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 1;
 
     protected ?string $pollingInterval = null;

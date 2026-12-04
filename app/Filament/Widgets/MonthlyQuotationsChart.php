@@ -12,6 +12,9 @@ use Illuminate\Support\Carbon;
  */
 class MonthlyQuotationsChart extends ChartWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 2;
 
     protected ?string $pollingInterval = null;

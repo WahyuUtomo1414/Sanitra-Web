@@ -10,6 +10,9 @@ use Illuminate\Support\Carbon;
 
 class MarketingConversionChartWidget extends ChartWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected ?string $heading = 'Konversi Quotation — 6 Bulan Terakhir';
 
     protected static ?int $sort = 3;

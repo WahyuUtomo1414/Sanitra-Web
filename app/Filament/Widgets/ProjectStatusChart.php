@@ -9,6 +9,9 @@ use Filament\Widgets\ChartWidget;
 
 class ProjectStatusChart extends ChartWidget
 {
+    /** Dimuat langsung bersama halaman, bukan menunggu di-scroll (bawaan widget Filament: lazy). */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 3;
 
     protected ?string $pollingInterval = null;
