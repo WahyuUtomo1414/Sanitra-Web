@@ -31,6 +31,10 @@
         .mr-sign td { width: 33%; text-align: center; vertical-align: top; font-size: 8.5pt; }
         .mr-sign-space { height: 52px; }
         .mr-legend { margin-top: 4px; font-size: 7pt; color: #374151; }
+        .mr-notes { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 7.5pt; page-break-inside: auto; }
+        .mr-notes th, .mr-notes td { border: 0.6px solid #6b7280; padding: 2px 4px; vertical-align: top; }
+        .mr-notes th { background: #e5e7eb; text-align: left; }
+        .mr-notes-title { margin-top: 10px; font-size: 8pt; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -104,6 +108,30 @@
             </tbody>
         </table>
         <div class="mr-legend">✓ = sudah dikerjakan (LKH terverifikasi). Kolom berarsir = bukan hari layanan.</div>
+
+        @if ($conditionNotes->isNotEmpty())
+            <div class="mr-notes-title">Catatan Kondisi Kurang / Rusak</div>
+            <table class="mr-notes">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">Tanggal</th>
+                        <th style="width: 260px;">Pekerjaan</th>
+                        <th style="width: 50px;">Kondisi</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($conditionNotes as $note)
+                        <tr>
+                            <td>{{ $note['date'] }}</td>
+                            <td>{{ $note['task'] }}</td>
+                            <td>{{ $note['condition'] }}</td>
+                            <td>{{ $note['remarks'] ?: '-' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
 
         <table class="mr-sign">
             <tr>

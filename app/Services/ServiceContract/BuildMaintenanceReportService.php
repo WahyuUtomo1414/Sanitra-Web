@@ -3,6 +3,7 @@
 namespace App\Services\ServiceContract;
 
 use App\Enums\ServiceChecklistSection;
+use App\Enums\ServiceCondition;
 use App\Enums\ServiceWorkStatus;
 use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
@@ -52,6 +53,7 @@ class BuildMaintenanceReportService
             'monthLabel' => $period->label(),
             'days' => $days,
             'sections' => $rows->groupBy('section')->sortKeys(),
+            'conditionNotes' => $this->conditionNotes($details),
             'isDraft' => $period->statusEnum() !== ServicePeriodStatus::Closed,
             'preparedBy' => $contract->primaryOperator($end)?->employee,
             'checkedBy' => $contract->supervisor,
@@ -87,6 +89,29 @@ class BuildMaintenanceReportService
                 ];
             })
             ->sortBy([['section', 'asc'], ['group_sequence', 'asc'], ['sequence', 'asc'], ['task_name', 'asc']])
+            ->values();
+    }
+
+    /**
+     * Ringkasan kondisi Kurang/Rusak dari LKH terverifikasi: tanggal, pekerjaan, kondisi, dan keterangan.
+     *
+     * @param  Collection<int, TransServiceDailyDt>  $details
+     * @return Collection<int, array{date: string, task: string, condition: string, remarks: ?string}>
+     */
+    private function conditionNotes(Collection $details): Collection
+    {
+        return $details
+            ->filter(fn (TransServiceDailyDt $detail): bool => $detail->condition !== null && $detail->condition->needsRemarks())
+            ->sortBy([
+                fn (TransServiceDailyDt $a, TransServiceDailyDt $b): int => $a->header->report_date <=> $b->header->report_date,
+                fn (TransServiceDailyDt $a, TransServiceDailyDt $b): int => [$a->section->value, $a->group_sequence, $a->sequence] <=> [$b->section->value, $b->group_sequence, $b->sequence],
+            ])
+            ->map(fn (TransServiceDailyDt $detail): array => [
+                'date' => $detail->header->report_date->locale('id')->translatedFormat('d M Y'),
+                'task' => trim(($detail->is_single_row ? '' : $detail->group_name.' · ').$detail->task_name, ' ·'),
+                'condition' => $detail->condition instanceof ServiceCondition ? $detail->condition->label() : (string) $detail->condition,
+                'remarks' => $detail->remarks,
+            ])
             ->values();
     }
 
