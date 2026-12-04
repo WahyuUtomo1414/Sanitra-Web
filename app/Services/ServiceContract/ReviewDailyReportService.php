@@ -43,6 +43,8 @@ class ReviewDailyReportService
             $report->update([
                 'status_id' => ProjectMutation::statusId(ServiceDailyStatus::type()->value, ServiceDailyStatus::Rejected->value),
                 'rejected_reason' => $reason,
+                'rejected_by' => auth()->id(),
+                'rejected_at' => now(),
                 'verified_by' => null,
                 'verified_at' => null,
             ]);

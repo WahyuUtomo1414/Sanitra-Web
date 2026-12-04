@@ -27,6 +27,7 @@ class TransServiceDailyHd extends Model
             'report_date' => 'date',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -48,6 +49,11 @@ class TransServiceDailyHd extends Model
     public function verifiedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function rejectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
     }
 
     public function status(): BelongsTo

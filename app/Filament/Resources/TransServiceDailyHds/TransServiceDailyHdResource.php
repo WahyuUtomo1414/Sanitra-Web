@@ -63,7 +63,7 @@ class TransServiceDailyHdResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['contract.project.client', 'operator', 'status', 'verifiedBy']);
+        $query = parent::getEloquentQuery()->with(['contract.project.client', 'operator', 'status', 'verifiedBy', 'rejectedBy']);
 
         if ($user !== null && $user->hasRole(RoleName::Operator->value)
             && ! $user->hasAnyRole([RoleName::SuperAdmin->value, RoleName::Supervisor->value, RoleName::Teknis->value])) {

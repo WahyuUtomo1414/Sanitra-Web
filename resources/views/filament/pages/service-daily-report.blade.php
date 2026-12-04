@@ -46,7 +46,7 @@
                     @endif
                 </div>
                 @if ($report->statusEnum()?->value === 'rejected' && $report->rejected_reason)
-                    <div class="lkh-alert">Ditolak Supervisor: {{ $report->rejected_reason }}</div>
+                    <div class="lkh-alert">Ditolak{{ $report->rejectedBy ? ' oleh '.$report->rejectedBy->name : ' Supervisor' }}: {{ $report->rejected_reason }}</div>
                 @endif
             </div>
 

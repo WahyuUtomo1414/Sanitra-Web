@@ -34,8 +34,14 @@ class TransServiceDailyHdInfolist
                     TextEntry::make('contract.project.client.name')->label('Klien'),
                     TextEntry::make('operator.name')->label('Dikerjakan Oleh'),
                     TextEntry::make('submitted_at')->label('Dikirim')->dateTime('d M Y H:i')->placeholder('-'),
-                    TextEntry::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-'),
-                    TextEntry::make('verified_at')->label('Diperiksa Pada')->dateTime('d M Y H:i')->placeholder('-'),
+                    TextEntry::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-')
+                        ->hidden(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
+                    TextEntry::make('verified_at')->label('Diperiksa Pada')->dateTime('d M Y H:i')->placeholder('-')
+                        ->hidden(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
+                    TextEntry::make('rejectedBy.name')->label('Ditolak Oleh')->placeholder('-')
+                        ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
+                    TextEntry::make('rejected_at')->label('Ditolak Pada')->dateTime('d M Y H:i')->placeholder('-')
+                        ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
                     TextEntry::make('rejected_reason')->label('Alasan Penolakan')->color('danger')->columnSpanFull()
                         ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected && filled($record->rejected_reason)),
                     TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),

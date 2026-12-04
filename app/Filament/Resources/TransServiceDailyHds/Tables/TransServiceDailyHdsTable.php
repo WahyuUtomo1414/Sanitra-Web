@@ -29,7 +29,11 @@ class TransServiceDailyHdsTable
                 TextColumn::make('issues')->label('Kurang/Rusak')->visibleFrom('md')
                     ->state(fn (TransServiceDailyHd $record): int => $record->details()
                         ->whereIn('condition', [ServiceCondition::Kurang->value, ServiceCondition::Rusak->value])->count()),
-                TextColumn::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-')->visibleFrom('md'),
+                TextColumn::make('reviewer')->label('Diperiksa Oleh')->placeholder('-')->visibleFrom('md')
+                    // LKH Ditolak menampilkan Supervisor yang menolak.
+                    ->state(fn (TransServiceDailyHd $record): ?string => $record->statusEnum() === ServiceDailyStatus::Rejected
+                        ? $record->rejectedBy?->name
+                        : $record->verifiedBy?->name),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')
