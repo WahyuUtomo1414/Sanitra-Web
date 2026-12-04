@@ -1,11 +1,14 @@
 {{--
     Setelah aksi di tab relasi (mis. Catat/Selesaikan Kendala) halaman dimuat ulang agar status project ikut
-    berubah. URL berakhiran #tab-relasi membuat halaman langsung bergulir ke deretan tab relasi (tab aktif
-    dibawa lewat parameter ?relation=), bukan kembali ke atas halaman.
+    berubah. Parameter ?gulir=tab membuat halaman langsung bergulir ke deretan tab relasi (tab aktif dibawa lewat
+    parameter ?relation=), bukan kembali ke atas halaman. Sengaja parameter, bukan #hash: pindah ke URL yang hanya
+    beda hash tidak memuat ulang halaman.
 --}}
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        if (window.location.hash !== '#tab-relasi') {
+        const url = new URL(window.location.href);
+
+        if (url.searchParams.get('gulir') !== 'tab') {
             return;
         }
 
@@ -16,6 +19,7 @@
             setTimeout(() => relationTabs.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
         }
 
-        history.replaceState(null, '', window.location.pathname + window.location.search);
+        url.searchParams.delete('gulir');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
     });
 </script>

@@ -175,7 +175,9 @@ class IssuesRelationManager extends RelationManager
         $this->redirect(TransProjectHdResource::getUrl('view', [
             'record' => $this->getOwnerRecord(),
             'relation' => $key === false ? null : (string) $key,
-        ]).'#tab-relasi');
+            // Parameter (bukan #hash): URL yang hanya beda hash tidak memuat ulang halaman, sehingga status project basi.
+            'gulir' => 'tab',
+        ]));
     }
 
     /** Pesan pertama dari error service, agar tampil sebagai notifikasi di modal. */
