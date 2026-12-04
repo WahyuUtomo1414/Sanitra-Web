@@ -17,7 +17,7 @@ Dokumen ini menjelaskan alur project Konsultan menurut SRS v2.0 dan memetakan ko
 7. Saat progress ≥ threshold termin, termin menjadi Ready to Bill dan Finance menerima email.
 8. Finance membuat invoice. Tahap Completed terkunci.
 9. Finance mengonfirmasi pembayaran. Invoice dan termin menjadi Paid.
-10. Saat progress 100% dan seluruh termin Paid, project menjadi Completed dan Sales Order menjadi Selesai.
+10. Saat progress 100%, project menjadi Completed. Sales Order menjadi Selesai saat seluruh termin Paid (bisa setelah project selesai). Konsultan tidak memakai retensi.
 
 Perbedaan terbesar dengan kode saat ini: **tidak ada lagi DP wajib**. Sales Order langsung Berjalan saat quotation disetujui, dan project dapat dibuat tanpa menunggu pembayaran apa pun.
 
@@ -100,7 +100,7 @@ Dua jenis "terkendala" yang berbeda:
 | K-10 | Setiap perubahan status tercatat di log monitoring yang append-only. | 3.6.3 |
 | K-11 | Termin menjadi Ready to Bill ketika progress ≥ threshold dan termin belum masuk invoice aktif. Finance menerima email. | 3.6.3 |
 | K-12 | Invoice dibatalkan: termin kembali Ready to Bill, dan kunci tahap dibuka bila tidak ada invoice aktif lain pada project. | 3.10 |
-| K-13 | Sales Order menjadi Selesai otomatis ketika project selesai dan seluruh termin Paid. | 3.4.1 |
+| K-13 | Sales Order menjadi Selesai otomatis ketika project selesai dan seluruh termin Paid. Project sendiri sudah Selesai saat progress 100%, walau termin terakhir belum dibayar. | 3.4.1 |
 | K-14 | Sales Order ditutup manual oleh Owner: project yang masih berjalan ikut dibatalkan. | 3.4.1 |
 | K-15 | Pekerjaan tambahan yang signifikan dibuat sebagai Sales Order baru, bukan dengan menambah tahap. | 3.6.3 |
 | K-16 | Setelah project dibuat, sistem mengirim email kepada tim Teknis dan PIC project. | 3.5, 3.12 |
@@ -117,7 +117,7 @@ Aturan termin yang berubah di sisi quotation (berlaku untuk semua tipe project):
 | --- | --- | --- |
 | S-01 | Tidak ada DP wajib. Sales Order langsung Berjalan saat quotation disetujui. | 2.5, 3.4 |
 | S-02 | Threshold antartermin tidak boleh sama. | 3.3.3 |
-| S-03 | Status Sales Order hanya `open` (Berjalan) dan `closed` (Selesai atau Ditutup, sesuai alasan penutupan). | 4.1 |
+| S-03 | Status Sales Order hanya `open` (Berjalan) dan `closed` (Selesai atau Dibatalkan, sesuai alasan penutupan). | 4.1 |
 
 ## 4. Mapping kode saat ini terhadap SRS v2.0
 
