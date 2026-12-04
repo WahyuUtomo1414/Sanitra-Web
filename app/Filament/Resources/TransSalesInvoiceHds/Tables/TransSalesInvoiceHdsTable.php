@@ -41,7 +41,7 @@ class TransSalesInvoiceHdsTable
                     ->relationship('status', 'name', modifyQueryUsing: fn (Builder $query): Builder => $query
                         ->where('type', InvoiceStatus::type()->value)),
                 SelectFilter::make('client_id')->label('Klien')->relationship('client', 'name')->searchable(),
-                SelectFilter::make('company_id')->label('Perusahaan')->relationship('company', 'name')->searchable(),
+                SelectFilter::make('company_id')->label('Perusahaan')->relationship('company', 'legal_name')->searchable(),
                 Filter::make('due_date')->label('Rentang Jatuh Tempo')->schema([
                     DatePicker::make('from')->label('Dari'),
                     DatePicker::make('until')->label('Sampai'),

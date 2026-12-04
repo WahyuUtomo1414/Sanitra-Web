@@ -37,7 +37,7 @@ class TransSalesQuotationHdForm
                         $set('company_id', $state ? MsProjectType::query()->find($state)?->company_id : null);
                     }),
                 Select::make('company_id')->label('Perusahaan Penerbit')
-                    ->options(fn () => MsCompany::query()->orderBy('name')->pluck('name', 'id'))
+                    ->options(fn () => MsCompany::query()->orderBy('name')->pluck('legal_name', 'id'))
                     ->disabled()->dehydrated(false)->placeholder('Terisi dari tipe proyek'),
                 TextInput::make('code')->label('Nomor Quotation')->disabled()->dehydrated(false)
                     ->placeholder('Dibuat otomatis saat disimpan'),

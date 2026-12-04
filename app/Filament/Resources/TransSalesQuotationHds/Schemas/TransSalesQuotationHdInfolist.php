@@ -20,7 +20,7 @@ class TransSalesQuotationHdInfolist
                 TextEntry::make('status.name')->label('Status')->badge()
                     ->color(fn ($record): string => QuotationStatus::tryFrom($record->status?->code ?? '')?->color() ?? 'gray'),
                 TextEntry::make('client.name')->label('Klien'),
-                TextEntry::make('company.name')->label('Perusahaan Penerbit'),
+                TextEntry::make('company.legal_name')->label('Perusahaan Penerbit'),
                 TextEntry::make('projectType.display_name')->label('Tipe Proyek'),
                 TextEntry::make('payment_type')->label('Skema Pembayaran'),
                 TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),

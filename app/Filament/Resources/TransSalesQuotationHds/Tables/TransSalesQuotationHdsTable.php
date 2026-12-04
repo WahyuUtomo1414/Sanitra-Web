@@ -42,7 +42,7 @@ class TransSalesQuotationHdsTable
                 SelectFilter::make('status_id')->label('Status')->relationship('status', 'name',
                     modifyQueryUsing: fn (Builder $query) => $query->where('type', QuotationStatus::type()->value)),
                 SelectFilter::make('client_id')->label('Klien')->relationship('client', 'name')->searchable(),
-                SelectFilter::make('company_id')->label('Perusahaan')->relationship('company', 'name')->searchable(),
+                SelectFilter::make('company_id')->label('Perusahaan')->relationship('company', 'legal_name')->searchable(),
                 Filter::make('transaction_date')->label('Rentang Tanggal')
                     ->schema([
                         DatePicker::make('from')->label('Dari'),
