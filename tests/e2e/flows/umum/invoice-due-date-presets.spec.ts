@@ -86,7 +86,7 @@ test.describe('Preset Jatuh Tempo invoice', () => {
       await finance.getByRole('link', { name: 'Buat Invoice' }).click();
       await expect(finance).toHaveURL(/\/create-invoice$/);
       await finance.getByRole('checkbox', { name: /Termin Awal/ }).check();
-      await selectOption(finance, 'Rekening Tujuan', 'BCA - Operasional · Bank Central Asia (BCA)');
+      await selectOption(finance, 'Rekening Tujuan', 'BCA - Operasional · Bank Central Asia (BCA) 035-1234-567');
       await finance.waitForLoadState('networkidle');
       await choosePreset(finance, 'Jatuh Tempo', '3 hari');
       const create = finance.getByRole('button', { name: 'Buat Invoice', exact: true });

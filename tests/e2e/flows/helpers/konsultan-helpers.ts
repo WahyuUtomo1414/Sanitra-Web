@@ -35,7 +35,7 @@ export async function createInvoice(page: Page, orderUrl: string, terms: string 
     // Label opsi: "{nama termin} · Rp …".
     await page.getByRole('checkbox', { name: new RegExp(`${escapeRegExp(term)} · `) }).check();
   }
-  await selectOption(page, 'Rekening Tujuan', 'BCA - Operasional · Bank Central Asia (BCA)');
+  await selectOption(page, 'Rekening Tujuan', 'BCA - Operasional · Bank Central Asia (BCA) 035-1234-567');
   const button = page.getByRole('button', { name: 'Buat Invoice', exact: true });
   await expect(button).toBeEnabled();
   await button.click();
