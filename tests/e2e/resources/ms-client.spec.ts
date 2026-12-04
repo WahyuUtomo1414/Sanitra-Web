@@ -5,7 +5,7 @@ registerMasterResourceTests({
   slug: 'clients',
   label: 'Klien',
   nameField: 'Nama Klien',
-  access: { 'super-admin': 'write', marketing: 'write', finance: 'list', teknis: 'read' },
+  access: { 'super-admin': 'write', marketing: 'write', finance: 'read', teknis: 'read' },
   codeIsAutomatic: true,
   fillCreate: async (page, name) => {
     await page.getByRole('textbox', { name: 'Nama Klien' }).fill(name);
