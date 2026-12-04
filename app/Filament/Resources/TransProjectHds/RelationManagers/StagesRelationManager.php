@@ -114,7 +114,7 @@ class StagesRelationManager extends RelationManager
                     ->visible(fn (): bool => $this->isConstruction()),
                 TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y')
                     ->visible(fn (): bool => ! $this->isConstruction()),
-                TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y')
+                TextColumn::make('end_date')->label('Rencana Selesai')->date('d M Y')
                     ->visible(fn (): bool => ! $this->isConstruction()),
                 IconColumn::make('locked')->label('Terkunci')->state(fn (TransProjectDt $record): bool => $record->isLocked())
                     ->icon(fn (bool $state): ?string => $state ? 'heroicon-o-lock-closed' : null),
@@ -136,7 +136,7 @@ class StagesRelationManager extends RelationManager
                         DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)
                             ->default(fn (): ?string => $this->getOwnerRecord()->start_date?->toDateString())
                             ->helperText('Bawaan: tanggal mulai project.'),
-                        DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
+                        DatePickerWithPresets::make('end_date')->label('Rencana Selesai')
                             ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Tanggal Mulai')
                             ->default(fn (): ?string => $this->getOwnerRecord()->end_date?->toDateString())
                             ->helperText('Bawaan: tanggal selesai project.'),
@@ -164,7 +164,7 @@ class StagesRelationManager extends RelationManager
                                 ->icon(fn (TransProjectDt $record): ?string => $record->isLocked() ? 'heroicon-o-lock-closed' : null),
                             TextEntry::make('start_date')->label('Tanggal Mulai')->date('d M Y')->placeholder('—')
                                 ->visible(fn (): bool => ! $this->isConstruction()),
-                            TextEntry::make('end_date')->label('Tanggal Selesai')->date('d M Y')->placeholder('—')
+                            TextEntry::make('end_date')->label('Rencana Selesai')->date('d M Y')->placeholder('—')
                                 ->visible(fn (): bool => ! $this->isConstruction()),
                             TextEntry::make('planned_period')->label('Rencana')
                                 ->state(fn (TransProjectDt $record): ?string => $this->plannedPeriod($record))->placeholder('—')
@@ -188,7 +188,7 @@ class StagesRelationManager extends RelationManager
                         $this->workDetailField(),
                         Grid::make(2)->schema([
                             DatePicker::make('start_date')->label('Tanggal Mulai')->native(false),
-                            DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')
+                            DatePickerWithPresets::make('end_date')->label('Rencana Selesai')
                                 ->presetDays([3, 7, 10, 14])->presetMonths([1, 2, 3])->presetRelativeTo('start_date', 'Tanggal Mulai'),
                         ]),
                     ])
