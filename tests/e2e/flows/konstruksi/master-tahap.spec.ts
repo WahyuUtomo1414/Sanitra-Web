@@ -33,7 +33,7 @@ test.describe('Master tahap Konstruksi', () => {
       const dialog = await rowAction(page, '1', 'Sub');
       await expect(dialog.getByRole('spinbutton', { name: 'Bobot' })).toHaveCount(0);
       await dialog.getByRole('textbox', { name: 'Nama Sub-pekerjaan' }).fill(name);
-      await submitDialog(page, dialog, 'Simpan');
+      await submitDialog(page, dialog, /^Simpan$/);
     }
     await expect(tableRow(page, '1.1')).toContainText('Galian pondasi');
     await expect(tableRow(page, '1.2')).toContainText('Cor pondasi');
