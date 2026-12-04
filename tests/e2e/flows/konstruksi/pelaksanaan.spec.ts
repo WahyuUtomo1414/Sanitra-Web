@@ -107,7 +107,8 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
 
       await page.goto(project);
       await openTab(page, 'Tahap');
-      await expect(tableRow(page, '1.1')).toContainText(invoice.code);
+      // Kolom Tagihan dihapus (a396e55); status kunci tampil di checkbox, kode invoice di dialog.
+      await expect(tableRow(page, '1.1').getByRole('checkbox', { name: 'Sudah ditagih, terkunci' })).toBeChecked();
       let dialog = await openStageBox(page, '1.1');
       await expect(dialog.getByRole('heading', { name: 'Sudah ditagih, belum dibayar' })).toBeVisible();
       await expect(dialog).toContainText(invoice.code);
