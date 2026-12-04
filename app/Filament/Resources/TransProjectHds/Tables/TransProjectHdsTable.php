@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TransProjectHds\Tables;
 
 use App\Enums\Status\ProjectStatus;
 use App\Models\MsProjectType;
+use App\Models\TransProjectHd;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -12,6 +13,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Number;
 
 class TransProjectHdsTable
 {
@@ -23,7 +25,8 @@ class TransProjectHdsTable
             TextColumn::make('client.name')->label('Klien')->searchable(),
             TextColumn::make('projectType.display_name')->label('Tipe Project'),
             TextColumn::make('picEmployee.name')->label('PIC'),
-            TextColumn::make('progress_percentage')->label('Progress')->suffix('%')->sortable(),
+            TextColumn::make('progress_percentage')->label('Progress')
+                ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%')->sortable(),
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())
                 ->color(fn (string $state): string => ProjectStatus::from($state)->color()),
