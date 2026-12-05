@@ -6,10 +6,12 @@ use App\Enums\ServiceType;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Traits\AuditedBySoftDelete;
 use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 /**
  * Kontrak layanan Support Service: satu per project, periode per bulan kalender (docs/task/support-service).
@@ -114,5 +116,41 @@ class TransServiceContract extends Model
         return $this->periods()->whereHas('status', fn ($query) => $query
             ->where('type', ServicePeriodStatus::type()->value)
             ->where('code', ServicePeriodStatus::Closed->value))->count();
+    }
+
+    /**
+     * Hari layanan pada periode yang masih berjalan, sampai `$until`, yang belum punya LKH sama sekali (SRS 3.8,
+     * Pantau Kepatuhan Jadwal).
+     *
+     * @return Collection<int, string> Tanggal Y-m-d.
+     */
+    public function serviceDaysWithoutReport(CarbonInterface $until): Collection
+    {
+        $periods = $this->periods()->whereHas('status', fn ($query) => $query
+            ->where('type', ServicePeriodStatus::type()->value)
+            ->where('code', ServicePeriodStatus::Running->value))
+            ->whereDate('start_date', '<=', $until)
+            ->get();
+
+        if ($periods->isEmpty()) {
+            return collect();
+        }
+
+        $reported = $this->dailyReports()
+            ->whereDate('report_date', '>=', $periods->min('start_date'))
+            ->whereDate('report_date', '<=', $until)
+            ->pluck('report_date')
+            ->map(fn (CarbonInterface $date): string => $date->toDateString())
+            ->all();
+
+        return $periods->flatMap(function (TransServicePeriod $period) use ($until): array {
+            $start = $period->start_date->max($this->start_date);
+            $end = $period->end_date->min($until)->min($this->end_date);
+
+            return $start->gt($end) ? [] : collect(CarbonPeriod::create($start, $end))
+                ->filter(fn (CarbonInterface $date): bool => $this->isServiceDay($date))
+                ->map(fn (CarbonInterface $date): string => $date->toDateString())
+                ->all();
+        })->reject(fn (string $date): bool => in_array($date, $reported, true))->unique()->sort()->values();
     }
 }
