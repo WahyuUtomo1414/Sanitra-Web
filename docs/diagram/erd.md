@@ -75,6 +75,8 @@ flowchart LR
 
 ## 2. Master
 
+### 2a. Organisasi, pengguna, klien, rekening
+
 ```mermaid
 erDiagram
     users {
@@ -138,23 +140,28 @@ erDiagram
         varchar file_path
         text notes "null"
     }
-    ms_project_type {
+    ms_bank_account {
         bigint id PK
         varchar code "50"
         varchar name "128"
-        varchar category "null, enum ProjectCategory (Alur Kerja)"
-        bigint company_id FK "null"
-    }
-    ms_project_workflow {
-        bigint id PK
-        bigint type_id FK
-        bigint parent_id FK "null, subtahap (Konstruksi)"
-        varchar name "255"
-        int sequence "UK per type_id"
+        varchar bank_name "128"
+        varchar account_number "128"
+        varchar account_name "128"
         text description "null"
-        json work_detail "null, daftar poin"
-        tinyint progress_weight
     }
+
+    ms_employee ||--o| users : "akun login"
+    ms_company ||--o{ ms_employee : mempekerjakan
+    ms_company |o--o{ ms_company : "induk"
+    ms_employee |o--o{ ms_company : "PIC"
+    ms_employee |o--o{ ms_client : "PIC"
+    ms_client ||--o{ ms_client_contact : punya
+```
+
+### 2b. Katalog item, tipe project, template termin, daftar pekerjaan IPAL, status
+
+```mermaid
+erDiagram
     ms_item_category {
         bigint id PK
         varchar code UK "50"
@@ -184,14 +191,22 @@ erDiagram
         bool is_base
         int conversion
     }
-    ms_bank_account {
+    ms_project_type {
         bigint id PK
         varchar code "50"
         varchar name "128"
-        varchar bank_name "128"
-        varchar account_number "128"
-        varchar account_name "128"
+        varchar category "null, enum ProjectCategory (Alur Kerja)"
+        bigint company_id FK "null"
+    }
+    ms_project_workflow {
+        bigint id PK
+        bigint type_id FK
+        bigint parent_id FK "null, subtahap (Konstruksi)"
+        varchar name "255"
+        int sequence "UK per type_id"
         text description "null"
+        json work_detail "null, daftar poin"
+        tinyint progress_weight
     }
     ms_term_hd {
         bigint id PK
@@ -233,12 +248,6 @@ erDiagram
         text description "null"
     }
 
-    ms_employee ||--o| users : "akun login"
-    ms_company ||--o{ ms_employee : mempekerjakan
-    ms_company |o--o{ ms_company : "induk"
-    ms_employee |o--o{ ms_company : "PIC"
-    ms_employee |o--o{ ms_client : "PIC"
-    ms_client ||--o{ ms_client_contact : punya
     ms_company |o--o{ ms_project_type : punya
     ms_project_type ||--o{ ms_project_workflow : "tahap pekerjaan"
     ms_project_workflow |o--o{ ms_project_workflow : "subtahap"
