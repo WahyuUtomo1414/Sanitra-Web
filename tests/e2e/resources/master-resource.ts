@@ -81,9 +81,26 @@ export function registerMasterResourceTests(resource: MasterResource): void {
   });
 }
 
+/**
+ * Kolom Select Filament berdasarkan labelnya: `<select>` native (role combobox) atau dropdown Filament. Sejak Filament
+ * 5.12 pemicu dropdown adalah tombol `aria-haspopup="listbox"`; kotak cari di dalamnya (combobox "Label*: Cari") tidak
+ * ikut karena nama dicocokkan utuh. Label string dicocokkan persis, boleh diikuti tanda wajib "*".
+ */
+export function selectField(scope: Page | Locator, label: string | RegExp): Locator {
+  const name = typeof label === 'string' ? new RegExp(`^${escapeRegExp(label)}\\*?$`) : label;
+
+  return scope
+    .getByRole('combobox', { name })
+    .or(scope.locator('button[aria-haspopup="listbox"]').and(scope.getByRole('button', { name })));
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, (character) => `\\${character}`);
+}
+
 /** Pilih opsi Select Filament (native atau dropdown). `page` boleh berupa Locator untuk membatasi ke satu baris repeater. */
 export async function selectOption(page: Page | Locator, label: string, option: string): Promise<void> {
-  const select = page.getByRole('combobox', { name: label });
+  const select = selectField(page, label);
   if (await select.evaluate((element) => element instanceof HTMLSelectElement)) {
     await select.selectOption({ label: option });
     return;

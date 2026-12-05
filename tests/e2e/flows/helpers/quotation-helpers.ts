@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 
 const quotationIndex = '/dashboard/quotations';
 const orderIndex = '/dashboard/sales-orders';
@@ -64,7 +64,7 @@ export async function createDraftQuotation(
   await submitCreate(clientDialog);
 
   await expect(clientDialog).toBeHidden();
-  await expect(page.getByRole('combobox', { name: /^Klien\*?$/ }).getByText(clientName, { exact: true })).toBeVisible();
+  await expect(selectField(page, /^Klien\*?$/).getByText(clientName, { exact: true })).toBeVisible();
   await selectOption(page, 'Tipe Proyek', projectType);
   await submitCreate(page);
   await expect(page).toHaveURL(/\/dashboard\/quotations\/[^/]+\/edit$/);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import { createInvoice, expectTerm, infolistEntry, payInvoice, submitModal } from '../helpers/konsultan-helpers';
 import { approvedOrder, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { visibleDialog } from '../helpers/quotation-helpers';
@@ -155,7 +155,7 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
       await page.getByRole('button', { name: 'Catat Kendala' }).click();
       const issueDialog = visibleDialog(page);
       // Pilihan tahap = baris daun dengan nomor tampilan; tahap induk tidak ada.
-      await page.getByRole('combobox', { name: 'Tahap Terkait' }).click();
+      await selectField(page, 'Tahap Terkait').click();
       await expect(page.getByRole('option', { name: '1.1 Personel', exact: true })).toBeVisible();
       await expect(page.getByRole('option', { name: '1 Mobilisasi', exact: true })).toHaveCount(0);
       await page.getByRole('option', { name: '3 Galian Tanah', exact: true }).click();

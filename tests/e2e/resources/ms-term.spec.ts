@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { registerMasterResourceTests } from './master-resource';
+import { registerMasterResourceTests, selectField } from './master-resource';
 import { rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation, visibleDialog } from '../flows/helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER } from '../flows/helpers/konstruksi-helpers';
@@ -39,7 +39,7 @@ async function openApplyTemplate(page: Page, editUrl: string): Promise<{ dialog:
   await page.getByRole('tab', { name: 'Skema Termin' }).click();
   await page.getByRole('button', { name: 'Pakai Template', exact: true }).click();
   const dialog = visibleDialog(page);
-  await dialog.getByRole('combobox', { name: /^Template Termin\*?$/ }).click();
+  await selectField(dialog, /^Template Termin\*?$/).click();
   // Hanya opsi di dropdown modal ini; halaman edit quotation juga punya <select> native lain.
   const listbox = dialog.getByRole('listbox');
   await expect(listbox.getByRole('option').first()).toBeVisible();

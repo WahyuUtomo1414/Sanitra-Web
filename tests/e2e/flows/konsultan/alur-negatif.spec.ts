@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import {
   confirmPayment, createInvoice, expectTerm, infolistEntry, recordPayment, submitModal, updateStage,
 } from '../helpers/konsultan-helpers';
@@ -193,7 +193,7 @@ test.describe('Alur Konsultan — kasus negatif', () => {
       await expect(ppic.getByRole('link', { name: 'Buat Project' })).toHaveCount(0);
       // Pilihan Sales Order di form Buat Project tidak lagi memuat SO ini.
       await ppic.goto('/dashboard/projects/create');
-      await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+      await selectField(ppic, 'Sales Order').click();
       const orderCode = order.code;
       await ppic.locator('.fi-select-input-search-ctn input').filter({ visible: true }).last().fill(orderCode);
       await ppic.waitForLoadState('networkidle');

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // File .xlsx untuk uji import (dibuat lewat PhpSpreadsheet yang sudah terpasang di vendor, lihat xlsx.php).
@@ -23,8 +23,8 @@ export function editXlsx(source: string, path: string, cells: Record<string, Cel
   return path;
 }
 
-/** Payload setInputFiles untuk file di disk dengan tipe .xlsx. */
-export function xlsxPayload(path: string, name = 'data.xlsx'): { name: string; mimeType: string; buffer: Buffer } {
+/** Payload setInputFiles untuk file di disk dengan tipe .xlsx. Nama default = nama file, agar unggahan berurutan tidak dianggap file yang sama. */
+export function xlsxPayload(path: string, name = basename(path)): { name: string; mimeType: string; buffer: Buffer } {
   return { name, mimeType: XLSX_MIME, buffer: readFileSync(path) };
 }
 

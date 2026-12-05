@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
 
 // Helper alur Support Service (docs/task/support-service/08-testing-e2e.md).
@@ -40,7 +40,7 @@ export async function supportServiceOrder(marketing: Page): Promise<{ code: stri
   await marketing.getByRole('tab', { name: 'Skema Termin' }).click();
   await marketing.getByRole('button', { name: 'Pakai Template', exact: true }).click();
   const dialog = visibleDialog(marketing);
-  await dialog.getByRole('combobox', { name: /^Template Termin\*?$/ }).click();
+  await selectField(dialog, /^Template Termin\*?$/).click();
   await dialog.getByRole('option', { name: 'Support Service 12 bulan', exact: true }).click();
   await dialog.getByRole('button', { name: 'Pakai Template', exact: true }).click();
   await expect(marketing.getByText('Template Support Service 12 bulan dipakai (12 termin).')).toBeVisible();

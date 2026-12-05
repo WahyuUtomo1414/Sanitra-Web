@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import { expectTerm, infolistEntry, submitModal } from '../helpers/konsultan-helpers';
 import { approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
@@ -101,7 +101,7 @@ test.describe('BAST Konsultan — kasus negatif', () => {
 
       // Pilihan Project di form tidak memuat project Dibatalkan.
       await page.goto('/dashboard/basts/create');
-      await page.getByRole('combobox', { name: /^Project\*?$/ }).click();
+      await selectField(page, /^Project\*?$/).click();
       const projectCode = (await infolistCode(ppic, project)).trim();
       await page.locator('.fi-select-input-search-ctn input').filter({ visible: true }).last().fill(projectCode);
       await page.waitForLoadState('networkidle');
@@ -156,14 +156,14 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       // Form BAST untuk project A: tahap workflow ada, tahap khusus project B tidak.
       await page.goto(projectA);
       await page.getByRole('link', { name: 'Buat BAST' }).click();
-      await page.getByRole('combobox', { name: 'Tahap Project' }).click();
+      await selectField(page, 'Tahap Project').click();
       await expect(page.getByRole('option', { name: 'Public Hearing', exact: true })).toBeVisible();
       await expect(page.getByRole('option', { name: 'Tahap Khusus B-02', exact: true })).toHaveCount(0);
 
       // Form BAST untuk project B: tahap khusus muncul.
       await page.goto(projectB);
       await page.getByRole('link', { name: 'Buat BAST' }).click();
-      await page.getByRole('combobox', { name: 'Tahap Project' }).click();
+      await selectField(page, 'Tahap Project').click();
       await expect(page.getByRole('option', { name: 'Tahap Khusus B-02', exact: true })).toBeVisible();
     } finally {
       await Promise.all([marketing, ppic].map((role) => role.context().close()));
@@ -184,7 +184,7 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       const endLabel = await page.locator('label', { hasText: 'Periode Selesai' }).first().getAttribute('for');
       const endInput = page.locator(`[id="${endLabel}"]`);
       await endInput.click();
-      await endInput.locator('..').locator('..').getByRole('grid').getByRole('option', { name: '5', exact: true }).click();
+      await endInput.locator('..').locator('..').getByRole('grid').getByText('5', { exact: true }).click();
       // Panel kalender menutupi tombol; tutup dengan klik judul halaman.
       await page.getByRole('heading').first().click();
 

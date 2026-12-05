@@ -29,7 +29,7 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       // Unduh Excel.
       await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
       const downloading = ppic.waitForEvent('download');
-      await ppic.getByRole('button', { name: 'Unduh Excel', exact: true }).click();
+      await ppic.getByRole('menuitem', { name: 'Unduh Excel', exact: true }).click();
       const download = await downloading;
       expect(download.suggestedFilename()).toMatch(/^planning-pro\d+-v1\.xlsx$/);
       const file = info.outputPath('planning.xlsx');
@@ -37,7 +37,7 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
 
       // Import file yang sama: pratinjau tanpa error, lalu simpan.
       await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
-      await ppic.getByRole('button', { name: 'Import Excel', exact: true }).click();
+      await ppic.getByRole('menuitem', { name: 'Import Excel', exact: true }).click();
       let modal = visibleDialog(ppic);
       await expect(modal.getByRole('heading', { name: 'Import planning dari Excel' })).toBeVisible();
       await modal.locator('input[type="file"]').setInputFiles(file);
@@ -61,7 +61,7 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       await createPlanningProject(ppic, (await approvedOrder(marketing, CONSTRUCTION_ORDER)).url);
       await expect(planningRow(ppic, '3.1')).toHaveCount(0);
       await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
-      await ppic.getByRole('button', { name: 'Salin dari Project Lain', exact: true }).click();
+      await ppic.getByRole('menuitem', { name: 'Salin dari Project Lain', exact: true }).click();
       modal = visibleDialog(ppic);
       await selectOption(ppic, 'Project sumber', sourceOption);
       await submitDialog(ppic, modal, 'Salin dan ganti');

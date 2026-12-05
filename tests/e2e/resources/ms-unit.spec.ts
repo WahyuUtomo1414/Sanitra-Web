@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { selectField } from './master-resource';
 
 /**
  * Permission matrix (database/seeders/RoleSeeder.php): MsUnit has no entry
@@ -33,7 +34,7 @@ test.describe('Ms Unit resource', () => {
 
     await page.getByRole('textbox', { name: 'Kode' }).fill(code);
     await page.getByRole('textbox', { name: 'Nama' }).fill(`Unit ${code}`);
-    await page.getByRole('combobox', { name: 'Tipe' }).selectOption({ label: 'Barang' });
+    await selectField(page, 'Tipe').selectOption({ label: 'Barang' });
     await page.getByRole('button', { name: 'Buat', exact: true }).click();
 
     await expect(page.getByText('Data berhasil dibuat').first()).toBeVisible();

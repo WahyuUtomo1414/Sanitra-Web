@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { registerMasterResourceTests, selectOption } from './master-resource';
+import { registerMasterResourceTests, selectOption, selectField } from './master-resource';
 import { rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation } from '../flows/helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER } from '../flows/helpers/konstruksi-helpers';
@@ -39,7 +39,7 @@ test.describe('Alur kerja tipe project', () => {
 
       // Tipe belum dipakai: alur kerja masih bisa diubah.
       await page.goto(typeUrl + '/edit');
-      await expect(page.getByRole('combobox', { name: 'Alur Kerja' })).toBeEnabled();
+      await expect(selectField(page, 'Alur Kerja')).toBeEnabled();
       await expect(page.getByText('Tidak dapat diubah setelah tipe dipakai.')).toBeVisible();
 
       // Pilihan, tabel, dan infolist quotation memakai label "nama (alur kerja)".
@@ -51,7 +51,7 @@ test.describe('Alur kerja tipe project', () => {
 
       // Tipe sudah dipakai quotation: alur kerja terkunci, nama tetap boleh diubah.
       await page.goto(typeUrl + '/edit');
-      await expect(page.getByRole('combobox', { name: 'Alur Kerja' })).toBeDisabled();
+      await expect(selectField(page, 'Alur Kerja')).toBeDisabled();
       await expect(page.getByText('Terkunci karena tipe sudah dipakai quotation atau project.')).toBeVisible();
       await page.getByRole('textbox', { name: /^Nama Tipe Project\*?$/ }).fill(`${name} Baru`);
       await page.getByRole('button', { name: 'Simpan', exact: true }).click();

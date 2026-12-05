@@ -81,7 +81,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await selectOption(teknis.locator('.fi-fo-repeater-item').last(), 'Operator', 'Joko Prasetyo');
       await submitCreate(teknis);
       await expect(toast(teknis, 'Operator yang sama tidak boleh dipilih dua kali.')).toBeVisible();
-      await teknis.locator('.fi-fo-repeater-item').last().getByRole('button', { name: /Hapus/ }).click();
+      await teknis.locator('.fi-fo-repeater-item').last().getByRole('button', { name: 'Hapus', exact: true }).click();
       await expect(teknis.locator('.fi-fo-repeater-item')).toHaveCount(1);
 
       // Positif: Half Service 3 hari tersimpan.

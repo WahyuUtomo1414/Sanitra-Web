@@ -43,7 +43,7 @@ export async function chooseDate(container: Page | Locator, label: string, day: 
   const input = container.locator(`[id="${target}"]`);
   const picker = input.locator('..').locator('..');
   await input.click();
-  await picker.getByRole('grid').getByRole('option', { name: day, exact: true }).click();
+  await picker.getByRole('grid').getByText(day, { exact: true }).click();
 }
 
 export async function fillProject(page: Page, start = '10', end = '20'): Promise<string> {

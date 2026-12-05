@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import { approvedOrder, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { submitCreate } from '../helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER, LEAF_NUMBERS, createConstructionProject, expectProgress } from '../helpers/konstruksi-helpers';
@@ -23,7 +23,7 @@ test.describe('BAST Konstruksi', () => {
         await page.getByRole('link', { name: 'Buat BAST' }).click();
         await expect(page).toHaveURL(/\/basts\/create\?project=/);
 
-        await page.getByRole('combobox', { name: 'Tahap Project' }).click();
+        await selectField(page, 'Tahap Project').click();
         await expect(page.getByRole('option', { name: 'Mobilisasi', exact: true })).toBeVisible();
         await expect(page.getByRole('option', { name: 'Personel', exact: true })).toHaveCount(0);
         await page.keyboard.press('Escape');

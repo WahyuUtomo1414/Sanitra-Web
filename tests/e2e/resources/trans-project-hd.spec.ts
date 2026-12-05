@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { approvedOrder, createProject, fillProject, openSeededKonsultanType, openTab, rolePage, rowWith } from '../flows/helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../flows/helpers/quotation-helpers';
 
-import { selectOption } from './master-resource';
+import { selectOption, selectField } from './master-resource';
 
 const projectIndex = '/dashboard/projects';
 
@@ -53,7 +53,7 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
 
     const order = await approvedOrder(marketing);
     await ppic.goto(projectIndex + '/create');
-    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await selectField(ppic, 'Sales Order').click();
     // Filament 5.9: .fi-select-input adalah wrapper div; kotak pencarian berada di .fi-select-input-search-ctn.
     await ppic.locator('.fi-select-input-search-ctn input').filter({ visible: true }).last().fill(order.code);
     await ppic.getByRole('option', { name: new RegExp(order.code) }).click();
@@ -68,7 +68,7 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     await expect(ppic.getByText('Total bobot 100% · Progress 0%')).toBeVisible();
 
     await ppic.goto(projectIndex + '/create');
-    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await selectField(ppic, 'Sales Order').click();
     await expect(ppic.getByRole('option', { name: new RegExp(order.code) })).toBeHidden();
 
     for (const reader of [marketing, finance]) {
@@ -88,7 +88,7 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     await visibleDialog(page).locator('button[type="submit"]').click();
     await expect(page.getByText('Dibatalkan', { exact: true }).first()).toBeVisible();
     await ppic.goto(projectIndex + '/create');
-    await ppic.getByRole('combobox', { name: 'Sales Order' }).click();
+    await selectField(ppic, 'Sales Order').click();
     await expect(ppic.getByRole('option', { name: new RegExp(closedOrder.code) })).toBeHidden();
   } finally {
     await Promise.all([marketing, ppic, finance].map((role) => role.context().close()));

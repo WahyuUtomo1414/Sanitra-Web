@@ -17,9 +17,11 @@ function iso(date: Date): string {
 
 async function openImport(page: Page, file: Parameters<Page['setInputFiles']>[1]): Promise<Locator> {
   await page.getByRole('button', { name: 'Excel & Salin' }).click();
-  await page.getByRole('button', { name: 'Import Excel', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Import Excel', exact: true }).click();
   const modal = visibleDialog(page);
   await expect(modal.getByRole('heading', { name: 'Import planning dari Excel' })).toBeVisible();
+  // FilePond di modal baru harus siap dulu; file yang dipasang sebelum itu diabaikan.
+  await expect(modal.locator('.filepond--drop-label')).toBeVisible();
   await modal.locator('input[type="file"]').setInputFiles(file);
   await expect(modal.locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 20_000 });
   await submitDialog(page, modal, 'Periksa file');
@@ -61,15 +63,16 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
 
       await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
       const downloading = ppic.waitForEvent('download');
-      await ppic.getByRole('button', { name: 'Unduh Excel', exact: true }).click();
+      await ppic.getByRole('menuitem', { name: 'Unduh Excel', exact: true }).click();
       const original = info.outputPath('planning.xlsx');
       await (await downloading).saveAs(original);
       await ppic.keyboard.press('Escape');
 
       // Negatif: berekstensi .xlsx tetapi isinya bukan Excel → ditolak validasi tipe file, pratinjau tidak dibuka.
       await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
-      await ppic.getByRole('button', { name: 'Import Excel', exact: true }).click();
+      await ppic.getByRole('menuitem', { name: 'Import Excel', exact: true }).click();
       const upload = visibleDialog(ppic);
+      await expect(upload.locator('.filepond--drop-label')).toBeVisible();
       await upload.locator('input[type="file"]').setInputFiles(corruptXlsx());
       await expect(upload.locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 20_000 });
       await upload.getByRole('button', { name: 'Periksa file' }).click();
@@ -128,9 +131,9 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
         await expect(viewer.getByRole('heading', { name: 'Tahap & jadwal' })).toBeVisible();
         // Unduh Excel boleh untuk yang bisa melihat planning; Import dan Salin hanya untuk PPIC.
         await viewer.getByRole('button', { name: 'Excel & Salin' }).click();
-        await expect(viewer.getByRole('button', { name: 'Unduh Excel', exact: true })).toBeVisible();
-        await expect(viewer.getByRole('button', { name: 'Import Excel', exact: true })).toHaveCount(0);
-        await expect(viewer.getByRole('button', { name: 'Salin dari Project Lain', exact: true })).toHaveCount(0);
+        await expect(viewer.getByRole('menuitem', { name: 'Unduh Excel', exact: true })).toBeVisible();
+        await expect(viewer.getByRole('menuitem', { name: 'Import Excel', exact: true })).toHaveCount(0);
+        await expect(viewer.getByRole('menuitem', { name: 'Salin dari Project Lain', exact: true })).toHaveCount(0);
         await viewer.keyboard.press('Escape');
         await expect(viewer.getByRole('button', { name: 'Finalisasi', exact: true })).toHaveCount(0);
       }

@@ -46,7 +46,7 @@ export async function chooseFullDate(container: Page | Locator, label: string, d
   await input.click();
   await picker.locator('select.fi-fo-date-time-picker-month-select').selectOption(String(date.getMonth()));
   await picker.locator('input.fi-fo-date-time-picker-year-input').fill(String(date.getFullYear()));
-  await picker.getByRole('grid').getByRole('option', { name: String(date.getDate()), exact: true }).click();
+  await picker.getByRole('grid').getByText(String(date.getDate()), { exact: true }).click();
 }
 
 export function addDays(date: Date, days: number): Date {

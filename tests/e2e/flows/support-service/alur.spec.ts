@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectOption, selectField } from '../../resources/master-resource';
 import { expectTerm } from '../helpers/konsultan-helpers';
 import { createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from '../helpers/quotation-helpers';
@@ -32,7 +32,7 @@ async function supportServiceOrder(marketing: Page): Promise<{ code: string; url
 
   await marketing.getByRole('button', { name: 'Pakai Template', exact: true }).click();
   const dialog = visibleDialog(marketing);
-  await dialog.getByRole('combobox', { name: /^Template Termin\*?$/ }).click();
+  await selectField(dialog, /^Template Termin\*?$/).click();
   await dialog.getByRole('option', { name: 'Support Service 12 bulan', exact: true }).click();
   await dialog.getByRole('button', { name: 'Pakai Template', exact: true }).click();
   await expect(marketing.getByText('Template Support Service 12 bulan dipakai (12 termin).')).toBeVisible();

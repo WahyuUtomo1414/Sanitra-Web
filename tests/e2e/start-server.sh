@@ -26,6 +26,9 @@ export SESSION_DRIVER=file
 # across runs and accumulate towards the 5-attempts/60s cap for no reason.
 # array keeps it in-process memory, truly isolated per run.
 export CACHE_STORE=array
+# Filament 5.12+ menitipkan notifikasi lintas halaman di cache; array hilang tiap request, jadi
+# notifikasi memakai tabel cache di database SQLite sementara run ini (tetap terisolasi).
+export FILAMENT_CACHE_STORE=database
 export QUEUE_CONNECTION=sync
 export MAIL_MAILER=array
 
