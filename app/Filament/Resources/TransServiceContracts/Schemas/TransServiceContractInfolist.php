@@ -17,7 +17,7 @@ class TransServiceContractInfolist
         return $schema->components([
             Section::make('Kontrak')
                 ->columnSpanFull()
-                ->columns(3)
+                ->columns(['default' => 2, 'lg' => 3])
                 ->schema([
                     TextEntry::make('code')->label('Nomor Kontrak'),
                     TextEntry::make('status.code')->label('Status')->badge()

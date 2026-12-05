@@ -171,7 +171,7 @@
         .lkh-group-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
         .lkh-group-title { font-weight: 800; }
         .lkh-pill { background: #fef3c7; color: #92400e; border-radius: 9999px; padding: 0.05rem 0.55rem; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
-        .lkh-mini { margin-top: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #15803d; background: none; border: 0; padding: 0.4rem 0; cursor: pointer; }
+        .lkh-mini { margin-top: 0.25rem; min-height: 44px; display: inline-flex; align-items: center; font-size: 0.9rem; font-weight: 600; color: #15803d; background: none; border: 0; padding: 0 0.25rem; cursor: pointer; }
         .lkh-danger { color: #b91c1c; }
         .lkh-row { border-top: 1px solid rgba(0,0,0,.07); padding: 0.7rem 0 0.4rem; margin-top: 0.5rem; }
         .lkh-row-top { display: flex; gap: 0.5rem; align-items: center; }

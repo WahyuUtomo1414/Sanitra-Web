@@ -41,7 +41,7 @@ class PeriodsRelationManager extends RelationManager
             ->paginated([12, 24, 'all'])
             ->defaultPaginationPageOption(12)
             ->columns([
-                TextColumn::make('period_no')->label('No'),
+                TextColumn::make('period_no')->label('No')->visibleFrom('md'),
                 TextColumn::make('start_date')->label('Bulan')
                     ->formatStateUsing(fn (TransServicePeriod $record): string => $record->label()),
                 TextColumn::make('status.code')->label('Status')->badge()
@@ -54,10 +54,10 @@ class PeriodsRelationManager extends RelationManager
                         'Belum Dibayar' => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('term.term_name')->label('Termin'),
-                TextColumn::make('daily_progress')->label('LKH Terverifikasi')
+                TextColumn::make('term.term_name')->label('Termin')->visibleFrom('lg'),
+                TextColumn::make('daily_progress')->label('LKH Terverifikasi')->visibleFrom('md')
                     ->state(fn (TransServicePeriod $record): string => $this->dailyProgress($record)),
-                TextColumn::make('closed_at')->label('Ditutup')->dateTime('d M Y H:i')->placeholder('-'),
+                TextColumn::make('closed_at')->label('Ditutup')->dateTime('d M Y H:i')->placeholder('-')->visibleFrom('lg'),
             ])
             ->recordActions([
                 Action::make('printReport')->label('Cetak Laporan')->icon('heroicon-o-printer')->color('gray')

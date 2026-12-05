@@ -19,17 +19,21 @@ class TransServiceDailyHdsTable
         return $table
             ->defaultSort('report_date', 'desc')
             ->columns([
-                TextColumn::make('report_date')->label('Tanggal')->date('d M Y')->sortable(),
+                // Lokasi di bawah tanggal agar tetap terlihat di HP tanpa mendorong tombol Lihat keluar layar.
+                TextColumn::make('report_date')->label('Tanggal / Lokasi')->date('d M Y')->sortable()->wrap()
+                    ->extraAttributes(['style' => 'overflow-wrap: anywhere'])
+                    ->description(fn (TransServiceDailyHd $record): string => (string) str($record->contract?->location)->limit(30))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->whereHas('contract', fn (Builder $contract): Builder => $contract->where('location', 'like', "%{$search}%"))),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ServiceDailyStatus::from($state)->label())
                     ->color(fn (string $state): string => ServiceDailyStatus::from($state)->color()),
-                TextColumn::make('contract.location')->label('Lokasi')->searchable()->limit(35)->visibleFrom('md'),
-                TextColumn::make('contract.project.client.name')->label('Klien')->visibleFrom('md'),
-                TextColumn::make('operator.name')->label('Operator')->searchable()->visibleFrom('md'),
+                TextColumn::make('contract.project.client.name')->label('Klien')->limit(30)->wrap()->visibleFrom('xl'),
+                TextColumn::make('operator.name')->label('Operator')->searchable()->wrap()->visibleFrom('lg'),
                 TextColumn::make('issues')->label('Kurang/Rusak')->visibleFrom('md')
                     ->state(fn (TransServiceDailyHd $record): int => $record->details()
                         ->whereIn('condition', [ServiceCondition::Kurang->value, ServiceCondition::Rusak->value])->count()),
-                TextColumn::make('reviewer')->label('Diperiksa Oleh')->placeholder('-')->visibleFrom('md')
+                TextColumn::make('reviewer')->label('Diperiksa Oleh')->placeholder('-')->wrap()->visibleFrom('xl')
                     // LKH Ditolak menampilkan Supervisor yang menolak.
                     ->state(fn (TransServiceDailyHd $record): ?string => $record->statusEnum() === ServiceDailyStatus::Rejected
                         ? $record->rejectedBy?->name
@@ -44,7 +48,8 @@ class TransServiceDailyHdsTable
                     ->options(fn (): array => TransServiceContract::query()->orderByDesc('id')->pluck('code', 'id')->all()),
             ])
             ->recordActions([
-                ViewAction::make(),
+                // Ikon saja (label tetap terbaca pembaca layar dan tooltip) agar muat di HP 375px; baris juga bisa diklik.
+                ViewAction::make()->iconButton()->tooltip('Lihat'),
             ]);
     }
 }
