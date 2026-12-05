@@ -3,6 +3,7 @@
 **Tanggal:** 21 November 2026
 
 Server staging dan production memakai hosting biasa (shared hosting / cPanel) **tanpa Node.js**. Aplikasi dirancang supaya tetap jalan dengan syarat itu.
+Server Proxmox milik klien memakai Docker: lihat [docker.md](docker.md).
 
 ## 1. Kenapa tidak perlu Node di server
 
