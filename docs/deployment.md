@@ -43,13 +43,15 @@ Cara lain untuk `filament:assets`: jalankan di laptop lalu upload kedua folder i
 
 ## 4. Scheduler (cron)
 
-Support Service dan pengingat invoice bergantung pada jadwal berikut (`routes/console.php`):
+Support Service, pengingat invoice, dan pembersihan file bergantung pada jadwal berikut (`routes/console.php`):
 
 | Jadwal | Perintah | Akibat bila tidak jalan |
 | --- | --- | --- |
 | 00:10 tiap hari | `service:activate-periods` | Periode bulan baru tidak aktif, termin bulan itu tidak Siap Ditagih, LKH bulan baru tidak bisa diisi |
 | 07:00 tiap hari | `service:renewal-reminders` | Email pengingat perpanjangan kontrak ke Marketing tidak terkirim |
 | 07:00 tiap hari | `invoice:due-reminders` | Email ringkasan invoice belum lunas yang jatuh tempo ≤ 3 hari lagi atau sudah lewat ke Finance tidak terkirim |
+| 00:00 tiap hari | `filament-excel:prune` | File hasil Unduh Excel menumpuk di storage |
+| 00:00 tiap Minggu | `error-log:prune --days=60` | Tabel log error terus membesar |
 
 Di hosting biasa, cron dibuat lewat panel (hPanel: Advanced → Cron Jobs, cPanel: Cron Jobs), bukan `crontab`:
 
@@ -70,7 +72,7 @@ Ditulis 5 Desember 2026 dari hasil uji staging.
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain (https).
 - [ ] `APP_TIMEZONE=Asia/Jakarta` (dipakai untuk batas LKH 3 hari, tanggal periode, dan jadwal).
 - [ ] `MAIL_MAILER=smtp` dengan akun email kantor; kirim satu email uji dan pastikan sampai (bukan masuk spam).
-- [ ] Cron `schedule:run` aktif (§4) dan `php artisan schedule:list` menampilkan 4 jadwal.
+- [ ] Cron `schedule:run` aktif (§4) dan `php artisan schedule:list` menampilkan 5 jadwal.
 - [ ] Batas upload PHP (`upload_max_filesize`, `post_max_size`) minimal 10 MB: laporan bertanda tangan maksimal 10 MB, Excel 5 MB.
 - [ ] `php artisan storage:link` sudah dijalankan dan folder `storage` bisa ditulis.
 - [ ] Langkah §2 selesai, termasuk `migrate --force` dan `optimize:clear`.
