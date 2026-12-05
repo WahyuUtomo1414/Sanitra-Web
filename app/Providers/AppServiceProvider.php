@@ -101,6 +101,7 @@ class AppServiceProvider extends ServiceProvider
             'application/pdf' => 'PDF',
             'image/jpeg' => 'JPG',
             'image/png' => 'PNG',
+            'image/*' => 'gambar (JPG, PNG, atau WebP)',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'Excel .xlsx',
             default => strtoupper(str($mimeType)->afterLast('/')->toString()),
         })->unique()->values();
