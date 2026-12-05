@@ -11,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class ResolveProjectIssueService
 {
+    public function __construct(public CompleteProjectService $completeProject) {}
+
     public function execute(TransProjectIssue $issue, string $resolutionNotes): TransProjectIssue
     {
         return DB::transaction(function () use ($issue, $resolutionNotes): TransProjectIssue {
@@ -44,6 +46,10 @@ class ResolveProjectIssueService
 
             if ($project->status?->code === ProjectStatus::Blocked->value && ! $project->hasOpenIssue()) {
                 ProjectMutation::recordIssueTransition($project, ProjectStatus::OnProgress, $resolutionNotes);
+
+                // Progres bisa sudah 100% selama Terkendala (mis. periode terakhir Support Service ditutup saat
+                // layanan ditangguhkan): cek ulang agar project Selesai dan SO tertutup bila termin lunas (T-05).
+                $this->completeProject->execute($project->refresh());
             }
 
             return $issue->refresh();
