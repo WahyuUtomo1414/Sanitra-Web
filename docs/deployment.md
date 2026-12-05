@@ -38,4 +38,54 @@ Cara lain untuk `filament:assets`: jalankan di laptop lalu upload kedua folder i
 
 - Di server production/staging, `php artisan config:cache` boleh dipakai. **Di laptop development jangan**, karena config cache basi pernah membuat test menulis ke MySQL lokal ([testing-safety.md](testing-safety.md)).
 - Jangan menjalankan `php artisan test` di server mana pun.
-- Scheduler (bila nanti ada) memakai cron hosting yang memanggil `php artisan schedule:run` tiap menit.
+- Scheduler **wajib** jalan lewat cron hosting (lihat §4). Queue worker tidak dibutuhkan: semua email dikirim
+  langsung dan Unduh Excel tidak memakai antrean.
+
+## 4. Scheduler (cron)
+
+Support Service bergantung pada dua jadwal (`routes/console.php`):
+
+| Jadwal | Perintah | Akibat bila tidak jalan |
+| --- | --- | --- |
+| 00:10 tiap hari | `service:activate-periods` | Periode bulan baru tidak aktif, termin bulan itu tidak Siap Ditagih, LKH bulan baru tidak bisa diisi |
+| 07:00 tiap hari | `service:renewal-reminders` | Email pengingat perpanjangan kontrak ke Marketing tidak terkirim |
+
+Di hosting biasa, cron dibuat lewat panel (hPanel: Advanced → Cron Jobs, cPanel: Cron Jobs), bukan `crontab`:
+
+```sh
+* * * * * /usr/bin/php /home/<user>/<folder-app>/artisan schedule:run >> /dev/null 2>&1
+```
+
+Bila paket hosting hanya mengizinkan tiap 5 menit, itu masih aman. Cek dengan `php artisan schedule:list`. Kedua perintah
+bisa dijalankan manual lewat SSH, hasilnya "N periode layanan diaktifkan" / "Pengingat dikirim untuk N kontrak"; 0 berarti
+memang belum ada yang jatuh tempo.
+
+## 5. Checklist go-live production
+
+Ditulis 5 Desember 2026 dari hasil uji staging.
+
+**Server dan konfigurasi**
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain (https).
+- [ ] `APP_TIMEZONE=Asia/Jakarta` (dipakai untuk batas LKH 3 hari, tanggal periode, dan jadwal).
+- [ ] `MAIL_MAILER=smtp` dengan akun email kantor; kirim satu email uji dan pastikan sampai (bukan masuk spam).
+- [ ] Cron `schedule:run` aktif (§4) dan `php artisan schedule:list` menampilkan 4 jadwal.
+- [ ] Batas upload PHP (`upload_max_filesize`, `post_max_size`) minimal 10 MB: laporan bertanda tangan maksimal 10 MB, Excel 5 MB.
+- [ ] `php artisan storage:link` sudah dijalankan dan folder `storage` bisa ditulis.
+- [ ] Langkah §2 selesai, termasuk `migrate --force` dan `optimize:clear`.
+
+**Data**
+- [ ] Database production terpisah dari staging; seeder E2E (`E2eSupportServiceSeeder`, `E2eKonstruksiRingkasSeeder`) **tidak** dijalankan.
+- [ ] Akun seed bawaan (password `12345678`) diganti password kuat atau dinonaktifkan; tiap karyawan memakai akun sendiri.
+- [ ] Data master asli diisi: perusahaan, rekening bank, karyawan (email Marketing valid untuk pengingat), klien, item,
+      template termin, daftar pekerjaan IPAL.
+- [ ] Role dan hak akses dicek per jabatan (Super Admin, Admin, Marketing, Finance, Teknis, PPIC, Supervisor, Operator).
+
+**Keamanan dan cadangan**
+- [ ] Backup database harian otomatis dari panel hosting, dan sudah pernah dicoba dipulihkan.
+- [ ] Backup folder `storage/app` (bukti bayar, BAST, laporan bertanda tangan) ikut dijadwalkan.
+- [ ] HTTPS aktif dan HTTP dialihkan ke HTTPS.
+
+**Pemantauan minggu pertama**
+- [ ] Cek `storage/logs/laravel.log` dan menu Log Error tiap hari.
+- [ ] Tanggal 1 bulan berikutnya: pastikan periode Support Service aktif otomatis dan termin bulan itu Siap Ditagih.
+- [ ] Operator mencoba isi LKH dari HP di lokasi (sinyal lemah, upload foto).
