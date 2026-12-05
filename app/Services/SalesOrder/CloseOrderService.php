@@ -6,8 +6,10 @@ use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\OrderCloseReason;
 use App\Enums\Status\OrderStatus;
 use App\Enums\Status\ProjectStatus;
+use App\Enums\Status\ServiceContractStatus;
 use App\Models\MsStatus;
 use App\Models\TransSalesOrderHd;
+use App\Services\Project\ProjectMutation;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +50,12 @@ class CloseOrderService
                         ->firstOrFail()->id,
                 ]);
             }
+
+            // Support Service: kontrak yang masih Aktif ikut berakhir, agar penjadwal tidak lagi mengaktifkan periode
+            // dan membuat termin Siap Ditagih untuk SO yang sudah ditutup (docs/diagram/selisih.md T-04).
+            $project?->serviceContract()
+                ->whereRelation('status', 'code', ServiceContractStatus::Active->value)
+                ->update(['status_id' => ProjectMutation::statusId(ServiceContractStatus::type()->value, ServiceContractStatus::Ended->value)]);
 
             $order->update([
                 'status_id' => MsStatus::query()
