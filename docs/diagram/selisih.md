@@ -41,10 +41,32 @@ Sumber pembanding:
 | E-26 | UML-ERD Support Service | `trans_service_monthly_bast`, `ms_service_checklist_template`, `ms_service_checklist_item` (jenis jawaban, min/max, satuan) | Tidak ada. Bukti periode berupa Laporan Pemeliharaan bertanda tangan di `trans_service_period` | Usang (UML sebelum SRS v2) | |
 | E-27 | ERD-29 | Dibuat 29 November | Belum memuat `trans_service_daily_hd.rejected_by` dan `rejected_at` (migration 4 Desember) | Perlu cetak ulang bila ERD-29 tetap dipakai | |
 
-## 2. Temuan (tidak diperbaiki, hanya dicatat)
+## 2. Use case, activity, state, dan sequence
+
+Pembanding: **UML-K** = `Sanitra_UML_Konsultan.pdf`, **UML-KS** = `Sanitra_UML_Konstruksi.pdf`, **UML-SS** = `Sanitra_UML_Support_Service.pdf`, **UML-ERD** (halaman flowchart), dan **SRS** §4.1.
+
+| No | Bagian | Di dokumen lama | Di aplikasi | Sudah diputuskan? | Keputusan |
+| --- | --- | --- | --- | --- | --- |
+| A-01 | Alur umum | UML-ERD, UML-K, UML-KS: SO dibuat "Menunggu DP", termin DP wajib, project dibuat setelah DP lunas | Tidak ada DP. SO langsung Berjalan; project bisa dibuat kapan saja dari SO Berjalan; termin ber-threshold 0 langsung Siap Ditagih | Ya (DP dihapus 15 November, catatan di docs/database.md) | |
+| A-02 | Aktor | UML lama: "PIC / Teknis" satu aktor, "Owner" | Role terpisah: PPIC menyusun project, tahap, planning, dan menyelesaikan kendala; Teknis melaporkan progres, BAST, kontrak; Owner = Super Admin. Ada role baru Operator dan Supervisor | Belum di SRS (SRS §4.2 hanya Owner, Marketing, Teknis, Finance) | |
+| A-03 | Konstruksi | UML-KS: tahap pelaksanaan diubah lewat Ubah Status (On Progress / Terkendala / Completed) | Konstruksi memakai centang Selesai / batal centang; tahap bertingkat; induk mengikuti subtahap | Belum di SRS (task konstruksi-bertingkat) | |
+| A-04 | Konstruksi | UML-KS: [OPEN] termin berdasarkan progres atau milestone BAST I | Termin selalu berdasarkan threshold progres; BAST tidak memengaruhi termin | Ya (Penawaran Tambahan: BAST tidak mengubah termin) | |
+| A-05 | Konstruksi | UML-KS: S-Curve [CR] | Kurva S, Gantt, grid jadwal, revisi planning, import/unduh Excel, salin planning tersedia | Ya (Penawaran Tambahan no. 1–2) | |
+| A-06 | Support Service | UML-SS: konseptual, persetujuan/BAST bulanan [OPEN], invoice bulanan [OPEN] | Tagih di awal: termin Siap Ditagih saat periode mulai (penjadwal 00:10); periode ditutup dengan Laporan Pemeliharaan bertanda tangan; tanpa BAST | Ya, srs.md §3 no. 6–7 | |
+| A-07 | Support Service | UML-SS: Supervisor / Customer satu aktor | Supervisor = karyawan Sanitra (role Supervisor) yang memverifikasi LKH; klien hanya menandatangani laporan di luar sistem | Belum | |
+| A-08 | Support Service | SRS dan UML-ERD: kontrak Diperpanjang / renewal | Hanya email pengingat ke Marketing (3 bulan sebelum akhir). Status `extended` tidak pernah dipakai; perpanjangan belum tersedia di aplikasi | Belum | |
+| A-09 | Kendala | UML lama: Terkendala adalah status tahap | Kendala tercatat terpisah dan membuat project Terkendala (semua tipe); Support Service: Finance (tunggakan) atau Teknis | Sebagian (srs.md §3 no. 1) | |
+| A-10 | Tutup SO | UML-ERD: "Owner / Super Admin dapat menutup SO manual (Ditutup)" | Ada, dengan alasan Selesai atau Dibatalkan; status SO tetap `closed` (label Selesai) untuk keduanya | Belum (catatan kerja 4 Desember menanyakan label) | |
+| A-11 | Monitoring | UML-K: Owner "Lihat audit / override" | Override tahap terkunci oleh Super Admin dengan alasan; tercatat di monitoring `log_type = override` | Tidak perlu | |
+| A-12 | Class diagram | UML lama punya class diagram per tipe | Tidak dibuat ulang; struktur data diwakili ERD | Perlu konfirmasi bila class diagram tetap diperlukan | |
+
+## 3. Temuan (tidak diperbaiki, hanya dicatat)
 
 | No | Temuan | Lokasi | Dampak |
 | --- | --- | --- | --- |
 | T-01 | `docs/database.md` basi: masih menyebut tabel Planning dan Support Service belum ada dan `percentage` masih integer | `docs/database.md` paragraf pembuka | Pembaca bisa salah mengira skema |
 | T-02 | Kolom `parent_id` tidak punya relasi Eloquent (`parent`/`children`) di `MsProjectWorkflow`, `TransProjectPlanningDt`, `TransProjectDt`; pohon dibangun manual lewat `StageTree` | `app/Models` | Bukan bug; hanya dicatat karena diagram menggambar relasinya dari FK |
 | T-03 | `created_by`, `updated_by`, `deleted_by` hanya ber-index, tanpa FK ke `users` | `app/Traits/*TableColumns.php` | Bukan bug; integritas dijaga aplikasi |
+| T-04 | Dugaan dari membaca kode, belum diuji: SO Support Service yang ditutup manual membuat project Dibatalkan, tetapi kontrak tetap Aktif. Penjadwal 00:10 tetap mengubah periode berikutnya menjadi Berjalan dan termin menjadi Siap Ditagih (email ke Finance), padahal invoice ditolak karena SO tidak Berjalan | `CloseOrderService` tidak menyentuh kontrak; `ActivateServicePeriodsService` hanya memeriksa status kontrak | Termin "Siap Ditagih" palsu dan email ke Finance |
+| T-05 | Dugaan dari membaca kode, belum diuji: periode terakhir Support Service ditutup saat project Terkendala. Progres 100%, tetapi `CompleteProjectService` dilewati. Saat kendala diselesaikan, project hanya kembali Berjalan dan tidak dicek ulang menjadi Selesai; bila semua termin sudah Lunas, tidak ada aksi lain yang memicu Selesai | `ResolveProjectIssueService` → `ProjectMutation::recordIssueTransition`; `CloseServicePeriodService` tidak memeriksa status project | Project dan SO bisa tertahan Berjalan |
+| T-06 | Status `service_contract.extended` (Diperpanjang) diseed tetapi tidak dipakai kode | `ServiceContractStatus`, `StatusSeeder` | Bukan bug; fitur perpanjangan belum tersedia (A-08) |
