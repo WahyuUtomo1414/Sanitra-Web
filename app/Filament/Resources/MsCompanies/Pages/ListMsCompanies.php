@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\MsCompanies\Pages;
 
+use App\Exports\FilamentTableExcelExport;
 use App\Filament\Resources\MsCompanies\MsCompanyResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Maatwebsite\Excel\Excel;
 use pxlrbt\FilamentExcel\Actions\ExportAction;
-use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListMsCompanies extends ListRecords
 {
@@ -27,7 +27,7 @@ class ListMsCompanies extends ListRecords
                 ->size(Size::Medium)
                 ->tooltip('Unduh data sesuai filter dalam format Excel (.xlsx)')
                 ->exports([
-                    ExcelExport::make()
+                    FilamentTableExcelExport::make()
                         ->fromTable()
                         ->withFilename('mscompanies-'.now()->format('Ymd'))
                         ->withWriterType(Excel::XLSX),
