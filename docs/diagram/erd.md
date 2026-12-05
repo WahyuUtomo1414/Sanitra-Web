@@ -383,7 +383,7 @@ erDiagram
         tinyint progress_weight
         date start_date "null"
         date end_date "null"
-        date checked_at "null, centang Konstruksi"
+        date checked_at "null, tanggal dicentang (Konstruksi)"
         bigint checked_by FK "null, users"
         text notes "null"
         bool editable "kunci tahap"

@@ -14,7 +14,7 @@ Sumber pembanding:
 | No | Tabel / bagian | Di dokumen lama | Di aplikasi | Sudah diputuskan? | Keputusan |
 | --- | --- | --- | --- | --- | --- |
 | E-01 | `trans_project_hd` | SRS: kolom `status_notes` untuk Terkendala | Tidak ada; kendala di tabel `trans_project_issue` | Ya, srs.md §3 no. 1 | |
-| E-02 | `trans_project_dt` | SRS: `is_checked` dan `checked_at` | Hanya `checked_at` (date) dan `checked_by`; tercentang = `checked_at` terisi | Belum | |
+| E-02 | `trans_project_dt` | SRS: `is_checked` dan `checked_at` | Tanpa `is_checked`: tahap dianggap tercentang bila statusnya `completed`; `checked_at` (date) dan `checked_by` mencatat kapan dan oleh siapa | Belum | |
 | E-03 | `ms_project_workflow`, `trans_project_dt`, `trans_project_planning_dt` | SRS dan UML-ERD: `work_detail` bertipe text | JSON berisi daftar poin (array string) | Belum (keputusan teknis di agent-briefing) | |
 | E-04 | Tahap bertingkat | SRS dan UML-ERD: tidak ada | `parent_id` di `ms_project_workflow`, `trans_project_planning_dt`, `trans_project_dt` (subtahap Konstruksi) | Belum di SRS (task konstruksi-bertingkat) | |
 | E-05 | `trans_project_planning_hd/dt` | SRS: satu planning per project; `start_date`/`end_date` planning wajib. UML-ERD: [OPEN] boleh lebih dari satu planning | Banyak versi (`version`, `revision_reason`, `revised_from_id`); tanggal tahap planning boleh kosong saat draft | Belum | |
