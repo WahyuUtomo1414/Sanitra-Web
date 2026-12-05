@@ -31,6 +31,10 @@ export async function expectTerm(page: Page, orderUrl: string, term: string, sta
 export async function createInvoice(page: Page, orderUrl: string, terms: string | string[]): Promise<InvoiceRef> {
   await page.goto(orderUrl);
   await page.getByRole('link', { name: 'Buat Invoice' }).click();
+  // Checkbox termin di-render ulang Livewire saat halaman baru dimuat; centang sebelum tenang bisa tidak berubah
+  // (flaky di run penuh 5 Desember).
+  await expect(page).toHaveURL(/\/create-invoice$/);
+  await page.waitForLoadState('networkidle');
   for (const term of Array.isArray(terms) ? terms : [terms]) {
     // Label opsi: "{nama termin} · Rp …".
     await page.getByRole('checkbox', { name: new RegExp(`${escapeRegExp(term)} · `) }).check();
