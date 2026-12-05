@@ -84,10 +84,17 @@ export async function createPlanningProject(page: Page, orderUrl: string, period
   await page.getByRole('link', { name: 'Buat Project' }).click();
   await expect(page).toHaveURL(/\/projects\/create\?order=/);
   await expect(page.getByText('Tahap pelaksanaan dibuat setelah planning difinalisasi.')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Nama Project' }).fill('Project E2E Konstruksi ' + randomUUID());
+  // Tunggu Livewire selesai memuat; di server yang lebih lambat isian yang diketik terlalu awal bisa tertimpa render ulang.
+  await page.waitForLoadState('networkidle');
+  const name = page.getByRole('textbox', { name: 'Nama Project' });
+  const projectName = 'Project E2E Konstruksi ' + randomUUID();
+  await name.fill(projectName);
   await selectOption(page, 'PIC', 'Ahmad Fauzi');
   await chooseFullDate(page, 'Tanggal Mulai', period.start);
   await chooseFullDate(page, 'Tanggal Selesai', period.end);
+  if ((await name.inputValue()) !== projectName) {
+    await name.fill(projectName);
+  }
   await submitCreate(page);
   await expect(page).toHaveURL(/\/projects\/\d+\/planning$/);
   await expect(page.getByRole('heading', { name: 'Tahap & jadwal' })).toBeVisible();
