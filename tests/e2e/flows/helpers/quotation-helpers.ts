@@ -113,10 +113,24 @@ export async function sendQuotation(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: 'Ubah Detail', exact: true })).toBeHidden();
 }
 
+/**
+ * Aksi sebelumnya (mis. Setujui Penawaran) bisa memicu redirect Livewire setelah respons selesai, sehingga goto
+ * dibatalkan (net::ERR_ABORTED), terutama di server yang lebih lambat. Tunggu halaman tenang lalu coba sekali lagi.
+ */
+async function gotoAfterRedirect(page: Page, url: string): Promise<void> {
+  try {
+    await page.goto(url);
+  } catch (error) {
+    if (!String(error).includes('ERR_ABORTED')) {
+      throw error;
+    }
+    await page.waitForLoadState('load');
+    await page.goto(url);
+  }
+}
+
 export async function searchOrders(page: Page, quotationCode: string): Promise<Locator> {
-  // Tunggu redirect aksi sebelumnya (mis. Setujui Penawaran) selesai agar goto tidak dibatalkan (ERR_ABORTED di server lambat).
-  await page.waitForLoadState('networkidle');
-  await page.goto(orderIndex);
+  await gotoAfterRedirect(page, orderIndex);
   await page.getByRole('searchbox', { name: 'Cari' }).fill(quotationCode);
   return page.getByRole('row').filter({ has: page.getByRole('cell', { name: quotationCode, exact: true }) });
 }

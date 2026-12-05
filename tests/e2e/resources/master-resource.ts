@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 type Role = 'super-admin' | 'marketing' | 'finance' | 'teknis';
 
@@ -81,7 +81,8 @@ export function registerMasterResourceTests(resource: MasterResource): void {
   });
 }
 
-export async function selectOption(page: Page, label: string, option: string): Promise<void> {
+/** Pilih opsi Select Filament (native atau dropdown). `page` boleh berupa Locator untuk membatasi ke satu baris repeater. */
+export async function selectOption(page: Page | Locator, label: string, option: string): Promise<void> {
   const select = page.getByRole('combobox', { name: label });
   if (await select.evaluate((element) => element instanceof HTMLSelectElement)) {
     await select.selectOption({ label: option });
