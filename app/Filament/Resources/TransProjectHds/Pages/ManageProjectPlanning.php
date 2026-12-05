@@ -510,7 +510,11 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->modalDescription('Pakai format dari Unduh Excel: No (1 = tahap, 1.1 = sub-pekerjaan), Nama, Bobot (hanya tahap), Mulai, Selesai (YYYY-MM-DD), Poin (dipisah |), Catatan. File divalidasi dan ditampilkan dulu sebelum disimpan.')
                     ->schema([
                         FileUpload::make('file')->label('File .xlsx')->required()->disk('local')->directory('tmp/planning-import')
-                            ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(5120),
+                            ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(5120)
+                            ->validationMessages([
+                                'mimetypes' => 'File harus berformat Excel .xlsx. Pakai file dari tombol Unduh Excel (bukan .xls atau .csv).',
+                                'max' => 'Ukuran file maksimal 5 MB.',
+                            ]),
                     ])
                     ->modalSubmitActionLabel('Periksa file')
                     ->action(function (array $data): void {
