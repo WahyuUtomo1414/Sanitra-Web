@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Status\InvoiceStatus;
+use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Enums\Status\TermStatus;
 use App\Traits\AuditedBySoftDelete;
@@ -70,6 +71,14 @@ class TransServicePeriod extends Model
     public function label(): string
     {
         return $this->start_date->locale('id')->translatedFormat('F Y');
+    }
+
+    /** Jumlah LKH yang belum diverifikasi (Draft, Dikirim, Ditolak). LKH ini tidak masuk Laporan Pemeliharaan. */
+    public function unverifiedDailyReportCount(): int
+    {
+        return $this->dailyReports()->whereHas('status', fn ($query) => $query
+            ->where('type', ServiceDailyStatus::type()->value)
+            ->where('code', '!=', ServiceDailyStatus::Verified->value))->count();
     }
 
     /** Status bayar dibaca dari termin dan invoice-nya: Belum Ditagih, Belum Dibayar, atau Lunas. */

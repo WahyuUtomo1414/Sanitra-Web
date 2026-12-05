@@ -30,6 +30,8 @@ test.describe('Support Service — periode dan tagihan', () => {
       // Negatif: tanpa Laporan Bertanda Tangan, modal tidak tertutup dan periode tetap Berjalan.
       await periodRow(teknis, 'Bulan ke-1').getByRole('button', { name: 'Tutup Periode' }).click();
       const dialog = visibleDialog(teknis);
+      // Seed berisi 1 LKH Dikirim yang belum diperiksa: modal memperingatkan sebelum periode dikunci.
+      await expect(dialog.getByText('Perhatian: masih ada 1 LKH yang belum diverifikasi Supervisor.', { exact: false })).toBeVisible();
       await dialog.getByRole('button', { name: 'Tutup Periode', exact: true }).click();
       await expect(dialog.getByText(/Laporan Bertanda Tangan wajib diisi/)).toBeVisible();
 

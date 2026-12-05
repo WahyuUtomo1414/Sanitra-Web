@@ -80,7 +80,15 @@ class PeriodsRelationManager extends RelationManager
                         : null)
                     ->modalHeading(fn (TransServicePeriod $record): string => 'Tutup Periode · '.$record->start_date->locale('id')->translatedFormat('F Y'))
                     ->modalSubmitActionLabel('Tutup Periode')
-                    ->modalDescription('Unggah Laporan Pemeliharaan yang sudah ditandatangani Operator, Supervisor, dan pelanggan. LKH periode ini akan dikunci.')
+                    ->modalDescription(function (TransServicePeriod $record): string {
+                        $description = 'Unggah Laporan Pemeliharaan yang sudah ditandatangani Operator, Supervisor, dan pelanggan. LKH periode ini akan dikunci.';
+                        $unverified = $record->unverifiedDailyReportCount();
+
+                        return $unverified === 0 ? $description : $description.' '.sprintf(
+                            'Perhatian: masih ada %d LKH yang belum diverifikasi Supervisor. LKH tersebut tidak masuk Laporan Pemeliharaan dan tidak dapat diverifikasi lagi setelah periode ditutup.',
+                            $unverified,
+                        );
+                    })
                     ->schema(fn (TransServicePeriod $record): array => [
                         FileUpload::make('signed_file_path')->label('Laporan Bertanda Tangan')->required()
                             ->disk('local')->visibility('private')->directory(CloseServicePeriodService::storageDirectory($record))
