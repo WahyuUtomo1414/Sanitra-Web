@@ -32,3 +32,6 @@ Thumbs.db
 /playwright-report/
 /test-results/
 /blob-report/
+
+# Env uji Docker lokal
+/docker/*.env

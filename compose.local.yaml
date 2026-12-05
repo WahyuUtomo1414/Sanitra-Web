@@ -1,0 +1,13 @@
+# Tambahan khusus uji Docker di laptop: buka Nginx dan Mailpit hanya di 127.0.0.1.
+# Pemakaian (lihat docs/docker.md §Uji di laptop):
+#   docker compose --env-file docker/local.env -f compose.yaml -f compose.local.yaml up -d --build
+# Kode tidak di-mount dari laptop, jadi cache artisan di container tidak menyentuh bootstrap/cache laptop.
+
+services:
+  nginx:
+    ports:
+      - "127.0.0.1:${DOCKER_HTTP_PORT:-8090}:80"
+
+  mailpit:
+    ports:
+      - "127.0.0.1:${DOCKER_MAILPIT_PORT:-8025}:8025"
