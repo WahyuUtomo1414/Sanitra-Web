@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\TransServiceDailyHds\Schemas;
 
-use App\Enums\ServiceChecklistSection;
 use App\Enums\ServiceCondition;
-use App\Enums\ServiceWorkStatus;
 use App\Enums\Status\ServiceDailyStatus;
+use App\Enums\Status\ServicePeriodStatus;
 use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
+use App\Models\TransServiceDailyDt;
 use App\Models\TransServiceDailyHd;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -21,7 +21,7 @@ class TransServiceDailyHdInfolist
         return $schema->components([
             Section::make('Lembar Kerja Harian')
                 ->columnSpanFull()
-                ->columns(3)
+                ->columns(['default' => 2, 'lg' => 3])
                 ->schema([
                     TextEntry::make('contract.location')->label('Lokasi'),
                     TextEntry::make('report_date')->label('Hari / Tanggal')
@@ -44,6 +44,9 @@ class TransServiceDailyHdInfolist
                         ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
                     TextEntry::make('rejected_reason')->label('Alasan Penolakan')->color('danger')->columnSpanFull()
                         ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected && filled($record->rejected_reason)),
+                    TextEntry::make('period_locked')->label('Periode Layanan')->color('warning')->columnSpanFull()
+                        ->state(fn (TransServiceDailyHd $record): string => sprintf('Periode %s sudah ditutup. LKH ini terkunci dan tidak dapat diperiksa atau diubah lagi.', $record->period?->label()))
+                        ->visible(fn (TransServiceDailyHd $record): bool => $record->period?->statusEnum() === ServicePeriodStatus::Closed),
                     TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
                 ]),
 
@@ -53,29 +56,28 @@ class TransServiceDailyHdInfolist
                     RepeatableEntry::make('details')
                         ->label('Pekerjaan')
                         ->hiddenLabel()
+                        // Di HP tabel ditumpuk per baris, jadi dibuat 3 kolom berlabel: grup di bawah nama pekerjaan,
+                        // kondisi dan status digabung dalam satu badge Hasil.
                         ->table([
-                            RepeatableEntry\TableColumn::make('Bagian'),
-                            RepeatableEntry\TableColumn::make('Grup'),
                             RepeatableEntry\TableColumn::make('Pekerjaan'),
-                            RepeatableEntry\TableColumn::make('Kondisi'),
-                            RepeatableEntry\TableColumn::make('Status'),
+                            RepeatableEntry\TableColumn::make('Hasil'),
                             RepeatableEntry\TableColumn::make('Keterangan'),
                         ])
                         ->schema([
-                            TextEntry::make('section')->formatStateUsing(fn (ServiceChecklistSection $state): string => $state->value),
-                            TextEntry::make('group_name')->placeholder('Lain-lain'),
-                            TextEntry::make('task_name'),
-                            TextEntry::make('condition')->badge()->placeholder('-')
-                                ->formatStateUsing(fn (?ServiceCondition $state): string => $state ? $state->value.' · '.$state->label() : '-')
+                            TextEntry::make('task_name')->label('Pekerjaan')
+                                ->belowContent(fn (TransServiceDailyDt $record): string => $record->section->value.' · '.($record->group_name ?? 'Lain-lain')),
+                            TextEntry::make('condition')->label('Hasil')->badge()->placeholder('Belum diisi')
+                                ->formatStateUsing(fn (?ServiceCondition $state, TransServiceDailyDt $record): string => collect([
+                                    $state?->label(),
+                                    $record->work_status?->label(),
+                                ])->filter()->implode(' · ') ?: 'Belum diisi')
                                 ->color(fn (?ServiceCondition $state): string => match ($state) {
                                     ServiceCondition::Normal => 'success',
                                     ServiceCondition::Kurang => 'warning',
                                     ServiceCondition::Rusak => 'danger',
                                     default => 'gray',
                                 }),
-                            TextEntry::make('work_status')->placeholder('-')
-                                ->formatStateUsing(fn (?ServiceWorkStatus $state): string => $state ? $state->value.' · '.$state->label() : '-'),
-                            TextEntry::make('remarks')->placeholder('-'),
+                            TextEntry::make('remarks')->label('Keterangan')->placeholder('-'),
                         ]),
                 ]),
 

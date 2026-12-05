@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransServiceDailyHds\Pages;
 
 use App\Enums\Status\ServiceDailyStatus;
+use App\Enums\Status\ServicePeriodStatus;
 use App\Filament\Pages\ServiceDailyReportPage;
 use App\Filament\Resources\TransServiceDailyHds\TransServiceDailyHdResource;
 use App\Models\TransServiceDailyHd;
@@ -58,7 +59,9 @@ class ViewTransServiceDailyHd extends ViewRecord
 
     private function canReview(): bool
     {
+        // Periode yang sudah ditutup mengunci LKH-nya (DailyReportGuard), jadi tombol periksa tidak ditawarkan.
         return Gate::allows('Verify:TransServiceDailyHd')
-            && $this->getRecord()->statusEnum() === ServiceDailyStatus::Submitted;
+            && $this->getRecord()->statusEnum() === ServiceDailyStatus::Submitted
+            && $this->getRecord()->period?->statusEnum() === ServicePeriodStatus::Running;
     }
 }
