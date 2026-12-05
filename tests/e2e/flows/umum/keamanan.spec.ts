@@ -107,5 +107,56 @@ test.describe('Keamanan akses', () => {
       expect(state, 'upload harus gagal di server').toMatch(/error|invalid/);
     }
   });
+
+  test('login: password salah dan akun yang employee-nya nonaktif ditolak, sesi terbuka ikut ditolak', async ({ page, browser }) => {
+    test.setTimeout(180_000);
+    const login = async (password: string): Promise<Page> => {
+      const guest = await browser.newPage({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } });
+      await guest.goto('/dashboard/login');
+      await guest.getByRole('textbox', { name: 'Alamat email' }).fill(ROLES.operator.email);
+      await guest.getByRole('textbox', { name: 'Kata sandi' }).fill(password);
+      await guest.getByRole('button', { name: 'Masuk' }).click();
+      return guest;
+    };
+    const setOperatorActive = async (active: boolean): Promise<void> => {
+      await page.goto('/dashboard/employees');
+      await page.getByRole('searchbox').first().fill('Joko Prasetyo');
+      const row = page.locator('tr.fi-ta-row').filter({ hasText: 'Joko Prasetyo' });
+      await expect(row).toHaveCount(1);
+      await row.getByRole('link', { name: 'Ubah' }).or(row.getByRole('button', { name: 'Ubah' })).first().click();
+      await expect(page.getByRole('heading', { name: 'Ubah Karyawan' })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      // Data seed memakai telepon "-" yang tidak lolos validasi form; isi nomor valid agar bisa disimpan.
+      const phone = page.getByRole('textbox', { name: 'Telepon' });
+      if ((await phone.inputValue()).length < 8) {
+        await phone.fill('081234567890');
+      }
+      const toggle = page.getByRole('switch', { name: 'Aktif' });
+      await toggle.setChecked(active);
+      await expect(toggle).toBeChecked({ checked: active });
+      await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await expect(page.getByText(/Tersimpan|Disimpan|berhasil/i).first()).toBeVisible();
+    };
+
+    // Password salah: tetap di halaman login dengan pesan.
+    const wrong = await login('password-salah-sekali');
+    await expect(wrong).toHaveURL(/\/dashboard\/login$/);
+    await expect(wrong.getByText('Kredensial yang diberikan tidak dapat ditemukan.')).toBeVisible();
+    await wrong.close();
+
+    const openSession = await rolePage(browser, 'operator');
+    try {
+      await setOperatorActive(false);
+      const inactive = await login(ROLES.operator.password);
+      await expect(inactive).toHaveURL(/\/dashboard\/login$/);
+      await expect(inactive.getByText('Kredensial yang diberikan tidak dapat ditemukan.')).toBeVisible();
+      await inactive.close();
+      expect((await openSession.goto('/dashboard'))?.status(), 'sesi operator yang masih terbuka').toBe(403);
+    } finally {
+      await setOperatorActive(true);
+      await openSession.context().close();
+    }
+    expect((await (await rolePage(browser, 'operator')).goto('/dashboard'))?.status()).toBe(200);
+  });
 });
 
