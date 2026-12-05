@@ -114,6 +114,8 @@ export async function sendQuotation(page: Page): Promise<void> {
 }
 
 export async function searchOrders(page: Page, quotationCode: string): Promise<Locator> {
+  // Tunggu redirect aksi sebelumnya (mis. Setujui Penawaran) selesai agar goto tidak dibatalkan (ERR_ABORTED di server lambat).
+  await page.waitForLoadState('networkidle');
   await page.goto(orderIndex);
   await page.getByRole('searchbox', { name: 'Cari' }).fill(quotationCode);
   return page.getByRole('row').filter({ has: page.getByRole('cell', { name: quotationCode, exact: true }) });

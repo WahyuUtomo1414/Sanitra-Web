@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ROLES } from '../../fixtures/roles';
 import { selectOption } from '../../resources/master-resource';
-import { approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
+import { E2E_BASE_URL, approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
 
 // BAST project Konsultan. Dijalankan dan lulus 18 dan 22 November 2026 (SQLite sementara, project chromium-teknis).
@@ -26,7 +26,7 @@ test.describe('BAST Konsultan', () => {
 
   test('buat dari project, cetak, unggah bertanda tangan, lalu terkunci', async ({ browser, page }) => {
     const marketing = await rolePage(browser, 'marketing');
-    const ppic = await browser.newContext({ baseURL: 'http://127.0.0.1:8011', storageState: ROLES.ppic.storageStatePath })
+    const ppic = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: ROLES.ppic.storageStatePath })
       .then((context) => context.newPage());
 
     try {

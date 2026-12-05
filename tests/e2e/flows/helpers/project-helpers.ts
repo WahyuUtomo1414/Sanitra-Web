@@ -4,9 +4,12 @@ import { ROLES, type RoleKey } from '../../fixtures/roles';
 import { selectOption } from '../../resources/master-resource';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
 
+/** Alamat aplikasi untuk context per role. Bawaan server E2E lokal; E2E_BASE_URL dipakai saat uji ke staging. */
+export const E2E_BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8011';
+
 export async function rolePage(browser: Browser, role: RoleKey): Promise<Page> {
   const context = await browser.newContext({
-    baseURL: 'http://127.0.0.1:8011',
+    baseURL: E2E_BASE_URL,
     storageState: ROLES[role].storageStatePath,
   });
   return context.newPage();
