@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -51,29 +52,40 @@ class UserProfileResource extends Resource
         return parent::getEloquentQuery()->whereKey(Auth::id());
     }
 
-    public static function canViewAny(): bool
+    /**
+     * Profil Saya terbuka untuk setiap pengguna yang login, hanya untuk akunnya sendiri. Sejak Filament 5.12 policy
+     * dicek lebih dulu dan override can*() hanya bisa mempersempit, sehingga izin di sini memakai
+     * get*AuthorizationResponse(). UserPolicy sengaja tidak dilonggarkan: halaman Pengguna (atur role) tetap
+     * memerlukan izin User.
+     */
+    public static function getViewAnyAuthorizationResponse(): Response
     {
-        return Auth::check();
+        return Auth::check() ? Response::allow() : Response::deny();
     }
 
-    public static function canView(Model $record): bool
+    public static function getViewAuthorizationResponse(Model $record): Response
+    {
+        return static::isOwnProfile($record) ? Response::allow() : Response::deny();
+    }
+
+    public static function getEditAuthorizationResponse(Model $record): Response
+    {
+        return static::isOwnProfile($record) ? Response::allow() : Response::deny();
+    }
+
+    public static function getCreateAuthorizationResponse(): Response
+    {
+        return Response::deny();
+    }
+
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        return Response::deny();
+    }
+
+    private static function isOwnProfile(Model $record): bool
     {
         return Auth::check() && $record->is(Auth::user());
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return static::canView($record);
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getNavigationUrl(): string
