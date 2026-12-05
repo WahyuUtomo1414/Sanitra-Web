@@ -43,12 +43,13 @@ Cara lain untuk `filament:assets`: jalankan di laptop lalu upload kedua folder i
 
 ## 4. Scheduler (cron)
 
-Support Service bergantung pada dua jadwal (`routes/console.php`):
+Support Service dan pengingat invoice bergantung pada jadwal berikut (`routes/console.php`):
 
 | Jadwal | Perintah | Akibat bila tidak jalan |
 | --- | --- | --- |
 | 00:10 tiap hari | `service:activate-periods` | Periode bulan baru tidak aktif, termin bulan itu tidak Siap Ditagih, LKH bulan baru tidak bisa diisi |
 | 07:00 tiap hari | `service:renewal-reminders` | Email pengingat perpanjangan kontrak ke Marketing tidak terkirim |
+| 07:00 tiap hari | `invoice:due-reminders` | Email ringkasan invoice belum lunas yang jatuh tempo ≤ 3 hari lagi atau sudah lewat ke Finance tidak terkirim |
 
 Di hosting biasa, cron dibuat lewat panel (hPanel: Advanced → Cron Jobs, cPanel: Cron Jobs), bukan `crontab`:
 
@@ -56,8 +57,9 @@ Di hosting biasa, cron dibuat lewat panel (hPanel: Advanced → Cron Jobs, cPane
 * * * * * /usr/bin/php /home/<user>/<folder-app>/artisan schedule:run >> /dev/null 2>&1
 ```
 
-Bila paket hosting hanya mengizinkan tiap 5 menit, itu masih aman. Cek dengan `php artisan schedule:list`. Kedua perintah
-bisa dijalankan manual lewat SSH, hasilnya "N periode layanan diaktifkan" / "Pengingat dikirim untuk N kontrak"; 0 berarti
+Bila paket hosting hanya mengizinkan tiap 5 menit, itu masih aman. Cek dengan `php artisan schedule:list`. Ketiga perintah
+bisa dijalankan manual lewat SSH, hasilnya "N periode layanan diaktifkan" / "Pengingat dikirim untuk N kontrak" /
+"Pengingat jatuh tempo dikirim untuk N invoice"; 0 berarti
 memang belum ada yang jatuh tempo.
 
 ## 5. Checklist go-live production
