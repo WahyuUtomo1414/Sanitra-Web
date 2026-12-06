@@ -157,6 +157,9 @@
         .dark .lkh-card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); }
         .lkh-label { display: block; font-size: 0.85rem; font-weight: 600; margin: 0.6rem 0 0.3rem; }
         .lkh-input { width: 100%; min-height: 44px; border: 1px solid rgba(0,0,0,.2); border-radius: 0.5rem; padding: 0.5rem 0.7rem; background: transparent; font-size: 1rem; }
+        /* Safari/iOS mengabaikan min-height pada <select> bawaan (hanya ±25px): pakai tampilan sendiri dengan panah SVG. */
+        select.lkh-input { -webkit-appearance: none; appearance: none; padding-right: 2.2rem; background-repeat: no-repeat; background-position: right 0.7rem center; background-size: 1rem;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E"); }
         .lkh-muted { color: #6b7280; font-size: 0.85rem; }
         .lkh-link { display: block; text-align: center; color: #15803d; font-size: 0.9rem; margin-top: 0.6rem; }
         .lkh-block { width: 100%; margin-top: 0.8rem; }
