@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\AutoCodePrefix;
 use App\Models\MsBankAccount;
 use App\Models\MsClient;
-use App\Models\MsCompany;
 use App\Models\MsItemUnit;
 use App\Models\MsProjectType;
 use App\Models\MsStatus;
@@ -31,9 +30,9 @@ class SanitraTransactionSampleSeeder extends SanitraSeeder
             Auth::setUser(User::query()->where('email', 'marketing@gmail.com')->firstOrFail());
 
             DB::transaction(function (): void {
-                $company = MsCompany::query()->findOrFail(1);
-                $client = MsClient::query()->where('active', true)->firstOrFail();
                 $projectType = MsProjectType::query()->where('active', true)->firstOrFail();
+                $company = $projectType->company;
+                $client = MsClient::query()->where('active', true)->firstOrFail();
                 $itemUnit = MsItemUnit::query()
                     ->where('is_base', true)
                     ->where('active', true)

@@ -100,7 +100,7 @@ class KonstruksiSampleSeeder extends Seeder
         );
 
         $project = $this->project($order, '2026-05-25', [
-            'pic' => 'Hendra Gunawan',
+            'pic' => EmployeeSeeder::TEKNIS_KONSTRUKSI,
             'project_name' => 'Pembangunan IPAL Biofilter 50 m³/hari RSUD Tugu Koja',
             'start_date' => '2026-06-01',
             'end_date' => '2026-09-30',
@@ -191,7 +191,7 @@ class KonstruksiSampleSeeder extends Seeder
         );
 
         $project = $this->project($order, '2026-09-07', [
-            'pic' => 'Joko Prasetyo',
+            'pic' => EmployeeSeeder::TEKNIS_KONSTRUKSI,
             'project_name' => 'Pembangunan IPAL Komunal 80 m³/hari RSUD Cilincing',
             'start_date' => '2026-09-14',
             'end_date' => '2027-01-29',
@@ -269,7 +269,7 @@ class KonstruksiSampleSeeder extends Seeder
     private function approvedOrder(string $client, string $template, array $items, array $dates, string $notes): TransSalesOrderHd
     {
         $this->at($dates['created'].' 09:00', 'marketing@gmail.com');
-        $type = MsProjectType::query()->where('name', 'Konstruksi')->firstOrFail();
+        $type = MsProjectType::query()->where('name', ProjectSeeder::KONSTRUKSI)->firstOrFail();
         $quotation = TransSalesQuotationHd::query()->create([
             'code' => app(GenerateCodeService::class)->next(AutoCodePrefix::TransSalesQuotationHd),
             'transaction_date' => $dates['created'],

@@ -14,9 +14,9 @@ class ItemSeeder extends SanitraSeeder
 {
     /** Kategori item dan alur kerja (ProjectCategory) tempat item kategori itu dipakai. */
     private const CATEGORIES = [
-        'Jasa IPAL' => ProjectCategory::Konsultan,
-        'Jasa Konstruksi IPAL' => ProjectCategory::Konstruksi,
-        'Layanan Maintenance IPAL' => ProjectCategory::SupportService,
+        'Jasa Konsultan' => ProjectCategory::Konsultan,
+        'Jasa Konstruksi' => ProjectCategory::Konstruksi,
+        'Jasa Pemeliharaan' => ProjectCategory::SupportService,
     ];
 
     private const UNITS = [
@@ -31,14 +31,14 @@ class ItemSeeder extends SanitraSeeder
 
     /** Katalog contoh sederhana: tiga item per alur kerja, dua untuk Support Service (kontrak 1 dan 2 tahun). */
     private const ITEMS = [
-        ['Jasa Survei IPAL', 'Jasa IPAL', 'HARI'],
-        ['Jasa Desain Teknis IPAL', 'Jasa IPAL', 'PKT'],
-        ['Jasa Pengurusan Izin Lingkungan', 'Jasa IPAL', 'PKT'],
-        ['Pembangunan Sistem IPAL Biofilter', 'Jasa Konstruksi IPAL', 'PKT'],
-        ['Pembangunan Bendung dan Saluran Air Limbah', 'Jasa Konstruksi IPAL', 'PKT'],
-        ['Instalasi Mekanikal dan Elektrikal IPAL', 'Jasa Konstruksi IPAL', 'PKT'],
-        ['Maintenance dan Monitoring IPAL 1 Tahun', 'Layanan Maintenance IPAL', 'PKT'],
-        ['Maintenance dan Monitoring IPAL 2 Tahun', 'Layanan Maintenance IPAL', 'PKT'],
+        ['Jasa Survei IPAL', 'Jasa Konsultan', 'HARI'],
+        ['Jasa Desain Teknis IPAL', 'Jasa Konsultan', 'PKT'],
+        ['Jasa Pengurusan Izin Lingkungan', 'Jasa Konsultan', 'PKT'],
+        ['Pembangunan Sistem IPAL Biofilter', 'Jasa Konstruksi', 'PKT'],
+        ['Pembangunan Bendung dan Saluran Air Limbah', 'Jasa Konstruksi', 'PKT'],
+        ['Instalasi Mekanikal dan Elektrikal IPAL', 'Jasa Konstruksi', 'PKT'],
+        ['Maintenance dan Monitoring IPAL 1 Tahun', 'Jasa Pemeliharaan', 'PKT'],
+        ['Maintenance dan Monitoring IPAL 2 Tahun', 'Jasa Pemeliharaan', 'PKT'],
     ];
 
     public function run(): void
@@ -56,7 +56,7 @@ class ItemSeeder extends SanitraSeeder
         foreach (array_keys(self::CATEGORIES) as $name) {
             $categories[$name] = $this->coded(MsItemCategory::class, AutoCodePrefix::MsItemCategory,
                 ['name' => $name],
-                ['description' => 'Kategori berdasarkan layanan dan produk yang ditampilkan Sanitra.', 'active' => true]);
+                ['description' => 'Satu kategori per alur kerja (Konsultan, Konstruksi, Support Service).', 'active' => true]);
         }
 
         return $categories;
