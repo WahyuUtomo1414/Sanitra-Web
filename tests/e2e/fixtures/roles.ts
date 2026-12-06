@@ -23,6 +23,16 @@ export const ROLES = {
     password: '12345678',
     storageStatePath: 'playwright/.auth/teknis.json',
   },
+  teknisKonstruksi: {
+    email: 'teknis.konstruksi@gmail.com',
+    password: '12345678',
+    storageStatePath: 'playwright/.auth/teknis-konstruksi.json',
+  },
+  teknisSupportService: {
+    email: 'teknis.ss@gmail.com',
+    password: '12345678',
+    storageStatePath: 'playwright/.auth/teknis-ss.json',
+  },
   admin: {
     email: 'admin@gmail.com',
     password: '12345678',

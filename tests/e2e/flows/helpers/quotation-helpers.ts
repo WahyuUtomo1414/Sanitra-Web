@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { selectOption, selectField } from '../../resources/master-resource';
+import { PROJECT_TYPES } from '../../fixtures/master-data';
 
 const quotationIndex = '/dashboard/quotations';
 const orderIndex = '/dashboard/sales-orders';
@@ -46,7 +47,7 @@ export async function addTerm(page: Page, name: string, percentage: string, thre
 export async function createDraftQuotation(
   page: Page,
   terms: [string, string, string][] = [['Termin Awal', '40', '20'], ['Pelunasan', '60', '100']],
-  projectType = 'Konsultan',
+  projectType: string = PROJECT_TYPES.konsultan,
   // Pilihan item disaring per alur kerja: quotation Konstruksi memakai item Konstruksi. Bawaan = item Konsultan.
   item: { name: string; unit: string } = { name: itemName, unit: unitName },
 ) {

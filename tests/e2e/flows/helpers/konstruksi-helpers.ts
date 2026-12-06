@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { selectOption } from '../../resources/master-resource';
 import { submitCreate, visibleDialog } from './quotation-helpers';
+import { EMPLOYEES, PROJECT_TYPES } from '../../fixtures/master-data';
 
 // Helper E2E Konstruksi bertingkat (docs/task/konstruksi-bertingkat). Menggantikan planning-helpers.ts lama
 // (planning berbentuk repeater dan tahap datar). Hanya dipakai spec di flows/konstruksi; spec Konsultan tidak
@@ -11,7 +12,7 @@ export const TERMS: [string, string, string][] = [['Termin Awal', '40', '10'], [
 
 /** Opsi approvedOrder untuk project Konstruksi: item quotation harus item alur Konstruksi (ItemSeeder). */
 export const CONSTRUCTION_ORDER = {
-  projectType: 'Konstruksi',
+  projectType: PROJECT_TYPES.konstruksi,
   terms: TERMS,
   item: { name: 'Pembangunan Sistem IPAL Biofilter', unit: 'Paket' },
 };
@@ -89,7 +90,7 @@ export async function createPlanningProject(page: Page, orderUrl: string, period
   const name = page.getByRole('textbox', { name: 'Nama Project' });
   const projectName = 'Project E2E Konstruksi ' + randomUUID();
   await name.fill(projectName);
-  await selectOption(page, 'PIC', 'Ahmad Fauzi');
+  await selectOption(page, 'PIC', EMPLOYEES.teknisKonstruksi);
   await chooseFullDate(page, 'Tanggal Mulai', period.start);
   await chooseFullDate(page, 'Tanggal Selesai', period.end);
   if ((await name.inputValue()) !== projectName) {

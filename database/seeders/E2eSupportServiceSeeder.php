@@ -9,7 +9,6 @@ use App\Enums\ServiceType;
 use App\Enums\Status\QuotationStatus;
 use App\Enums\Status\ServiceDailyStatus;
 use App\Models\MsClient;
-use App\Models\MsCompany;
 use App\Models\MsEmployee;
 use App\Models\MsItem;
 use App\Models\MsItemUnit;
@@ -53,13 +52,13 @@ class E2eSupportServiceSeeder extends SanitraSeeder
             Auth::setUser(User::query()->where('email', 'super@gmail.com')->firstOrFail());
 
             $start = CarbonImmutable::today()->subMonthNoOverflow()->startOfMonth();
-            $joko = MsEmployee::query()->activeWithPosition(EmployeePosition::Operator)->where('name', 'Joko Prasetyo')->firstOrFail();
+            $operator = MsEmployee::query()->activeWithPosition(EmployeePosition::Operator)->where('name', EmployeeSeeder::OPERATOR)->firstOrFail();
 
-            $closable = $this->contract(self::CLOSABLE_LOCATION, $start, $joko);
+            $closable = $this->contract(self::CLOSABLE_LOCATION, $start, $operator);
             $closable->dailyReports()->create([
                 'period_id' => $closable->periods()->where('period_no', 1)->value('id'),
                 'report_date' => $start->addDays(9)->toDateString(),
-                'operator_employee_id' => $joko->id,
+                'operator_employee_id' => $operator->id,
                 'submitted_at' => $start->addDays(9)->setTime(16, 0),
                 'verified_by' => Auth::id(),
                 'verified_at' => $start->addDays(10)->setTime(9, 0),
@@ -69,13 +68,13 @@ class E2eSupportServiceSeeder extends SanitraSeeder
             $closable->dailyReports()->create([
                 'period_id' => $closable->periods()->where('period_no', 1)->value('id'),
                 'report_date' => $start->addDays(10)->toDateString(),
-                'operator_employee_id' => $joko->id,
+                'operator_employee_id' => $operator->id,
                 'submitted_at' => $start->addDays(10)->setTime(16, 0),
                 'status_id' => ProjectMutation::statusId(ServiceDailyStatus::type()->value, ServiceDailyStatus::Submitted->value),
             ]);
 
             $otherOperator = $this->coded(MsEmployee::class, AutoCodePrefix::MsEmployee,
-                ['name' => self::OTHER_OPERATOR_NAME, 'company_id' => MsCompany::findOrFail(1)->id],
+                ['name' => self::OTHER_OPERATOR_NAME, 'company_id' => $operator->company_id],
                 ['position' => EmployeePosition::Operator->value, 'email' => 'operator-cadangan@example.test', 'phone' => '-', 'active' => true]);
             $this->contract(self::OTHER_OPERATOR_LOCATION, $start, $otherOperator);
         } finally {
@@ -96,12 +95,12 @@ class E2eSupportServiceSeeder extends SanitraSeeder
         $quotation = TransSalesQuotationHd::query()->create([
             'code' => $this->codeService->next(AutoCodePrefix::TransSalesQuotationHd),
             'transaction_date' => $start->toDateString(),
-            // Klien seed nonaktif (data belum diverifikasi), jadi E2E memakai klien sendiri.
+            // E2E memakai klien sendiri agar data klien asli tidak tercampur data uji.
             'client_id' => $this->coded(MsClient::class, AutoCodePrefix::MsClient, ['name' => 'Klien E2E Support Service'], [
                 'email' => 'klien-ss@example.test', 'phone' => '021555000', 'address' => 'Jakarta', 'active' => true,
             ])->id,
             'project_type_id' => $type->id,
-            'company_id' => MsCompany::findOrFail(1)->id,
+            'company_id' => $type->company_id,
             'payment_type' => 'Termin',
             'vat_type' => 'none',
             'vat_amount' => 0,
@@ -121,7 +120,7 @@ class E2eSupportServiceSeeder extends SanitraSeeder
 
         $order = $quotation->refresh()->order;
         $project = app(CreateProjectFromSalesOrderService::class)->execute($order, [
-            'pic_employee_id' => MsEmployee::query()->activeWithPosition(EmployeePosition::Teknis)->firstOrFail()->id,
+            'pic_employee_id' => MsEmployee::query()->activeWithPosition(EmployeePosition::Teknis)->where('company_id', $type->company_id)->firstOrFail()->id,
             'project_name' => 'Project E2E '.$location,
             'start_date' => $start->toDateString(),
             'end_date' => $start->addMonthsNoOverflow(11)->endOfMonth()->toDateString(),

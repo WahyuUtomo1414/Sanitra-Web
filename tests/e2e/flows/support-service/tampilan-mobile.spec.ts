@@ -51,7 +51,7 @@ test.describe('Support Service — tampilan layar kecil dan sedang', () => {
     test(`halaman Support Service nyaman di ${viewport.name} (${viewport.width}px)`, async ({ browser }, testInfo) => {
       const operator = await rolePage(browser, 'operator');
       const supervisor = await rolePage(browser, 'supervisor');
-      const teknis = await rolePage(browser, 'teknis');
+      const teknis = await rolePage(browser, 'teknisSupportService');
       await Promise.all([operator, supervisor, teknis].map((page) => page.setViewportSize(viewport)));
 
       try {

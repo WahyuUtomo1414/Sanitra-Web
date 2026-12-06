@@ -3,6 +3,7 @@ import { selectOption, selectField } from '../../resources/master-resource';
 import { expectTerm } from '../helpers/konsultan-helpers';
 import { createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from '../helpers/quotation-helpers';
+import { EMPLOYEES, PROJECT_TYPES } from '../../fixtures/master-data';
 
 // Alur Support Service (docs/task/support-service): quotation template 12 bulan → SO → project → kontrak →
 // tagih di awal → LKH operator (mobile) → verifikasi Supervisor → Laporan Pemeliharaan → hold lewat kendala Finance.
@@ -17,7 +18,7 @@ function currentStartLabel(): string {
 
 async function supportServiceOrder(marketing: Page): Promise<{ code: string; url: string }> {
   // Pilihan item disaring per alur kerja: Support Service memakai item Layanan Maintenance.
-  const quotation = await createDraftQuotation(marketing, [], 'Support Service', { name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket' });
+  const quotation = await createDraftQuotation(marketing, [], PROJECT_TYPES.supportService, { name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket' });
 
   await marketing.goto(quotation.editUrl);
   await marketing.getByRole('tab', { name: 'Skema Termin' }).click();
@@ -59,8 +60,8 @@ async function createContract(teknis: Page, projectUrl: string, location: string
   await teknis.getByRole('textbox', { name: /^Lokasi IPAL\*?$/ }).fill(location);
   await selectOption(teknis, 'Mulai Pelaksanaan', currentStartLabel());
   await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak \(bulan\)\*?$/ })).toHaveValue('12');
-  await selectOption(teknis, 'Supervisor', 'Agus Salim');
-  await selectOption(teknis, 'Operator', 'Joko Prasetyo');
+  await selectOption(teknis, 'Supervisor', EMPLOYEES.supervisor);
+  await selectOption(teknis, 'Operator', EMPLOYEES.operator);
   await teknis.getByRole('switch', { name: 'Operator Utama' }).click();
   await submitCreate(teknis);
 
@@ -76,7 +77,7 @@ test.describe('Support Service — alur', () => {
   test('kontrak, tagih di awal, LKH operator, verifikasi, laporan, dan hold tunggakan', async ({ browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
-    const teknis = await rolePage(browser, 'teknis');
+    const teknis = await rolePage(browser, 'teknisSupportService');
     const finance = await rolePage(browser, 'finance');
     const operator = await rolePage(browser, 'operator');
     const supervisor = await rolePage(browser, 'supervisor');
@@ -85,7 +86,7 @@ test.describe('Support Service — alur', () => {
     try {
       // Quotation memakai template 12 bulan; SO dan project Support Service tanpa tahap.
       const order = await supportServiceOrder(marketing);
-      const projectUrl = await createProject(ppic, order.url);
+      const projectUrl = await createProject(ppic, order.url, EMPLOYEES.teknisSupportService);
       await expect(ppic.getByRole('tab', { name: 'Tahap', exact: true })).toHaveCount(0);
       await expect(ppic.getByText('Project Support Service belum memiliki kontrak layanan.')).toBeVisible();
 

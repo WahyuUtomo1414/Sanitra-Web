@@ -14,7 +14,7 @@ import {
 const LEAVES = LEAF_NUMBERS.length;
 
 test.describe('Pelaksanaan Konstruksi bertingkat', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis-konstruksi'));
   test.describe.configure({ timeout: 300_000 });
 
   test('centang sub-pekerjaan, tahap induk selesai otomatis, batal centang wajib alasan', async ({ page, browser }) => {

@@ -10,7 +10,7 @@ import {
 // sedikit data. Session `page` = Teknis; PPIC (ManagePlanning) menyusun planning.
 
 test.describe('Planning Konstruksi bertingkat', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis-konstruksi'));
   test.describe.configure({ timeout: 300_000 });
 
   test('Gantt: sorot baris, kelola lewat menu ⋯, seret tanggal, lalu finalisasi', async ({ page, browser }) => {

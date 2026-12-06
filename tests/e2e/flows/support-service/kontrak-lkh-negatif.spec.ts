@@ -12,6 +12,7 @@ import {
   supportServiceOrder,
   toast,
 } from '../helpers/service-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 // Kasus negatif form Kontrak Layanan dan LKH, dengan kontrak Half Service (docs/task/support-service/08-testing-e2e.md §3).
 // Hari layanan dipilih relatif terhadap hari ini (hari ini, +2, +4) sehingga kemarin selalu bukan hari layanan.
@@ -24,7 +25,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
   test('form kontrak menolak isian salah, lalu Half Service 3 hari tersimpan dan LKH hanya di hari layanan', async ({ browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
-    const teknis = await rolePage(browser, 'teknis');
+    const teknis = await rolePage(browser, 'teknisSupportService');
     const operator = await rolePage(browser, 'operator');
     const supervisor = await rolePage(browser, 'supervisor');
     const location = `IPAL E2E Half ${Date.now()}`;
@@ -32,7 +33,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
 
     try {
       const order = await supportServiceOrder(marketing);
-      const projectUrl = await createProject(ppic, order.url);
+      const projectUrl = await createProject(ppic, order.url, EMPLOYEES.teknisSupportService);
       await openContractForm(teknis, projectUrl);
 
       // Negatif: isian wajib kosong.
@@ -77,7 +78,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await teknis.getByRole('switch', { name: 'Operator Utama' }).click();
       await teknis.getByRole('button', { name: 'Tambah Operator' }).click();
       await expect(teknis.locator('.fi-fo-repeater-item')).toHaveCount(2);
-      await selectOption(teknis.locator('.fi-fo-repeater-item').last(), 'Operator', 'Joko Prasetyo');
+      await selectOption(teknis.locator('.fi-fo-repeater-item').last(), 'Operator', EMPLOYEES.operator);
       await submitCreate(teknis);
       await expect(toast(teknis, 'Operator yang sama tidak boleh dipilih dua kali.')).toBeVisible();
       await teknis.locator('.fi-fo-repeater-item').last().getByRole('button', { name: 'Hapus', exact: true }).click();

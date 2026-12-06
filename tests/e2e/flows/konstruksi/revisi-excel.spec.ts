@@ -10,7 +10,7 @@ import {
 // Kemudahan input planning (paket 06): unduh/import Excel, salin dari project lain, dan revisi planning.
 
 test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis-konstruksi'));
   test.describe.configure({ timeout: 360_000 });
 
   test('unduh Excel, import ulang lewat pratinjau, lalu salin ke project lain', async ({ browser }, info) => {

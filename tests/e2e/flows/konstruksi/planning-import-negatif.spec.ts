@@ -45,7 +45,7 @@ async function expectRejected(page: Page, preview: Locator, messages: (string | 
 }
 
 test.describe('Planning Konstruksi: import Excel (negatif)', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis-konstruksi'));
   test.describe.configure({ timeout: 360_000 });
 
   test('file rusak, judul kolom salah, file kosong, dan isi salah ditolak tanpa mengubah planning', async ({ browser }, info) => {
@@ -117,7 +117,7 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
   test('akses: hanya PPIC yang bisa import dan salin, Teknis dan Marketing hanya melihat dan mengunduh', async ({ browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
-    const teknis = await rolePage(browser, 'teknis');
+    const teknis = await rolePage(browser, 'teknisKonstruksi');
 
     try {
       const project = await createPlanningProject(ppic, (await approvedOrder(marketing, CONSTRUCTION_ORDER)).url);

@@ -3,6 +3,7 @@ import { ROLES } from '../../fixtures/roles';
 import { selectOption } from '../../resources/master-resource';
 import { E2E_BASE_URL, approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 // BAST project Konsultan. Dijalankan dan lulus 18 dan 22 November 2026 (SQLite sementara, project chromium-teknis).
 // BAST Konstruksi ada di flows/konstruksi/bast.spec.ts.
@@ -49,7 +50,7 @@ test.describe('BAST Konsultan', () => {
       await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue('Public Hearing');
 
       await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Pekerjaan selesai sesuai lingkup.');
-      await selectOption(page, 'Pihak yang Menyerahkan', 'Ahmad Fauzi');
+      await selectOption(page, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
       await page.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
       await page.getByRole('textbox', { name: 'Jabatan Penerima' }).fill('Manajer Proyek');
       await submitCreate(page);

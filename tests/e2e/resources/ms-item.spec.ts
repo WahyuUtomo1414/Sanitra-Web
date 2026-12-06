@@ -9,7 +9,7 @@ registerMasterResourceTests({
   codeIsAutomatic: true,
   fillCreate: async (page, name) => {
     await page.getByRole('textbox', { name: 'Nama Item' }).fill(name);
-    await selectOption(page, 'Kategori Item', 'Jasa IPAL');
+    await selectOption(page, 'Kategori Item', 'Jasa Konsultan');
   },
 });
 
@@ -19,7 +19,7 @@ test('first item unit becomes the base unit and cannot be deleted', async ({ pag
   const name = `E2E Item Unit ${Date.now()}`;
   await page.goto('/dashboard/items/create');
   await page.getByRole('textbox', { name: 'Nama Item' }).fill(name);
-  await selectOption(page, 'Kategori Item', 'Jasa IPAL');
+  await selectOption(page, 'Kategori Item', 'Jasa Konsultan');
   await page.getByRole('button', { name: 'Buat', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Lihat Item' })).toBeVisible();
 

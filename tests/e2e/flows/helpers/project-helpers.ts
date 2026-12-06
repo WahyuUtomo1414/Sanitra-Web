@@ -3,6 +3,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { ROLES, type RoleKey } from '../../fixtures/roles';
 import { selectOption } from '../../resources/master-resource';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 /** Alamat aplikasi untuk context per role. Bawaan server E2E lokal; E2E_BASE_URL dipakai saat uji ke staging. */
 export const E2E_BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8011';
@@ -48,20 +49,21 @@ export async function chooseDate(container: Page | Locator, label: string, day: 
   await picker.getByRole('grid').getByText(day, { exact: true }).click();
 }
 
-export async function fillProject(page: Page, start = '10', end = '20'): Promise<string> {
+/** PIC wajib karyawan perusahaan project; bawaan = Teknis perusahaan Konsultan. */
+export async function fillProject(page: Page, start = '10', end = '20', pic: string = EMPLOYEES.teknisKonsultan): Promise<string> {
   const name = 'Project E2E ' + randomUUID();
   await page.getByRole('textbox', { name: 'Nama Project' }).fill(name);
-  await selectOption(page, 'PIC', 'Ahmad Fauzi');
+  await selectOption(page, 'PIC', pic);
   await chooseDate(page, 'Tanggal Mulai', start);
   await chooseDate(page, 'Tanggal Selesai', end);
   return name;
 }
 
-export async function createProject(page: Page, orderUrl: string): Promise<string> {
+export async function createProject(page: Page, orderUrl: string, pic?: string): Promise<string> {
   await page.goto(orderUrl);
   await page.getByRole('link', { name: 'Buat Project' }).click();
   await expect(page).toHaveURL(/\/projects\/create\?order=/);
-  const name = await fillProject(page);
+  const name = await fillProject(page, undefined, undefined, pic);
   await submitCreate(page);
   await expect(page).toHaveURL(/\/projects\/\d+$/);
   await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
@@ -158,10 +160,12 @@ export async function openProjectTypeWorkflows(page: Page): Promise<void> {
  * Buka tipe project Konsultan bawaan seeder (bukan tipe "E2E …" buatan spec lain) lewat link Lihat atau Ubah,
  * lalu tunggu tabel tahapnya.
  */
+const SEEDED_KONSULTAN_TYPE = 'Konsultan Perizinan Lingkungan';
+
 export async function openSeededKonsultanType(page: Page, link: 'Lihat' | 'Ubah' = 'Lihat'): Promise<void> {
   await page.goto('/dashboard/project-types');
-  await page.getByRole('searchbox', { name: 'Cari' }).fill('Konsultan');
-  await page.getByRole('row').filter({ hasText: 'Konsultan' }).filter({ hasNotText: 'E2E' }).first()
+  await page.getByRole('searchbox', { name: 'Cari' }).fill(SEEDED_KONSULTAN_TYPE);
+  await page.getByRole('row').filter({ hasText: SEEDED_KONSULTAN_TYPE }).first()
     .getByRole('link', { name: link, exact: true }).click();
   await openProjectTypeWorkflows(page);
 }

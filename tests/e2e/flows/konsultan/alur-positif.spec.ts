@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { confirmPayment, createInvoice, expectTerm, infolistEntry, recordPayment, updateStage } from '../helpers/konsultan-helpers';
 import { approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { confirmAction, createDraftQuotation, searchOrders, sendQuotation, visibleDialog } from '../helpers/quotation-helpers';
+import { PROJECT_TYPES } from '../../fixtures/master-data';
 
 // Kasus positif alur Konsultan sebagai pelengkap alur-project.spec.ts. Lulus 22 November 2026 (run tersendiri dan run penuh).
 // Fokus: tampilan Konsultan tidak tercampur alur Konstruksi, dokumen PDF, termin threshold 0, dan dua termin
@@ -17,10 +18,9 @@ test.describe('Alur Konsultan — kasus positif', () => {
     const teknis = await rolePage(browser, 'teknis');
 
     try {
-      // Label tipe "Konsultan" saja: nama sama dengan alur kerja, jadi tanpa "(Konsultan)".
+      // Label tipe = nama tipe + "(alur kerja)".
       const quotation = await createDraftQuotation(page);
-      await expect(infolistEntry(page, 'Tipe Proyek')).toHaveText(/^\s*Konsultan\s*$/);
-      await expect(page.getByText('Konsultan (Konsultan)')).toHaveCount(0);
+      await expect(infolistEntry(page, 'Tipe Proyek')).toHaveText(PROJECT_TYPES.konsultan);
 
       // Quotation lengkap: Draft sudah bisa diunduh PDF-nya.
       const quotationPdf = page.waitForEvent('download');
@@ -145,6 +145,6 @@ async function approvedOrderFromQuotation(page: Page, quotationCode: string): Pr
   await expect(row).toContainText('Berjalan');
   await row.getByRole('link', { name: 'Lihat', exact: true }).click();
   await expect(page).toHaveURL(/\/sales-orders\/\d+$/);
-  await expect(infolistEntry(page, 'Tipe Proyek')).toHaveText(/^\s*Konsultan\s*$/);
+  await expect(infolistEntry(page, 'Tipe Proyek')).toHaveText(PROJECT_TYPES.konsultan);
   return page.url();
 }

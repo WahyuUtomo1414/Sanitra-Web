@@ -3,6 +3,7 @@ import { registerMasterResourceTests, selectField } from './master-resource';
 import { rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation, visibleDialog } from '../flows/helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER } from '../flows/helpers/konstruksi-helpers';
+import { PROJECT_TYPES } from '../fixtures/master-data';
 
 // Template Termin (docs/task/termin/README.md): master CRUD, validasi skema, dan "Pakai Template" di quotation.
 // Ditulis 24 November 2026.
@@ -99,7 +100,7 @@ test.describe('Template Termin', () => {
 
     try {
       // Konstruksi: hanya template Konstruksi yang tampil; termin manual diganti 4 termin template.
-      const quotation = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], 'Konstruksi', CONSTRUCTION_ORDER.item);
+      const quotation = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], PROJECT_TYPES.konstruksi, CONSTRUCTION_ORDER.item);
       const { dialog, options } = await openApplyTemplate(marketing, quotation.editUrl);
       expect(options).toContain(KONSTRUKSI_TEMPLATE);
       expect(options).not.toContain(KONSULTAN_TEMPLATE);
@@ -127,7 +128,7 @@ test.describe('Template Termin', () => {
       await expect(marketing.getByText('Termin retensi harus memakai threshold progres 100%.')).toBeVisible();
 
       // Konsultan: hanya template Konsultan yang tampil.
-      const konsultan = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], 'Konsultan');
+      const konsultan = await createDraftQuotation(marketing, [['Termin Manual', '100', '90']], PROJECT_TYPES.konsultan);
       const konsultanModal = await openApplyTemplate(marketing, konsultan.editUrl);
       expect(konsultanModal.options).toContain(KONSULTAN_TEMPLATE);
       expect(konsultanModal.options).not.toContain(KONSTRUKSI_TEMPLATE);

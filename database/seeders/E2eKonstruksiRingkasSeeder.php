@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Enums\AutoCodePrefix;
 use App\Enums\ProjectCategory;
-use App\Models\MsCompany;
 use App\Models\MsProjectType;
 use App\Models\MsProjectWorkflow;
 
@@ -29,7 +28,7 @@ class E2eKonstruksiRingkasSeeder extends SanitraSeeder
     public function run(): void
     {
         $type = $this->coded(MsProjectType::class, AutoCodePrefix::MsProjectType,
-            ['name' => self::TYPE_NAME, 'company_id' => MsCompany::findOrFail(1)->id],
+            ['name' => self::TYPE_NAME, 'company_id' => CompanySeeder::companyId(CompanySeeder::KONSTRUKSI)],
             ['active' => true, 'category' => ProjectCategory::Konstruksi]);
 
         $sequence = 0;

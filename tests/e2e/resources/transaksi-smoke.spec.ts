@@ -3,6 +3,7 @@ import { selectOption } from './master-resource';
 import { createInvoice, expectTerm, recordPayment } from '../flows/helpers/konsultan-helpers';
 import { approvedOrder, createProject, rolePage } from '../flows/helpers/project-helpers';
 import { createDraftQuotation, submitCreate } from '../flows/helpers/quotation-helpers';
+import { EMPLOYEES } from '../fixtures/master-data';
 
 // Smoke halaman daftar resource transaksi: akses per role, pencarian, filter status, dan Unduh Excel.
 // Aksi dan guard di dalam alur sudah diuji spec flows/*; spec ini hanya halaman daftar. Ditulis 22 November 2026.
@@ -124,7 +125,7 @@ test.describe('Daftar transaksi — smoke', () => {
       await teknis.goto(project);
       await teknis.getByRole('link', { name: 'Buat BAST' }).click();
       await teknis.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Smoke daftar BAST.');
-      await selectOption(teknis, 'Pihak yang Menyerahkan', 'Ahmad Fauzi');
+      await selectOption(teknis, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
       await teknis.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
       await submitCreate(teknis);
       await expect(teknis).toHaveURL(/\/basts\/\d+$/);

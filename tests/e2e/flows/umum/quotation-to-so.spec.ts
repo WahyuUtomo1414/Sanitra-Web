@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { confirmAction, createDraftQuotation, itemName, orderCodePattern, searchOrders, sendQuotation, submitCreate, unitName, visibleDialog } from '../helpers/quotation-helpers';
+import { PROJECT_TYPES } from '../../fixtures/master-data';
 
 async function expectNoOrder(page: Page, quotationCode: string): Promise<void> {
   const rows = await searchOrders(page, quotationCode);
@@ -73,7 +74,7 @@ test.describe('Alur Quotation sampai Sales Order', () => {
     await expect(orderRow).toContainText('Rp 2.000.000');
     await orderRow.getByRole('link', { name: 'Lihat', exact: true }).click();
 
-    for (const value of [quotation.code, quotation.clientName, 'PT Sanitra Sapta Utama', 'Konsultan', 'Tanpa PPN', revisedNotes]) {
+    for (const value of [quotation.code, quotation.clientName, 'PT Sanitra Sapta Utama', PROJECT_TYPES.konsultan, 'Tanpa PPN', revisedNotes]) {
       await expect(page.getByText(value, { exact: true })).toBeVisible();
     }
 

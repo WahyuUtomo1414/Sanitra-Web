@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ROLES, type RoleKey } from '../../fixtures/roles';
 import { E2E_BASE_URL, rolePage } from '../helpers/project-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 // Uji keamanan akses (review 5 Desember 2026): menu dan URL langsung harus konsisten untuk setiap role, halaman
 // tanpa login dialihkan ke login, file privat tidak bisa dibuka tanpa tanda tangan URL, header keamanan terpasang,
@@ -120,8 +121,8 @@ test.describe('Keamanan akses', () => {
     };
     const setOperatorActive = async (active: boolean): Promise<void> => {
       await page.goto('/dashboard/employees');
-      await page.getByRole('searchbox').first().fill('Joko Prasetyo');
-      const row = page.locator('tr.fi-ta-row').filter({ hasText: 'Joko Prasetyo' });
+      await page.getByRole('searchbox').first().fill(EMPLOYEES.operator);
+      const row = page.locator('tr.fi-ta-row').filter({ hasText: EMPLOYEES.operator });
       await expect(row).toHaveCount(1);
       await row.getByRole('link', { name: 'Ubah' }).or(row.getByRole('button', { name: 'Ubah' })).first().click();
       await expect(page.getByRole('heading', { name: 'Ubah Karyawan' })).toBeVisible();

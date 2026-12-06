@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { selectOption, selectField } from '../../resources/master-resource';
 import { confirmAction, createDraftQuotation, orderCodePattern, searchOrders, sendQuotation, submitCreate, visibleDialog } from './quotation-helpers';
+import { EMPLOYEES, PROJECT_TYPES } from '../../fixtures/master-data';
 
 // Helper alur Support Service (docs/task/support-service/08-testing-e2e.md).
 
@@ -34,7 +35,7 @@ export function dayName(offset = 0): string {
 /** Quotation Support Service dengan template 12 bulan → disetujui → Sales Order. */
 export async function supportServiceOrder(marketing: Page): Promise<{ code: string; url: string }> {
   // Pilihan item disaring per alur kerja: Support Service memakai item Layanan Maintenance.
-  const quotation = await createDraftQuotation(marketing, [], 'Support Service', { name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket' });
+  const quotation = await createDraftQuotation(marketing, [], PROJECT_TYPES.supportService, { name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket' });
 
   await marketing.goto(quotation.editUrl);
   await marketing.getByRole('tab', { name: 'Skema Termin' }).click();
@@ -66,13 +67,13 @@ export async function openContractForm(teknis: Page, projectUrl: string): Promis
   await expect(teknis).toHaveURL(/\/service-contracts\/create\?project=\d+/);
 }
 
-/** Isi field wajib form kontrak (Full Service, mulai bulan ini, Joko Prasetyo sebagai operator utama). */
+/** Isi field wajib form kontrak (Full Service, mulai bulan ini, operator bawaan seeder sebagai operator utama). */
 export async function fillContractForm(teknis: Page, location: string): Promise<void> {
   await teknis.getByRole('textbox', { name: /^Lokasi IPAL\*?$/ }).fill(location);
   await selectOption(teknis, 'Mulai Pelaksanaan', currentStartLabel());
   await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak \(bulan\)\*?$/ })).toHaveValue('12');
-  await selectOption(teknis, 'Supervisor', 'Agus Salim');
-  await selectOption(teknis, 'Operator', 'Joko Prasetyo');
+  await selectOption(teknis, 'Supervisor', EMPLOYEES.supervisor);
+  await selectOption(teknis, 'Operator', EMPLOYEES.operator);
   await teknis.getByRole('switch', { name: 'Operator Utama' }).click();
 }
 

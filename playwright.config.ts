@@ -54,6 +54,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/teknis.json' },
       dependencies: ['setup'],
     },
+    // Teknis dibatasi ke project perusahaannya: spec Konstruksi memakai Teknis PT Almahyra Lingkungan Lestari.
+    {
+      name: 'chromium-teknis-konstruksi',
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/teknis-konstruksi.json' },
+      dependencies: ['setup'],
+      testMatch: /flows\/konstruksi\/.*\.spec\.ts$/,
+    },
     // Safari (WebKit): alur Support Service dan tampilan layar kecil, karena operator mengisi LKH dari HP (termasuk iPhone).
     // Butuh `npx playwright install webkit` sekali di laptop.
     {

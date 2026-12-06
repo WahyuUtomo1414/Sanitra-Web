@@ -3,6 +3,7 @@ import { selectOption, selectField } from '../../resources/master-resource';
 import { expectTerm, infolistEntry, submitModal } from '../helpers/konsultan-helpers';
 import { approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 // Kasus negatif BAST project Konsultan (aturan B-01 s/d B-10, docs/task/bast/README.md). Ditulis 22 November 2026.
 // Sesi `page` = Teknis (pembuat BAST). PPIC, Marketing, Finance, dan super_admin lewat rolePage().
@@ -30,7 +31,7 @@ async function fillBastForm(page: Page, input: BastInput): Promise<void> {
     await page.getByRole('textbox', { name: 'Nama Pekerjaan' }).fill(input.workName);
   }
   await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Pekerjaan diserahterimakan.');
-  await selectOption(page, 'Pihak yang Menyerahkan', 'Ahmad Fauzi');
+  await selectOption(page, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
   await page.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
 }
 

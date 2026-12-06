@@ -3,6 +3,7 @@ import { createInvoice, payInvoice } from '../helpers/konsultan-helpers';
 import { createProject, openTab, rolePage } from '../helpers/project-helpers';
 import { visibleDialog } from '../helpers/quotation-helpers';
 import { SEEDED_CLOSABLE_LOCATION, createContract, openContractByLocation, periodRow, supportServiceOrder } from '../helpers/service-helpers';
+import { EMPLOYEES } from '../../fixtures/master-data';
 
 // Tutup periode dan tagihan bulanan Support Service (docs/task/support-service/08-testing-e2e.md §2–3).
 // Tutup periode memakai kontrak seed yang dimulai bulan lalu (E2eSupportServiceSeeder), karena lewat UI kontrak
@@ -15,7 +16,7 @@ test.describe('Support Service — periode dan tagihan', () => {
   test.describe.configure({ timeout: 300_000 });
 
   test('tutup periode: bulan berjalan dan tanpa file ditolak, periode lalu ditutup, progres naik, LKH tertunda terkunci', async ({ browser }) => {
-    const teknis = await rolePage(browser, 'teknis');
+    const teknis = await rolePage(browser, 'teknisSupportService');
     const supervisor = await rolePage(browser, 'supervisor');
 
     try {
@@ -73,13 +74,13 @@ test.describe('Support Service — periode dan tagihan', () => {
   test('tagihan bulanan: hanya termin bulan berjalan yang bisa ditagih, Status Bayar Belum Dibayar lalu Lunas', async ({ browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
-    const teknis = await rolePage(browser, 'teknis');
+    const teknis = await rolePage(browser, 'teknisSupportService');
     const finance = await rolePage(browser, 'finance');
     const location = `IPAL E2E Tagihan ${Date.now()}`;
 
     try {
       const order = await supportServiceOrder(marketing);
-      const projectUrl = await createProject(ppic, order.url);
+      const projectUrl = await createProject(ppic, order.url, EMPLOYEES.teknisSupportService);
       const contractUrl = await createContract(teknis, projectUrl, location);
 
       // Negatif: termin bulan berikutnya belum Siap Ditagih, sehingga tidak muncul di Buat Invoice.
