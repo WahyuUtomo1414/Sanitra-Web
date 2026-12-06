@@ -116,8 +116,9 @@ class CreateProjectFromSalesOrderService
     {
         $project->loadMissing(['order', 'picEmployee']);
         $technicalEmployees = User::role([RoleName::Ppic->value, RoleName::Teknis->value])
-            ->with('employee')
+            ->with(['employee', 'roles'])
             ->get()
+            ->filter(fn (User $user): bool => in_array(ProjectCompanyScope::companyIdFor($user), [null, $project->company_id], true))
             ->pluck('employee')
             ->filter(fn (?MsEmployee $employee): bool => $employee !== null
                 && filter_var((string) $employee->email, FILTER_VALIDATE_EMAIL) !== false)

@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectIssue;
+use App\Services\Project\ProjectCompanyScope;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -32,7 +33,7 @@ class OpenProjectIssuesTable extends TableWidget
     {
         return $table
             ->heading('Kendala Terbuka')
-            ->query(fn (): Builder => TransProjectIssue::query()
+            ->query(fn (): Builder => ProjectCompanyScope::apply(TransProjectIssue::query(), 'project')
                 ->whereRelation('status', 'code', ProjectIssueStatus::Open->value)
                 ->with(['project', 'stage']))
             ->defaultSort('issue_date')

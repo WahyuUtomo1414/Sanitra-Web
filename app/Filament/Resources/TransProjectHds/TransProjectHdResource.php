@@ -18,11 +18,13 @@ use App\Filament\Resources\TransProjectHds\Schemas\TransProjectHdForm;
 use App\Filament\Resources\TransProjectHds\Schemas\TransProjectHdInfolist;
 use App\Filament\Resources\TransProjectHds\Tables\TransProjectHdsTable;
 use App\Models\TransProjectHd;
+use App\Services\Project\ProjectCompanyScope;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
@@ -82,6 +84,12 @@ class TransProjectHdResource extends Resource
             'planning' => ManageProjectPlanning::route('/{record}/planning'),
             'kurva-s' => ProjectSCurve::route('/{record}/kurva-s'),
         ];
+    }
+
+    /** Teknis hanya melihat project perusahaannya, lihat ProjectCompanyScope. */
+    public static function getEloquentQuery(): Builder
+    {
+        return ProjectCompanyScope::apply(parent::getEloquentQuery());
     }
 
     public static function canEdit(Model $record): bool

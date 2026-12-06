@@ -10,6 +10,7 @@ use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\TransServiceContract;
+use App\Services\Project\ProjectCompanyScope;
 use App\Services\Quotation\TermScheduleRules;
 use App\Services\ServiceContract\ServicePeriodPlanner;
 use Carbon\CarbonImmutable;
@@ -109,8 +110,9 @@ class TransServiceContractForm
                         ->columnSpanFull(),
                     Select::make('supervisor_employee_id')
                         ->label('Supervisor')
-                        ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan. Hanya karyawan berjabatan Supervisor.')
-                        ->options(fn (?TransServiceContract $record): array => self::employeeOptions(EmployeePosition::Supervisor, $record?->supervisor_employee_id))
+                        ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan. Hanya karyawan berjabatan Supervisor di perusahaan project.')
+                        ->options(fn (Get $get, ?TransServiceContract $record): array => self::employeeOptions(EmployeePosition::Supervisor,
+                            self::projectCompanyId($record, $get('project_hd_id')), $record?->supervisor_employee_id))
                         ->searchable(),
                     Textarea::make('notes')
                         ->label('Catatan')
@@ -132,7 +134,7 @@ class TransServiceContractForm
                         ->schema([
                             Select::make('employee_id')
                                 ->label('Operator')
-                                ->options(fn (): array => self::employeeOptions(EmployeePosition::Operator))
+                                ->options(fn (Get $get): array => self::employeeOptions(EmployeePosition::Operator, self::projectCompanyId(null, $get('../../project_hd_id'))))
                                 ->searchable()
                                 ->required(),
                             Toggle::make('is_primary')
@@ -146,7 +148,7 @@ class TransServiceContractForm
     /** @return array<int, string> */
     public static function projectOptions(): array
     {
-        return TransProjectHd::query()
+        return ProjectCompanyScope::apply(TransProjectHd::query())
             ->whereHas('projectType', fn (Builder $query) => $query->where('category', ProjectCategory::SupportService->value))
             ->whereHas('status', fn (Builder $query) => $query->where('code', ProjectStatus::OnProgress->value))
             ->whereDoesntHave('serviceContract', fn (Builder $query) => $query->withTrashed())
@@ -158,18 +160,30 @@ class TransServiceContractForm
     }
 
     /**
-     * Karyawan aktif berjabatan tertentu. Karyawan yang sudah terpilih tetap ditampilkan walau jabatannya berubah.
+     * Karyawan aktif berjabatan tertentu di perusahaan project (operator dan supervisor mengikuti perusahaan pelaksana
+     * Support Service). Karyawan yang sudah terpilih tetap ditampilkan walau jabatan atau perusahaannya berubah.
      *
      * @return array<int, string>
      */
-    public static function employeeOptions(EmployeePosition $position, int|string|null $selectedId = null): array
+    public static function employeeOptions(EmployeePosition $position, ?int $companyId, int|string|null $selectedId = null): array
     {
         return MsEmployee::query()
-            ->where(fn (Builder $query) => $query->activeWithPosition($position)
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $active) => $active->activeWithPosition($position)
+                    ->when($companyId !== null, fn (Builder $company) => $company->where('company_id', $companyId)))
                 ->when(filled($selectedId), fn (Builder $selected) => $selected->orWhereKey($selectedId)))
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /** Perusahaan project kontrak; null bila project belum dipilih (pilihan belum dibatasi). */
+    public static function projectCompanyId(?TransServiceContract $record, mixed $projectId): ?int
+    {
+        $companyId = $record?->project?->company_id
+            ?? (filled($projectId) ? TransProjectHd::query()->whereKey($projectId)->value('company_id') : null);
+
+        return $companyId !== null ? (int) $companyId : null;
     }
 
     private static function typeValue(mixed $state): ?string

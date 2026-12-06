@@ -12,6 +12,7 @@ use App\Filament\Resources\TransServiceContracts\Schemas\TransServiceContractFor
 use App\Filament\Resources\TransServiceContracts\Schemas\TransServiceContractInfolist;
 use App\Filament\Resources\TransServiceContracts\Tables\TransServiceContractsTable;
 use App\Models\TransServiceContract;
+use App\Services\Project\ProjectCompanyScope;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -76,7 +77,7 @@ class TransServiceContractResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        return ProjectCompanyScope::apply(parent::getEloquentQuery(), 'project')
             ->with(['project.client', 'status'])
             ->withoutGlobalScopes([SoftDeletingScope::class]);
     }

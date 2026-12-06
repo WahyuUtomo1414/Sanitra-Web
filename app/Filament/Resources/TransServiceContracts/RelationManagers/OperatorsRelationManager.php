@@ -50,7 +50,8 @@ class OperatorsRelationManager extends RelationManager
                     ->visible(fn (): bool => $this->canManage())
                     ->schema([
                         Select::make('employee_id')->label('Operator')
-                            ->options(fn (): array => TransServiceContractForm::employeeOptions(EmployeePosition::Operator))->searchable()->required(),
+                            ->options(fn (): array => TransServiceContractForm::employeeOptions(EmployeePosition::Operator,
+                                TransServiceContractForm::projectCompanyId($this->getOwnerRecord(), null)))->searchable()->required(),
                         DatePicker::make('start_date')->label('Mulai Tugas')->default(today())->required(),
                         Toggle::make('is_primary')->label('Jadikan Operator Utama'),
                         Textarea::make('notes')->label('Catatan'),

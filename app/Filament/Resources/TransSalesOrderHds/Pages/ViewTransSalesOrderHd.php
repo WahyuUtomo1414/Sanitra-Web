@@ -13,6 +13,7 @@ use App\Mail\TermReadyToBillMail;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\User;
+use App\Services\Project\ProjectCompanyScope;
 use App\Services\SalesOrder\CloseOrderService;
 use DomainException;
 use Filament\Actions\Action;
@@ -46,8 +47,8 @@ class ViewTransSalesOrderHd extends ViewRecord
                 ->visible(fn (): bool => Gate::allows('Create:TransSalesInvoiceHd')
                     && $this->record->status?->code === OrderStatus::Open->value
                     && $this->record->terms()
-                    ->whereHas('status', fn ($query) => $query->where('code', TermStatus::ReadyToBill->value))
-                    ->exists())
+                        ->whereHas('status', fn ($query) => $query->where('code', TermStatus::ReadyToBill->value))
+                        ->exists())
                 ->url(fn (): string => static::getResource()::getUrl('createInvoice', ['record' => $this->record])),
             Action::make('testEmail')
                 ->label('Test Email')
@@ -102,8 +103,9 @@ class ViewTransSalesOrderHd extends ViewRecord
                     $fakeProject->created_at = now();
 
                     $teknisRecipients = User::role([RoleName::Ppic->value, RoleName::Teknis->value])
-                        ->with('employee')
+                        ->with(['employee', 'roles'])
                         ->get()
+                        ->filter(fn (User $user): bool => in_array(ProjectCompanyScope::companyIdFor($user), [null, $so->company_id], true))
                         ->pluck('employee')
                         ->filter(fn (?MsEmployee $e): bool => $e !== null
                             && filter_var((string) $e->email, FILTER_VALIDATE_EMAIL) !== false)

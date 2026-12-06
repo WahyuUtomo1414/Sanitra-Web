@@ -11,11 +11,14 @@ use App\Filament\Resources\TransBasts\Schemas\TransBastForm;
 use App\Filament\Resources\TransBasts\Schemas\TransBastInfolist;
 use App\Filament\Resources\TransBasts\Tables\TransBastsTable;
 use App\Models\TransBast;
+use App\Models\TransProjectHd;
+use App\Services\Project\ProjectCompanyScope;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
@@ -62,6 +65,18 @@ class TransBastResource extends Resource
             'view' => ViewTransBast::route('/{record}'),
             'edit' => EditTransBast::route('/{record}/edit'),
         ];
+    }
+
+    /** BAST selalu merujuk project; Teknis hanya melihat BAST project perusahaannya. */
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        if (ProjectCompanyScope::companyIdFor(auth()->user()) === null) {
+            return $query;
+        }
+
+        return $query->whereHasMorph('reference', [TransProjectHd::class],
+            fn (Builder $project): Builder => ProjectCompanyScope::apply($project));
     }
 
     public static function canEdit(Model $record): bool

@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransProjectHd;
+use App\Services\Project\ProjectCompanyScope;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -33,7 +34,7 @@ class ActiveProjectsTable extends TableWidget
     {
         return $table
             ->heading('Project Berjalan')
-            ->query(fn (): Builder => TransProjectHd::query()
+            ->query(fn (): Builder => ProjectCompanyScope::apply(TransProjectHd::query())
                 ->whereHas('status', fn (Builder $query): Builder => $query
                     ->whereIn('code', [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value]))
                 ->with(['client', 'projectType', 'status']))

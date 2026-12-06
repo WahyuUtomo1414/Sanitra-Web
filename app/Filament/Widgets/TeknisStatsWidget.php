@@ -8,6 +8,7 @@ use App\Enums\Status\ProjectStageStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
+use App\Services\Project\ProjectCompanyScope;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -29,18 +30,18 @@ class TeknisStatsWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $activeQuery = TransProjectHd::whereHas('status', fn ($query) => $query
+        $activeQuery = ProjectCompanyScope::apply(TransProjectHd::query())->whereHas('status', fn ($query) => $query
             ->whereIn('code', [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value]));
         $activeProjects = (clone $activeQuery)->count();
         $activeConstructionProjects = (clone $activeQuery)
             ->whereRelation('projectType', 'category', ProjectCategory::Konstruksi->value)
             ->count();
-        $blockedProjects = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
-        $blockedStages = TransProjectDt::whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
+        $blockedProjects = ProjectCompanyScope::apply(TransProjectHd::query())->whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
+        $blockedStages = ProjectCompanyScope::apply(TransProjectDt::query(), 'project')->whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
         $avgProgress = (int) round(
             $activeQuery->avg('progress_percentage') ?? 0
         );
-        $completedThisMonth = TransProjectHd::whereRelation('status', 'code', ProjectStatus::Completed->value)
+        $completedThisMonth = ProjectCompanyScope::apply(TransProjectHd::query())->whereRelation('status', 'code', ProjectStatus::Completed->value)
             ->whereMonth('updated_at', now()->month)
             ->whereYear('updated_at', now()->year)
             ->count();

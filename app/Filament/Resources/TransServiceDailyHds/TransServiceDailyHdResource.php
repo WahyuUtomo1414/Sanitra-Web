@@ -8,6 +8,7 @@ use App\Filament\Resources\TransServiceDailyHds\Pages\ViewTransServiceDailyHd;
 use App\Filament\Resources\TransServiceDailyHds\Schemas\TransServiceDailyHdInfolist;
 use App\Filament\Resources\TransServiceDailyHds\Tables\TransServiceDailyHdsTable;
 use App\Models\TransServiceDailyHd;
+use App\Services\Project\ProjectCompanyScope;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -63,7 +64,7 @@ class TransServiceDailyHdResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['contract.project.client', 'operator', 'status', 'period.status', 'verifiedBy', 'rejectedBy']);
+        $query = ProjectCompanyScope::apply(parent::getEloquentQuery(), 'contract.project')->with(['contract.project.client', 'operator', 'status', 'period.status', 'verifiedBy', 'rejectedBy']);
 
         if ($user !== null && $user->hasRole(RoleName::Operator->value)
             && ! $user->hasAnyRole([RoleName::SuperAdmin->value, RoleName::Supervisor->value, RoleName::Teknis->value])) {

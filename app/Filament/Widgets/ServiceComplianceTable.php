@@ -8,6 +8,7 @@ use App\Enums\Status\ServiceContractStatus;
 use App\Enums\Status\ServiceDailyStatus;
 use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
 use App\Models\TransServiceContract;
+use App\Services\Project\ProjectCompanyScope;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -36,7 +37,7 @@ class ServiceComplianceTable extends TableWidget
         return $table
             ->heading('Kepatuhan LKH Support Service')
             ->description('Hari layanan sampai kemarin yang belum ada LKH-nya, dan LKH yang belum selesai diproses.')
-            ->query(fn (): Builder => TransServiceContract::query()
+            ->query(fn (): Builder => ProjectCompanyScope::apply(TransServiceContract::query(), 'project')
                 ->whereRelation('status', 'code', ServiceContractStatus::Active->value)
                 ->with(['project.client', 'project.status'])
                 ->withCount([
