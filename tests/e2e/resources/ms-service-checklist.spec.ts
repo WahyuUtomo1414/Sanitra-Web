@@ -26,3 +26,27 @@ test.describe('Daftar Pekerjaan IPAL — data awal', () => {
     }
   });
 });
+
+test.describe('Daftar Pekerjaan IPAL — tampilan LKH', () => {
+  test.beforeEach(({}, info) => test.skip(!['chromium-super-admin', 'chromium-teknis'].includes(info.project.name)));
+
+  test('tombol Lihat Tampilan LKH membuka lembar seperti Excel, hanya baca', async ({ page }) => {
+    await page.goto('/dashboard/service-checklists');
+    await page.getByRole('link', { name: 'Lihat Tampilan LKH' }).click();
+    await expect(page).toHaveURL(/\/service-checklists\/tampilan-lkh$/);
+
+    await expect(page.getByText('LEMBAR KERJA HARIAN', { exact: true })).toBeVisible();
+    for (const header of ['No.', 'Pekerjaan', 'Kondisi', 'Status', 'Keterangan', 'N', 'K', 'R', 'S', 'B']) {
+      await expect(page.getByRole('columnheader', { name: header, exact: true })).toBeVisible();
+    }
+    for (const section of ['Pemeliharaan Bak', 'Pemeliharaan Peralatan', 'Lain-lain']) {
+      await expect(page.getByRole('cell', { name: section, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole('cell', { name: 'Bak Influent', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'a. Pembersihan Grease Trap', exact: true })).toBeVisible();
+    // Analisa Lab satu baris: tidak muncul dua kali (judul bagian + baris grup).
+    await expect(page.getByRole('cell', { name: 'Analisa Lab (Outlet IPAL)', exact: true })).toHaveCount(1);
+    await expect(page.getByText('Dikerjakan oleh,')).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+  });
+});

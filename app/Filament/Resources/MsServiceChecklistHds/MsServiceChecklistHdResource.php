@@ -5,6 +5,7 @@ namespace App\Filament\Resources\MsServiceChecklistHds;
 use App\Filament\Resources\MsServiceChecklistHds\Pages\CreateMsServiceChecklistHd;
 use App\Filament\Resources\MsServiceChecklistHds\Pages\EditMsServiceChecklistHd;
 use App\Filament\Resources\MsServiceChecklistHds\Pages\ListMsServiceChecklistHds;
+use App\Filament\Resources\MsServiceChecklistHds\Pages\PreviewServiceChecklistSheet;
 use App\Filament\Resources\MsServiceChecklistHds\Pages\ViewMsServiceChecklistHd;
 use App\Filament\Resources\MsServiceChecklistHds\Schemas\MsServiceChecklistHdForm;
 use App\Filament\Resources\MsServiceChecklistHds\Schemas\MsServiceChecklistHdInfolist;
@@ -59,6 +60,7 @@ class MsServiceChecklistHdResource extends Resource
         return [
             'index' => ListMsServiceChecklistHds::route('/'),
             'create' => CreateMsServiceChecklistHd::route('/create'),
+            'sheet' => PreviewServiceChecklistSheet::route('/tampilan-lkh'),
             'view' => ViewMsServiceChecklistHd::route('/{record}'),
             'edit' => EditMsServiceChecklistHd::route('/{record}/edit'),
         ];
