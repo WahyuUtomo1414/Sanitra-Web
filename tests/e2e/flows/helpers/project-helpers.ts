@@ -28,6 +28,8 @@ export async function approvedOrder(marketing: Page, options: OrderOptions = {})
   const quotation = await createDraftQuotation(marketing, options.terms, options.projectType, options.item);
   await sendQuotation(marketing);
   await confirmAction(marketing, 'Setujui Penawaran', 'Ya, setujui');
+  // Tunggu persetujuan selesai: WebKit membatalkan request Livewire yang masih berjalan saat halaman berpindah.
+  await expect(marketing.getByText('Disetujui', { exact: true }).first()).toBeVisible();
   const row = await searchOrders(marketing, quotation.code);
   await expect(row).toContainText('Berjalan');
   const code = await row.getByRole('cell', { name: orderCodePattern }).innerText();

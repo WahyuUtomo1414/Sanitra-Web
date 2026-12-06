@@ -18,7 +18,7 @@ import {
 // Ditulis 5 Desember 2026.
 
 test.describe('Support Service — kontrak dan LKH (negatif)', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-super-admin'));
+  test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 300_000 });
 
   test('form kontrak menolak isian salah, lalu Half Service 3 hari tersimpan dan LKH hanya di hari layanan', async ({ browser }) => {

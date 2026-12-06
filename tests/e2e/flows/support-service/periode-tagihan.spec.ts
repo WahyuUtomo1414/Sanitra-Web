@@ -11,7 +11,7 @@ import { SEEDED_CLOSABLE_LOCATION, createContract, openContractByLocation, perio
 const SIGNED_PDF = { name: 'laporan-ttd.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') };
 
 test.describe('Support Service — periode dan tagihan', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-super-admin'));
+  test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 300_000 });
 
   test('tutup periode: bulan berjalan dan tanpa file ditolak, periode lalu ditutup, progres naik, LKH tertunda terkunci', async ({ browser }) => {

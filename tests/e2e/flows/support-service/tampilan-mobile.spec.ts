@@ -44,7 +44,7 @@ async function smallTapTargets(page: Page): Promise<string[]> {
 }
 
 test.describe('Support Service — tampilan layar kecil dan sedang', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-super-admin'));
+  test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 300_000 });
 
   for (const viewport of VIEWPORTS) {

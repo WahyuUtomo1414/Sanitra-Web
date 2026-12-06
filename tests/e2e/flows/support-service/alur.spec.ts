@@ -40,6 +40,8 @@ async function supportServiceOrder(marketing: Page): Promise<{ code: string; url
   await marketing.goto(quotation.viewUrl);
   await sendQuotation(marketing);
   await confirmAction(marketing, 'Setujui Penawaran', 'Ya, setujui');
+  // Tunggu persetujuan selesai: WebKit membatalkan request Livewire yang masih berjalan saat halaman berpindah.
+  await expect(marketing.getByText('Disetujui', { exact: true }).first()).toBeVisible();
   const row = await searchOrders(marketing, quotation.code);
   await expect(row).toContainText('Berjalan');
   const code = await row.getByRole('cell', { name: orderCodePattern }).innerText();
@@ -68,7 +70,7 @@ async function createContract(teknis: Page, projectUrl: string, location: string
 }
 
 test.describe('Support Service — alur', () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-super-admin'));
+  test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 600_000 });
 
   test('kontrak, tagih di awal, LKH operator, verifikasi, laporan, dan hold tunggakan', async ({ browser }) => {

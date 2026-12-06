@@ -54,5 +54,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/teknis.json' },
       dependencies: ['setup'],
     },
+    // Safari (WebKit): alur Support Service dan tampilan layar kecil, karena operator mengisi LKH dari HP (termasuk iPhone).
+    // Butuh `npx playwright install webkit` sekali di laptop.
+    {
+      name: 'webkit-super-admin',
+      use: { ...devices['Desktop Safari'], storageState: 'playwright/.auth/super-admin.json' },
+      dependencies: ['setup'],
+      testMatch: /(smoke|support-service\/(alur|kontrak-lkh-negatif|periode-tagihan|tampilan-mobile))\.spec\.ts$/,
+    },
   ],
 });
