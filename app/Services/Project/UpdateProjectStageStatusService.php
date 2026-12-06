@@ -53,6 +53,7 @@ class UpdateProjectStageStatusService
             ]);
 
             $progress = $this->recalculate->execute($project);
+            ProjectMutation::ensureNotBelowPaidTerms($order, $progress);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Status, $before, $after, $progress, $notes !== '' ? $notes : null);
             $this->checkTerms->execute($order, $progress['after']);
             $this->complete->execute($project);

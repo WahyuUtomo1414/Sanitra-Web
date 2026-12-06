@@ -237,7 +237,7 @@ class StagesRelationManager extends RelationManager
                     ->authorize('Override:TransProjectHd')
                     ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && $record->isLocked())
                     ->modalHeading(fn (TransProjectDt $record): string => 'Override · Tahap '.$record->sequence.' · '.$record->work_name)
-                    ->modalDescription('Tahap ini terkunci karena sudah ditagih. Perubahan dicatat di Log Monitoring beserta alasannya.')
+                    ->modalDescription('Tahap ini terkunci karena sudah ditagih. Progres tidak dapat turun di bawah termin yang sudah lunas. Perubahan dicatat di Log Monitoring beserta alasannya.')
                     ->fillForm(fn (TransProjectDt $record): array => ['status' => $record->status?->code])
                     ->schema(fn (): array => $this->isConstruction()
                         ? [

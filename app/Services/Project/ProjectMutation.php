@@ -4,11 +4,13 @@ namespace App\Services\Project;
 
 use App\Enums\ProjectMonitoringLogType;
 use App\Enums\Status\ProjectStatus;
+use App\Enums\Status\TermStatus;
 use App\Models\MsStatus;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Models\TransSalesOrderHd;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
 
 final class ProjectMutation
 {
@@ -27,6 +29,33 @@ final class ProjectMutation
             ProjectStatus::Blocked->value => throw new DomainException('Project sedang terkendala. Selesaikan kendala sebelum mengubah tahap.'),
             default => throw new DomainException('Project tidak sedang berjalan.'),
         };
+    }
+
+    /**
+     * Progres tidak boleh turun di bawah ambang termin yang sudah Lunas (keputusan pemilik project, 6 Desember 2026),
+     * termasuk lewat override. Dipanggil setelah progres dihitung ulang di dalam transaksi, sehingga penolakan ini
+     * membatalkan seluruh perubahan.
+     *
+     * @param  array{before: int, after: int}  $progress
+     */
+    public static function ensureNotBelowPaidTerms(TransSalesOrderHd $order, array $progress): void
+    {
+        if ($progress['after'] >= $progress['before']) {
+            return;
+        }
+
+        $paidThreshold = $order->terms()
+            ->whereHas('status', fn (Builder $query): Builder => $query
+                ->where('type', TermStatus::type()->value)
+                ->where('code', TermStatus::Paid->value))
+            ->max('progress_threshold');
+
+        if ($paidThreshold !== null && $progress['after'] < (int) $paidThreshold) {
+            throw new DomainException(sprintf(
+                'Termin dengan progres %d%% sudah lunas, sehingga progres project tidak boleh turun di bawah %d%% (perubahan ini membuatnya %d%%).',
+                $paidThreshold, $paidThreshold, $progress['after'],
+            ));
+        }
     }
 
     public static function statusId(string $type, string $code): int

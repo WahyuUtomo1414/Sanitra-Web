@@ -62,6 +62,7 @@ class UncheckConstructionStageService
             $parentChanged = StageTree::syncParentCompletion($stage);
 
             $progress = $this->recalculate->execute($project);
+            ProjectMutation::ensureNotBelowPaidTerms($order, $progress);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Status, $before, $after, $progress, $reason);
 
             if ($parentChanged) {

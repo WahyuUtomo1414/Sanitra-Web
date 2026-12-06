@@ -172,7 +172,7 @@ class ConstructionStagesRelationManager extends RelationManager
                     ->authorize('Override:TransProjectHd')
                     ->visible(fn (TransProjectDt $record): bool => $this->isRunning() && $record->isLocked() && $this->childCount($record) === 0)
                     ->modalHeading(fn (TransProjectDt $record): string => 'Override · '.$record->work_name)
-                    ->modalDescription('Mengubah baris yang sudah ditagih. Tercatat di riwayat monitoring.')
+                    ->modalDescription('Mengubah baris yang sudah ditagih. Progres tidak dapat turun di bawah termin yang sudah lunas. Tercatat di riwayat monitoring.')
                     ->schema([
                         Select::make('status')->label('Status')->required()->live()
                             ->options([ProjectStageStatus::Draft->value => 'Belum selesai', ProjectStageStatus::Completed->value => 'Selesai']),

@@ -78,6 +78,7 @@ class OverrideLockedStageService
             }
 
             $progress = $this->recalculate->execute($project);
+            ProjectMutation::ensureNotBelowPaidTerms($order, $progress);
             ProjectMutation::record($project, $stage, ProjectMonitoringLogType::Override, $before, $after, $progress, $reason);
             $this->checkTerms->execute($order, $progress['after']);
             $this->complete->execute($project);

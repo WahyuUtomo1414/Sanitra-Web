@@ -85,7 +85,7 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
     }
   });
 
-  test('invoice mengunci sub-pekerjaan: alert belum dibayar, lunas, dan override super admin', async ({ page, browser }) => {
+  test('invoice mengunci sub-pekerjaan: alert belum dibayar, lunas, dan override ditolak setelah lunas', async ({ page, browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
     const finance = await rolePage(browser, 'finance');
@@ -124,19 +124,21 @@ test.describe('Pelaksanaan Konstruksi bertingkat', () => {
       await expect(dialog.getByRole('heading', { name: 'Sudah ditagih dan lunas' })).toBeVisible();
       await closeDialog(page, dialog);
 
-      // Super admin override sub-pekerjaan terkunci ke Belum selesai: induk Mobilisasi ikut belum selesai.
+      // Termin sudah lunas: override super admin yang menurunkan progres di bawah ambangnya ditolak (keputusan 6 Des 2026).
+      // Override yang berhasil (invoice belum dibayar) diuji di konsultan/alur-project.spec.ts.
       await owner.goto(project);
       await openTab(owner, 'Tahap');
       dialog = await rowAction(owner, '1.1', 'Override');
+      await expect(dialog).toContainText('Progres tidak dapat turun di bawah termin yang sudah lunas.');
       await selectOption(owner, 'Status', 'Belum selesai');
       await dialog.getByRole('textbox', { name: 'Alasan' }).fill('Koreksi centang Personel.');
       await submitModal(owner);
-      await expect(owner.getByText('Tahap berhasil diperbarui.').last()).toBeVisible();
+      await expect(owner.getByText(/sudah lunas, sehingga progres project tidak boleh turun di bawah/).first()).toBeVisible();
+      await owner.goto(project);
       await openTab(owner, 'Tahap');
-      await expectProgress(owner, 7.5, 3, LEAVES);
-      await expect(tableRow(owner, '1')).toContainText('1 dari 2 selesai');
+      await expectProgress(owner, 10, 4, LEAVES);
       await openTab(owner, 'Log Monitoring');
-      await expect(rowWith(owner, 'Koreksi centang Personel.')).toContainText('Override');
+      await expect(rowWith(owner, 'Koreksi centang Personel.')).toHaveCount(0);
     } finally {
       await Promise.all([marketing, ppic, finance, owner].map((role) => role.context().close()));
     }
