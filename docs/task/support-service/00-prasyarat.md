@@ -12,7 +12,7 @@ Lihat [README.md §3](README.md). Task yang bergantung diberi tanda **[Q1]**–*
 | --- | --- | --- |
 | Q1 | Persentase termin desimal atau nominal | Ubah `trans_sales_term.percentage` ke `decimal(5,2)` (task 02 §5) |
 | Q2 | Role Operator dan Supervisor | Role baru `Operator` dan `Supervisor`; operator wajib punya akun user |
-| Q3 | LKH untuk tanggal lampau | Boleh sampai 3 hari ke belakang, selama periode belum ditutup |
+| Q3 | LKH untuk tanggal lampau | **Diubah 6 Des 2026:** hanya hari yang sama. Tidak boleh mundur atau maju; hari yang terlewat dibiarkan tanpa LKH. Draft yang lewat tanggal terkunci; LKH Ditolak tetap boleh diperbaiki |
 | Q4 | Nama di "Diperiksa oleh" | `supervisor_employee_id` di kontrak |
 | Q5 | Periode yang ditangguhkan perlu laporan bertanda tangan untuk ditutup? | Ya, tetap wajib (laporan kosong ditandatangani) |
 | Q6 | "Issue diselesaikan role pembuatnya" untuk semua tipe project? | Hanya Support Service |

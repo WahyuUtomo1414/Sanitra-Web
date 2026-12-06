@@ -101,5 +101,9 @@ class SaveDailyReportService
         if (! $report->statusEnum()?->isEditable()) {
             throw new DomainException('LKH yang sudah dikirim atau diverifikasi tidak dapat diubah.');
         }
+
+        if (DailyReportGuard::isFillingClosed($report)) {
+            throw new DomainException(DailyReportGuard::PAST_DATE_MESSAGE);
+        }
     }
 }

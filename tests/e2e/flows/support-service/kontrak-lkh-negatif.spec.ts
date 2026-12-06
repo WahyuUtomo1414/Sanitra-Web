@@ -7,7 +7,6 @@ import {
   dayName,
   expectContractCreated,
   fillContractForm,
-  isoDate,
   openContractForm,
   startLkh,
   supportServiceOrder,
@@ -94,16 +93,13 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await expect(operator.locator('#lkh-contract option', { hasText: location })).toHaveCount(1);
       await expect(operator.locator('#lkh-contract option', { hasText: SEEDED_OTHER_OPERATOR_LOCATION })).toHaveCount(0);
 
-      // Negatif tanggal LKH: kemarin bukan hari layanan (atau di luar kontrak bila hari ini tanggal 1), besok, dan > 3 hari lalu.
-      await startLkh(operator, location, isoDate(-1));
-      await expect(toast(operator, /Tanggal ini bukan hari layanan kontrak\.|Tanggal berada di luar masa kontrak\./)).toBeVisible();
-      await startLkh(operator, location, isoDate(1));
-      await expect(toast(operator, 'LKH tidak dapat diisi untuk tanggal yang akan datang.')).toBeVisible();
-      await startLkh(operator, location, isoDate(-5));
-      await expect(toast(operator, 'LKH hanya dapat diisi paling lama 3 hari ke belakang.')).toBeVisible();
+      // Tanggal LKH tidak dapat dipilih: selalu hari ini (tidak boleh mundur atau maju).
+      await operator.goto('/dashboard/lkh');
+      await expect(operator.locator('#lkh-date')).toContainText('(hari ini)');
+      await expect(operator.locator('input[type="date"]')).toHaveCount(0);
 
       // Hari layanan: LKH terbuka.
-      await startLkh(operator, location, isoDate(0));
+      await startLkh(operator, location);
       await expect(operator.getByText('25 baris belum diisi')).toBeVisible();
       const reportId = new URL(operator.url()).searchParams.get('report');
       expect(reportId).not.toBeNull();
@@ -123,7 +119,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await expect(operator.locator('.lkh-badge')).toHaveText('Dikirim');
 
       // LKH tanggal yang sama tidak dobel: membuka lagi menampilkan LKH yang sudah dikirim.
-      await startLkh(operator, location, isoDate(0));
+      await startLkh(operator, location);
       await expect(operator).toHaveURL(new RegExp(`report=${reportId}`));
       await expect(operator.getByRole('button', { name: 'Kirim', exact: true })).toHaveCount(0);
 

@@ -32,14 +32,7 @@ class StartDailyReportService
 
             DailyReportGuard::ensureServiceRunning($contract);
 
-            $today = now()->startOfDay();
-            if ($date->gt($today)) {
-                throw new DomainException('LKH tidak dapat diisi untuk tanggal yang akan datang.');
-            }
-
-            if ($date->lt($today->copy()->subDays(DailyReportGuard::MAX_BACKDATE_DAYS))) {
-                throw new DomainException('LKH hanya dapat diisi paling lama '.DailyReportGuard::MAX_BACKDATE_DAYS.' hari ke belakang.');
-            }
+            DailyReportGuard::ensureToday($date);
 
             $period = $contract->periodOn($date);
             if ($period === null) {

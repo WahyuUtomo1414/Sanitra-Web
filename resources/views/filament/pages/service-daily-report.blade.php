@@ -22,9 +22,9 @@
                         @endforeach
                     </select>
 
-                    <label class="lkh-label" for="lkh-date">Tanggal</label>
-                    <input id="lkh-date" type="date" class="lkh-input" wire:model="reportDate"
-                           max="{{ today()->toDateString() }}" min="{{ today()->subDays(\App\Services\ServiceContract\DailyReportGuard::MAX_BACKDATE_DAYS)->toDateString() }}">
+                    {{-- LKH hanya untuk hari ini (DailyReportGuard::ensureToday); tanggal tidak dapat dipilih. --}}
+                    <div class="lkh-label">Tanggal</div>
+                    <div id="lkh-date" class="lkh-muted">{{ today()->locale('id')->translatedFormat('l, d F Y') }} (hari ini)</div>
 
                     @if ($suspendedMessage = $this->selectedContractBlockedMessage())
                         <div class="lkh-alert">{{ $suspendedMessage }}</div>
@@ -45,6 +45,9 @@
                         <span class="lkh-muted">Tersimpan {{ $savedAt }}</span>
                     @endif
                 </div>
+                @if (\App\Services\ServiceContract\DailyReportGuard::isFillingClosed($report))
+                    <div class="lkh-alert">Batas pengisian sudah lewat. LKH hanya dapat diisi dan dikirim pada tanggalnya sendiri.</div>
+                @endif
                 @if ($report->statusEnum()?->value === 'rejected' && $report->rejected_reason)
                     <div class="lkh-alert">Ditolak{{ $report->rejectedBy ? ' oleh '.$report->rejectedBy->name : ' Supervisor' }}: {{ $report->rejected_reason }}</div>
                 @endif

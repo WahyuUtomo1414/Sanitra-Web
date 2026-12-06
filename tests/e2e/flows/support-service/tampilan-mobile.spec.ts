@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { openTab, rolePage } from '../helpers/project-helpers';
-import { SEEDED_CLOSABLE_LOCATION, isoDate, openContractByLocation, startLkh } from '../helpers/service-helpers';
+import { SEEDED_CLOSABLE_LOCATION, openContractByLocation, startLkh } from '../helpers/service-helpers';
 
 // UI/UX Support Service di layar kecil sampai sedang: tanpa geser horizontal halaman, tombol LKH cukup besar untuk
 // disentuh, dan screenshot tiap halaman dilampirkan ke laporan untuk ditinjau. Ditulis 5 Desember 2026.
@@ -61,7 +61,7 @@ test.describe('Support Service — tampilan layar kecil dan sedang', () => {
         expect(await smallTapTargets(operator)).toEqual([]);
         await snapshot(operator, testInfo, `${viewport.name}-lkh-awal`);
 
-        await startLkh(operator, SEEDED_CLOSABLE_LOCATION, isoDate(0));
+        await startLkh(operator, SEEDED_CLOSABLE_LOCATION);
         await expect(operator.locator('.lkh-row').first()).toBeVisible();
         await expectNoHorizontalScroll(operator);
         expect(await smallTapTargets(operator)).toEqual([]);

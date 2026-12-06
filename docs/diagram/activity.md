@@ -170,7 +170,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     d1["[Operator, HP] Isi LKH:<br/>pilih kontrak dan tanggal"]
-    d1 --> d2{"Bukan masa depan, maks. 3 hari ke belakang,<br/>hari layanan, operator bertugas,<br/>project tidak Terkendala?"}
+    d1 --> d2{"Tanggal hari ini (tidak mundur/maju),<br/>hari layanan, operator bertugas,<br/>project tidak Terkendala?"}
     d2 -- Tidak --> d3["Ditolak dengan pesan"]
     d2 -- Ya --> d4["[Operator] Isi kondisi N/K/R dan status S/B,<br/>keterangan wajib untuk K/R,<br/>Pekerjaan Lain, foto/hasil lab"]
     d4 --> d5["[Operator] Kirim LKH: Dikirim"]

@@ -56,8 +56,6 @@ class ServiceDailyReportPage extends Page
 
     public ?int $contractId = null;
 
-    public string $reportDate = '';
-
     public string $notes = '';
 
     /** @var array<int, array<string, mixed>> */
@@ -76,8 +74,6 @@ class ServiceDailyReportPage extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-
-        $this->reportDate = today()->toDateString();
 
         if ($this->reportId !== null) {
             $this->loadReport();
@@ -132,7 +128,7 @@ class ServiceDailyReportPage extends Page
         }
 
         try {
-            $report = app(StartDailyReportService::class)->execute($contract, $this->reportDate, $employee);
+            $report = app(StartDailyReportService::class)->execute($contract, today(), $employee);
         } catch (DomainException|ValidationException $exception) {
             $this->fail($this->message($exception));
 
@@ -286,7 +282,9 @@ class ServiceDailyReportPage extends Page
 
     public function isEditable(): bool
     {
-        return (bool) $this->report()?->statusEnum()?->isEditable();
+        $report = $this->report();
+
+        return $report !== null && (bool) $report->statusEnum()?->isEditable() && ! DailyReportGuard::isFillingClosed($report);
     }
 
     /** Baris belum lengkap: kondisi/status kosong, atau pekerjaan Lain-lain tanpa nama (baris itu tidak disimpan). */
@@ -392,7 +390,6 @@ class ServiceDailyReportPage extends Page
         }
 
         $this->contractId = $report->contract_id;
-        $this->reportDate = $report->report_date->toDateString();
         $this->notes = (string) $report->notes;
         $this->rows = $report->details()->with('checklistItem')->get()
             ->map(fn (TransServiceDailyDt $detail): array => [

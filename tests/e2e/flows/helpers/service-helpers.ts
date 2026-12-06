@@ -103,12 +103,11 @@ export function periodRow(page: Page, term: string): Locator {
   return page.locator('tr.fi-ta-row').filter({ has: page.getByRole('cell', { name: term, exact: true }) });
 }
 
-/** Operator memilih kontrak dan tanggal lalu menekan Isi LKH. */
-export async function startLkh(operator: Page, location: string, date: string): Promise<void> {
+/** Operator memilih kontrak lalu menekan Isi LKH. Tanggal selalu hari ini (LKH hanya diisi pada hari yang sama). */
+export async function startLkh(operator: Page, location: string): Promise<void> {
   await operator.goto('/dashboard/lkh');
   const value = await operator.locator('#lkh-contract option', { hasText: location }).getAttribute('value');
   await operator.locator('#lkh-contract').selectOption(value ?? '');
-  await operator.locator('#lkh-date').fill(date);
   await operator.getByRole('button', { name: 'Isi LKH', exact: true }).click();
 }
 

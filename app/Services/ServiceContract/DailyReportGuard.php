@@ -5,11 +5,13 @@ namespace App\Services\ServiceContract;
 use App\Enums\RoleName;
 use App\Enums\Status\ProjectStatus;
 use App\Enums\Status\ServiceContractStatus;
+use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Models\TransServiceContract;
 use App\Models\TransServiceDailyHd;
 use App\Models\TransServicePeriod;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use DomainException;
 
 /**
@@ -17,8 +19,31 @@ use DomainException;
  */
 final class DailyReportGuard
 {
-    /** Batas pengisian LKH untuk tanggal yang terlewat (pertanyaan terbuka Q3, bawaan 3 hari). */
-    public const MAX_BACKDATE_DAYS = 3;
+    public const PAST_DATE_MESSAGE = 'LKH hanya dapat diisi pada hari yang sama. Tanggal yang sudah lewat tidak dapat diisi.';
+
+    /**
+     * LKH hanya diisi pada tanggalnya sendiri (keputusan pemilik project, 6 Desember 2026): tidak boleh mundur atau maju.
+     * Hari layanan yang terlewat dibiarkan tanpa LKH.
+     */
+    public static function ensureToday(CarbonInterface $date): void
+    {
+        if ($date->isSameDay(today())) {
+            return;
+        }
+
+        throw new DomainException($date->isAfter(today())
+            ? 'LKH tidak dapat diisi untuk tanggal yang akan datang.'
+            : self::PAST_DATE_MESSAGE);
+    }
+
+    /**
+     * Draft yang tanggalnya sudah lewat tidak dapat diisi atau dikirim lagi. LKH Ditolak tetap boleh diperbaiki karena
+     * isinya sudah dikirim tepat waktu.
+     */
+    public static function isFillingClosed(TransServiceDailyHd $report): bool
+    {
+        return $report->statusEnum() === ServiceDailyStatus::Draft && ! $report->report_date->isToday();
+    }
 
     public static function ensureServiceRunning(TransServiceContract $contract): void
     {
