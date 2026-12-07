@@ -6,7 +6,7 @@
         $emptyCount = $this->emptyCount();
     @endphp
 
-    <div class="lkh">
+    <div class="lkh {{ $report !== null ? 'lkh-wide' : '' }}">
         @if ($report === null)
             {{-- Langkah 1: pilih kontrak dan tanggal --}}
             <div class="lkh-card">
@@ -53,6 +53,13 @@
                 @endif
             </div>
 
+            {{-- Arti kode tombol, sama dengan legenda di lembar Excel LKH. --}}
+            <div class="lkh-card lkh-legend">
+                <div class="lkh-legend-row"><span class="lkh-legend-title">Kondisi</span><span><b>N</b> Normal · <b>K</b> Kurang · <b>R</b> Rusak</span></div>
+                <div class="lkh-legend-row"><span class="lkh-legend-title">Status</span><span><b>S</b> Sudah · <b>B</b> Belum dikerjakan</span></div>
+                <div class="lkh-muted">Keterangan wajib diisi bila Kurang atau Rusak; untuk baris lain boleh diisi bila perlu.</div>
+            </div>
+
             @if ($editable)
                 <button type="button" class="lkh-btn lkh-btn-soft lkh-block" wire:click="fillAllNormal">Semua Normal &amp; Sudah</button>
             @endif
@@ -70,6 +77,7 @@
                     @if ($editable && $groupKey !== 'D')
                         <button type="button" class="lkh-mini" wire:click="fillAllNormal('{{ $groupKey }}')">Grup ini Normal &amp; Sudah</button>
                     @endif
+                    <div class="lkh-cols" aria-hidden="true"><span>Pekerjaan</span><span>Kondisi</span><span>Status</span><span>Keterangan</span></div>
 
                     @foreach ($group['rows'] as $index => $row)
                         <div class="lkh-row" wire:key="row-{{ $index }}-{{ $row['id'] ?? 'new' }}">
@@ -85,6 +93,7 @@
                                 <div class="lkh-task">{{ $row['task_name'] }}</div>
                             @endif
 
+                            <div class="lkh-seg-labels"><span>Kondisi</span><span>Status</span></div>
                             <div class="lkh-seg" role="group" aria-label="Kondisi {{ $row['task_name'] }}">
                                 @foreach (['N' => 'Normal', 'K' => 'Kurang', 'R' => 'Rusak'] as $code => $label)
                                     <button type="button" title="{{ $label }}" aria-pressed="{{ $row['condition'] === $code ? 'true' : 'false' }}"
@@ -99,12 +108,11 @@
                                 @endforeach
                             </div>
 
-                            @if (in_array($row['condition'], ['K', 'R'], true) || filled($row['hint']) || filled($row['remarks']))
-                                <input type="text" class="lkh-input lkh-remarks"
-                                       placeholder="{{ $row['hint'] ?: 'Keterangan (wajib untuk Kurang/Rusak)' }}"
-                                       aria-label="Keterangan {{ $row['task_name'] }}" maxlength="{{ \App\Services\ServiceContract\SaveDailyReportService::MAX_TEXT_LENGTH }}"
-                                       wire:model.live.debounce.800ms="rows.{{ $index }}.remarks" @disabled(! $editable)>
-                            @endif
+                            @php $remarksRequired = in_array($row['condition'], ['K', 'R'], true); @endphp
+                            <input type="text" class="lkh-input lkh-remarks {{ $remarksRequired && blank($row['remarks']) ? 'is-required' : '' }}"
+                                   placeholder="{{ $row['hint'] ?: ($remarksRequired ? 'Keterangan (wajib)' : 'Keterangan (opsional)') }}"
+                                   aria-label="Keterangan {{ $row['task_name'] }}" maxlength="{{ \App\Services\ServiceContract\SaveDailyReportService::MAX_TEXT_LENGTH }}"
+                                   wire:model.live.debounce.800ms="rows.{{ $index }}.remarks" @disabled(! $editable)>
                         </div>
                     @endforeach
 
@@ -190,10 +198,29 @@
         .lkh-c-K.is-on { background: #d97706; border-color: #d97706; color: #fff; }
         .lkh-c-R.is-on, .lkh-s-B.is-on { background: #b91c1c; border-color: #b91c1c; color: #fff; }
         .lkh-remarks { margin-top: 0.5rem; }
+        .lkh-remarks.is-required { border-color: #d97706; box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+        .lkh-cols { display: none; }
+        .lkh-seg-labels { display: flex; justify-content: space-between; margin-top: 0.45rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(113 113 122); }
+        .lkh-legend { display: grid; gap: 0.3rem; font-size: 0.85rem; }
+        .lkh-legend-row { display: flex; gap: 0.5rem; }
+        .lkh-legend-title { flex: 0 0 4.5rem; font-weight: 700; }
         .lkh-upload { position: relative; }
         .lkh-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
                    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid rgba(0,0,0,.1); font-weight: 600; }
         .dark .lkh-bar { background: #111827; border-color: rgba(255,255,255,.1); }
+        /* Layar lebar: satu baris per pekerjaan seperti lembar Excel (Pekerjaan | Kondisi | Status | Keterangan). */
+        @media (min-width: 1024px) {
+            .lkh.lkh-wide { max-width: 1100px; }
+            .lkh-wide .lkh-cols { display: grid; grid-template-columns: minmax(0, 1fr) 152px 104px minmax(240px, 0.9fr); gap: 1rem; margin-top: 0.6rem;
+                padding: 0.4rem 0; border-bottom: 1px solid rgba(0,0,0,.12); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(113 113 122); }
+            .lkh-wide .lkh-row { display: grid; grid-template-columns: minmax(0, 1fr) 272px minmax(240px, 0.9fr); gap: 1rem; align-items: center; margin-top: 0; padding: 0.5rem 0; }
+            .lkh-wide .lkh-row:first-of-type { border-top: 0; }
+            .lkh-wide .lkh-task { margin: 0; }
+            .lkh-wide .lkh-seg-labels { display: none; }
+            .lkh-wide .lkh-seg { margin: 0; }
+            .lkh-wide .lkh-seg-gap { flex: 0 0 1rem; }
+            .lkh-wide .lkh-remarks { margin: 0; }
+        }
         @media (min-width: 1024px) { .lkh-bar { left: auto; right: 1.5rem; bottom: 1.5rem; border-radius: 0.75rem; border: 1px solid rgba(0,0,0,.1); width: 420px; } }
     </style>
 </x-filament-panels::page>
