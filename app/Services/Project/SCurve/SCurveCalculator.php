@@ -10,7 +10,8 @@ use Carbon\CarbonImmutable;
  * - Minggu ke-n: start + 7(n−1) sampai start + 7n − 1, dipotong di akhir rentang.
  * - Rentang diperpanjang sampai max(selesai project, checked_at terakhir, hari ini bila berjalan).
  * - Rencana dibagi rata per hari tahap; kumulatif per akhir minggu; ≥ selesai project = 100.
- * - Realisasi = Σ bobot tahap dengan checked_at ≤ akhir minggu, hanya untuk minggu yang sudah dimulai.
+ * - Realisasi = Σ bobot tahap dengan checked_at ≤ akhir minggu, hanya untuk minggu yang sudah dimulai (per hari ini,
+ *   atau per checked_at terakhir bila lebih lambat: tanggal selesai masa depan hanya mungkin di mode uji).
  *
  * Contoh §4: project 1–28 Juli, tahap A 40 (1–14) dan B 60 (8–28) → rencana kumulatif
  * M1 = 40×7/14 = 20; M2 = 40 + 60×7/21 = 60; M3 = 40 + 60×14/21 = 80; M4 = 100.
@@ -38,8 +39,10 @@ class SCurveCalculator
         $today = $today->startOfDay();
 
         $rangeEnd = $projectEnd;
+        $actualUntil = $today;
         foreach ($actualStages as $actual) {
             $rangeEnd = $rangeEnd->max($actual['checked_at']->startOfDay());
+            $actualUntil = $actualUntil->max($actual['checked_at']->startOfDay());
         }
         if ($isRunning) {
             $rangeEnd = $rangeEnd->max($today);
@@ -61,7 +64,7 @@ class SCurveCalculator
                 : round((float) $this->plannedCumulative($plannedStages, $end), 2);
 
             $actualCumulative = null;
-            if ($start->lessThanOrEqualTo($today)) {
+            if ($start->lessThanOrEqualTo($actualUntil)) {
                 $actualCumulative = round((float) array_sum(array_map(
                     fn (array $actual): float => $actual['checked_at']->startOfDay()->lessThanOrEqualTo($end) ? (float) $actual['weight'] : 0.0,
                     $actualStages,
