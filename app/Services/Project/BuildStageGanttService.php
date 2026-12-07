@@ -22,10 +22,13 @@ use Illuminate\Support\Collection;
  *
  * @phpstan-type GanttBar array{offset: int, length: int}
  * @phpstan-type GanttRow array{id: int, parentId: ?int, number: string, name: string, isSub: bool, isParent: bool, weight: float, start: ?string, end: ?string, plan: ?GanttBar, actual: ?GanttBar, actualDone: bool, checkedAt: ?string, hasIssue: bool, issueInChild: bool, duration: int, points: list<string>}
- * @phpstan-type GanttData array{start: string, days: int, todayIndex: ?int, months: list<array{label: string, span: int}>, weeks: list<array{label: string, span: int}>, dayLabels: list<array{day: int, isSunday: bool}>, rows: list<GanttRow>, cumulative: list<array{label: string, span: int, plannedWeekly: ?float, planned: ?float, actual: ?float}>}
+ * @phpstan-type GanttData array{start: string, days: int, todayIndex: ?int, months: list<array{label: string, span: int}>, weeks: list<array{label: string, span: int}>, dayLabels: list<array{day: int, weekday: string, isWeekend: bool}>, rows: list<GanttRow>, cumulative: list<array{label: string, span: int, plannedWeekly: ?float, planned: ?float, actual: ?float}>}
  */
 class BuildStageGanttService
 {
+    /** Singkatan nama hari, indeks = Carbon dayOfWeek (0 = Minggu). */
+    private const WEEKDAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
     public function __construct(
         private BuildProjectSCurveService $sCurve,
         private SCurveCalculator $calculator,
@@ -215,9 +218,11 @@ class BuildStageGanttService
             'todayIndex' => $today->betweenIncluded($start, $end) ? $offset($today) : null,
             'months' => $this->months($start, $days),
             'weeks' => $this->weeks($days),
+            // Sabtu dan Minggu ditandai merah (hari libur kerja), nama hari disingkat: Sen, Sel, ...
             'dayLabels' => collect(range(0, $days - 1))->map(fn (int $index): array => [
                 'day' => $start->addDays($index)->day,
-                'isSunday' => $start->addDays($index)->isSunday(),
+                'weekday' => self::WEEKDAY_NAMES[$start->addDays($index)->dayOfWeek],
+                'isWeekend' => $start->addDays($index)->isWeekend(),
             ])->all(),
             'rows' => $rows,
             'cumulative' => $this->cumulative($days, $result, $withActual),

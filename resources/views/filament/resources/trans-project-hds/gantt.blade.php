@@ -30,7 +30,7 @@
         $leafRows = $rows->reject(fn ($row) => $row['isParent']);
         $unscheduled = $leafRows->filter(fn ($row) => $row['plan'] === null)->count();
         $dated = $rows->filter(fn ($row) => $row['start'] !== null);
-        $sundays = collect($gantt['dayLabels'])->keys()->filter(fn ($index) => $gantt['dayLabels'][$index]['isSunday'])->values();
+        $weekends = collect($gantt['dayLabels'])->keys()->filter(fn ($index) => $gantt['dayLabels'][$index]['isWeekend'])->values();
     @endphp
     <div
         @class(['sanitra-gantt', 'is-planning' => $showDates, 'is-editable' => $editableDates])
@@ -108,13 +108,13 @@
                         </div>
                         <div class="sanitra-gantt-band is-days" x-show="scale === 'day'">
                             @foreach ($gantt['dayLabels'] as $index => $day)
-                                <span @class(['is-sunday' => $day['isSunday'], 'is-today' => $index === $gantt['todayIndex']])>{{ $day['day'] }}</span>
+                                <span @class(['is-weekend' => $day['isWeekend'], 'is-today' => $index === $gantt['todayIndex']])><small>{{ $day['weekday'] }}</small>{{ $day['day'] }}</span>
                             @endforeach
                         </div>
                     </div>
                 </div>
 
-                {{-- Latar hari Minggu dan garis minggu/bulan sepanjang tabel (garis hari lewat latar setiap baris). --}}
+                {{-- Latar hari Sabtu/Minggu dan garis minggu/bulan sepanjang tabel (garis hari lewat latar setiap baris). --}}
                 @php
                     $weekLines = [];
                     $monthLines = [];
@@ -130,8 +130,8 @@
                     }
                 @endphp
                 <div class="sanitra-gantt-lines" aria-hidden="true">
-                    @foreach ($sundays as $index)
-                        <b class="is-sunday" style="left: calc(var(--gantt-left) + {{ $index }} * var(--gantt-day))"></b>
+                    @foreach ($weekends as $index)
+                        <b class="is-weekend" style="left: calc(var(--gantt-left) + {{ $index }} * var(--gantt-day))"></b>
                     @endforeach
                     @foreach ($weekLines as $line)
                         <i class="is-week" style="left: calc(var(--gantt-left) + {{ $line }} * var(--gantt-day) - 1px)"></i>
@@ -334,8 +334,8 @@
             .sanitra-gantt-lines > i { position: absolute; inset-block: 0; inline-size: 1px; background: rgb(212 212 216); }
             .sanitra-gantt-lines > i.is-month { background: rgb(113 113 122); }
             .sanitra-gantt-lines > i.is-today { inline-size: 2px; background: rgb(22 163 74); z-index: 1; }
-            .sanitra-gantt-lines > b.is-sunday { position: absolute; inset-block: 0; inline-size: var(--gantt-day); background: rgb(254 242 242 / 0.8); }
-            .sanitra-gantt:not(.is-scale-day) .sanitra-gantt-lines > b.is-sunday { display: none; }
+            .sanitra-gantt-lines > b.is-weekend { position: absolute; inset-block: 0; inline-size: var(--gantt-day); background: rgb(254 242 242 / 0.8); }
+            .sanitra-gantt:not(.is-scale-day) .sanitra-gantt-lines > b.is-weekend { display: none; }
             .sanitra-gantt.is-scale-month .sanitra-gantt-lines > i.is-week { display: none; }
             .sanitra-gantt-head, .sanitra-gantt-row { position: relative; display: flex; border-block-end: 1px solid rgb(241 242 244); }
             .sanitra-gantt-head { position: sticky; top: 0; z-index: 4; background: rgb(250 250 250); font-weight: 600; border-block-end-color: rgb(212 212 216); }
@@ -376,7 +376,8 @@
             .sanitra-gantt-band > span { flex: 0 0 auto; overflow: hidden; white-space: nowrap; padding: 0.3rem 0.25rem; border-inline-end: 1px solid rgb(228 228 231); font-size: 0.7rem; text-align: center; }
             .sanitra-gantt-band.is-months > span { text-align: start; padding-inline: 0.6rem; font-size: 0.78rem; color: rgb(55 65 81); }
             .sanitra-gantt-band.is-days > span { inline-size: var(--gantt-day); padding: 0.4rem 0; font-weight: 400; color: rgb(113 113 122); border-inline-end: 0; }
-            .sanitra-gantt-band.is-days > span.is-sunday { color: rgb(220 38 38); }
+            .sanitra-gantt-band.is-days > span.is-weekend { color: rgb(220 38 38); }
+            .sanitra-gantt-band.is-days > span > small { display: block; font-size: 0.6rem; line-height: 1.1; }
             .sanitra-gantt-band.is-days > span.is-today { color: rgb(22 101 52); font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
             .sanitra-gantt-bar { position: absolute; z-index: 1; display: flex; align-items: center; overflow: hidden; white-space: nowrap; border-radius: 4px; font-size: 0.68rem; padding-inline: 0.3rem; color: rgb(30 58 138); }
             .sanitra-gantt-bar.is-plan { top: 0.35rem; block-size: 0.95rem; }
@@ -411,7 +412,7 @@
             .sanitra-gantt-footer .is-warning { margin-inline-start: auto; color: rgb(180 83 9); }
             .dark .sanitra-gantt-left, .dark .sanitra-gantt-head, .dark .sanitra-gantt-head .sanitra-gantt-left, .dark .sanitra-gantt-row.is-total, .dark .sanitra-gantt-row.is-total .sanitra-gantt-left, .dark .sanitra-gantt-menu { background-color: rgb(24 24 27); }
             .dark .sanitra-gantt-row.is-selected, .dark .sanitra-gantt-row.is-selected .sanitra-gantt-left { background-color: rgb(30 41 59); }
-            .dark .sanitra-gantt-lines > b.is-sunday { background: rgb(127 29 29 / 0.15); }
+            .dark .sanitra-gantt-lines > b.is-weekend { background: rgb(127 29 29 / 0.15); }
             .dark .sanitra-gantt-menu button { color: rgb(228 228 231); }
             .dark .sanitra-gantt-footer { background: rgb(39 39 42); }
             .dark .sanitra-gantt-footer b { color: rgb(244 244 245); }
