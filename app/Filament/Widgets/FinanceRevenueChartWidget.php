@@ -28,17 +28,20 @@ class FinanceRevenueChartWidget extends ChartWidget
 
     protected function getData(): array
     {
-        $months = collect(range(5, 0))->map(fn (int $i): Carbon => now()->subMonths($i));
+        $months = collect(range(5, 0))->map(fn (int $i): Carbon => now()->startOfMonth()->subMonths($i));
+        // Satu query untuk 6 bulan, lalu dijumlah per bulan di PHP (sama seperti MonthlyQuotationsChart).
+        $revenue = TransSalesPayment::whereRelation('status', 'code', PaymentStatus::Confirmed->value)
+            ->where('transaction_date', '>=', $months->first()->toDateString())
+            ->get(['transaction_date', 'amount'])
+            ->groupBy(fn (TransSalesPayment $payment): string => Carbon::parse($payment->transaction_date)->format('Y-m'))
+            ->map(fn ($payments): float => (float) $payments->sum('amount'));
 
         return [
             'labels' => $months->map(fn (Carbon $m): string => $m->translatedFormat('M Y'))->toArray(),
             'datasets' => [
                 [
                     'label' => 'Revenue (Rp)',
-                    'data' => $months->map(fn (Carbon $m): float => (float) TransSalesPayment::whereRelation('status', 'code', PaymentStatus::Confirmed->value)
-                        ->whereMonth('transaction_date', $m->month)
-                        ->whereYear('transaction_date', $m->year)
-                        ->sum('amount'))->toArray(),
+                    'data' => $months->map(fn (Carbon $m): float => (float) ($revenue[$m->format('Y-m')] ?? 0))->toArray(),
                     'backgroundColor' => 'rgba(22, 101, 52, 0.8)',
                     'borderColor' => 'rgb(22, 101, 52)',
                     'borderWidth' => 1,
