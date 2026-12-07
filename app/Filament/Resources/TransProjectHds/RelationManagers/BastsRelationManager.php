@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransProjectHds\RelationManagers;
 
 use App\Enums\Status\BastStatus;
+use App\Enums\Status\ProjectStatus;
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Models\TransBast;
 use Filament\Actions\Action;
@@ -11,7 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
-/** Daftar BAST milik project. Hanya untuk melihat; BAST dibuat lewat menu BAST. */
+/** Daftar BAST milik project. Tombol "Buat BAST" membuka form menu BAST dengan project ini sudah terpilih. */
 class BastsRelationManager extends RelationManager
 {
     protected static string $relationship = 'basts';
@@ -35,10 +36,17 @@ class BastsRelationManager extends RelationManager
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => BastStatus::from($state)->label())
                 ->color(fn (string $state): string => BastStatus::from($state)->color()),
-        ])->recordActions([
-            Action::make('viewBast')->label('Lihat')
-                ->authorize(fn (TransBast $record): bool => TransBastResource::canView($record))
-                ->url(fn (TransBast $record): string => TransBastResource::getUrl('view', ['record' => $record])),
-        ]);
+        ])->headerActions([
+            Action::make('createBast')->label('Buat BAST')->icon('heroicon-o-plus')
+                ->authorize(fn (): bool => TransBastResource::canCreate())
+                ->visible(fn (): bool => $this->getOwnerRecord()->status?->code !== ProjectStatus::Cancelled->value)
+                ->url(fn (): string => TransBastResource::getUrl('create', ['project' => $this->getOwnerRecord()->getKey()])),
+        ])->emptyStateDescription(fn (): ?string => TransBastResource::canCreate()
+            ? 'Belum ada BAST. Klik "Buat BAST" untuk membuat berita acara serah terima project ini.'
+            : null)->recordActions([
+                Action::make('viewBast')->label('Lihat')
+                    ->authorize(fn (TransBast $record): bool => TransBastResource::canView($record))
+                    ->url(fn (TransBast $record): string => TransBastResource::getUrl('view', ['record' => $record])),
+            ]);
     }
 }

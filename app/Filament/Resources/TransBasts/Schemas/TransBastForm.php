@@ -9,6 +9,7 @@ use App\Models\MsEmployee;
 use App\Models\TransBast;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
+use App\Services\Project\ProjectCompanyScope;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -89,7 +90,7 @@ class TransBastForm
 
     private static function projects(): Builder
     {
-        return TransProjectHd::query()->whereHas('status', fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)
+        return ProjectCompanyScope::apply(TransProjectHd::query())->whereHas('status', fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)
             ->where('code', '!=', ProjectStatus::Cancelled->value))
             // Support Service tidak memakai BAST (bukti pekerjaan: Laporan Pemeliharaan per periode).
             ->whereHas('projectType', fn (Builder $query) => $query->where('category', '!=', ProjectCategory::SupportService->value));
