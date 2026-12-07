@@ -20,6 +20,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,6 +38,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Lazy loading (N+1) hanya dicatat di log saat development lokal, tidak melempar error, supaya query
+        // berulang cepat ketahuan. Staging, production, dan E2E tidak terpengaruh.
+        Model::preventLazyLoading($this->app->isLocal());
+        Model::handleLazyLoadingViolationUsing(function (Model $model, string $relation): void {
+            static $reported = [];
+            $key = $model::class.'::'.$relation;
+            if (! isset($reported[$key])) {
+                $reported[$key] = true;
+                Log::warning('Lazy loading: '.$key);
+            }
+        });
+
         MsCompany::observe(MsCompanyObserver::class);
         MsEmployee::observe(MsEmployeeObserver::class);
         TransProjectDt::observe(TransProjectDtObserver::class);
