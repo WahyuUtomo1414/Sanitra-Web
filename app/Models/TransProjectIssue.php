@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Status\ProjectIssueStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransProjectIssueFactory;
 use DomainException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransProjectIssue extends Model
 {
     /** @use HasFactory<TransProjectIssueFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_project_issue';
 

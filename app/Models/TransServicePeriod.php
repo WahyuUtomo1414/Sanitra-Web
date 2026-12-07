@@ -7,6 +7,7 @@ use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Enums\Status\TermStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class TransServicePeriod extends Model
 {
-    use AuditedBySoftDelete, SoftDeletes;
+    use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_service_period';
 

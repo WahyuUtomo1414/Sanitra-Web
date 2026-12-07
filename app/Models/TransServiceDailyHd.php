@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Status\ServiceDailyStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class TransServiceDailyHd extends Model
 {
-    use AuditedBySoftDelete, SoftDeletes;
+    use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_service_daily_hd';
 

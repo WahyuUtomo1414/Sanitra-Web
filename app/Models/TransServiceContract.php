@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ServiceType;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ use Illuminate\Support\Collection;
  */
 class TransServiceContract extends Model
 {
-    use AuditedBySoftDelete, SoftDeletes;
+    use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
 
     /** Nama hari ISO 1–7 untuk pilihan hari layanan Half Service. */
     public const DAY_NAMES = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];

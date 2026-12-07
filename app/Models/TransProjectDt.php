@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Status\ProjectStageStatus;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\HasTwoLevelStages;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransProjectDtFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransProjectDt extends Model
 {
     /** @use HasFactory<TransProjectDtFactory> */
-    use AuditedBySoftDelete, HasFactory, HasTwoLevelStages, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, HasTwoLevelStages, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_project_dt';
 

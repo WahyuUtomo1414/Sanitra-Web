@@ -7,6 +7,7 @@ use App\Enums\Status\PlanningStatus;
 use App\Enums\Status\ProjectIssueStatus;
 use App\Enums\Status\TermStatus;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransProjectHdFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransProjectHd extends Model
 {
     /** @use HasFactory<TransProjectHdFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_project_hd';
 

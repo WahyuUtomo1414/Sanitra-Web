@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransBastFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransBast extends Model
 {
     /** @use HasFactory<TransBastFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_bast';
 

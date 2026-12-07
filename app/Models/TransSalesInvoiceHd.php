@@ -6,6 +6,7 @@ use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\PaymentStatus;
 use App\Enums\VatType;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransSalesInvoiceHdFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransSalesInvoiceHd extends Model
 {
     /** @use HasFactory<TransSalesInvoiceHdFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_sales_invoice_hd';
 

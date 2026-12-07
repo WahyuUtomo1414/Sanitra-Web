@@ -7,6 +7,7 @@ use App\Enums\Status\OrderStatus;
 use App\Enums\Status\TermStatus;
 use App\Enums\VatType;
 use App\Traits\AuditedBySoftDelete;
+use App\Traits\LogsMasterActivity;
 use Database\Factories\TransSalesOrderHdFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransSalesOrderHd extends Model
 {
     /** @use HasFactory<TransSalesOrderHdFactory> */
-    use AuditedBySoftDelete, HasFactory, SoftDeletes;
+    use AuditedBySoftDelete, HasFactory, LogsMasterActivity, SoftDeletes;
 
     protected $table = 'trans_sales_order_hd';
 
