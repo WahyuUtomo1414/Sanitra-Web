@@ -11,11 +11,21 @@ use App\Models\TransProjectPlanningHd;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
 
 class ViewTransProjectHd extends ViewRecord
 {
     protected static string $resource = TransProjectHdResource::class;
+
+    /**
+     * Relasi yang dibaca berulang oleh tombol header, infolist, ringkasan, dan Gantt dimuat sekali di sini
+     * (laporan analisa 6 Des §1.1). `refresh()` ikut memuat ulang relasi ini.
+     */
+    protected function resolveRecord(int|string $key): Model
+    {
+        return parent::resolveRecord($key)->loadMissing(['status', 'projectType', 'finalPlanning.status', 'planning.status']);
+    }
 
     /** Dipicu relation manager Tahap: progres, status, dan aksi header ikut diperbarui tanpa memuat ulang halaman. */
     #[On('project-updated')]
@@ -100,6 +110,6 @@ class ViewTransProjectHd extends ViewRecord
             return null;
         }
 
-        return $this->record->planning()->with('status')->first();
+        return $this->record->planning;
     }
 }

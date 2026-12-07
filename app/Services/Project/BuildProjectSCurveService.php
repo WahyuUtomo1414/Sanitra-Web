@@ -28,12 +28,12 @@ class BuildProjectSCurveService
 
     public function execute(TransProjectHd $project, ?CarbonImmutable $today = null): SCurveResult
     {
-        if (! $project->isConstruction() || ! $project->hasFinalPlanning()) {
+        $planning = $project->isConstruction() ? $project->currentFinalPlanning() : null;
+        if ($planning === null) {
             throw new DomainException('Kurva S membutuhkan planning final.');
         }
 
         $today ??= CarbonImmutable::today();
-        $planning = $project->finalPlanning()->firstOrFail();
 
         $planned = $this->plannedStages($planning);
 
@@ -83,7 +83,7 @@ class BuildProjectSCurveService
      */
     public function baselinePlanned(TransProjectHd $project, ?CarbonImmutable $today = null): ?array
     {
-        $final = $project->finalPlanning()->first();
+        $final = $project->currentFinalPlanning();
         $baseline = $project->baselinePlanning()->first();
 
         if ($final === null || $baseline === null || $final->is($baseline)) {

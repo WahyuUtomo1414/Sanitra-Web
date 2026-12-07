@@ -106,7 +106,7 @@ class BuildStageGanttService
      */
     public function summary(TransProjectHd $project, ?CarbonImmutable $today = null): array
     {
-        $planning = $project->planning()->with('status')->first();
+        $planning = $project->loadMissing('planning.status')->planning;
         $stages = $project->stages()->with('status')->orderBy('sequence')->get();
         $result = $project->hasFinalPlanning() ? $this->sCurve->execute($project, $today) : null;
 

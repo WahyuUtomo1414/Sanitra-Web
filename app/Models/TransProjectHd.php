@@ -155,9 +155,19 @@ class TransProjectHd extends Model
         return $this->hasOne(TransProjectPlanningHd::class, 'project_hd_id')->oldestOfMany('version');
     }
 
+    /**
+     * Pakai relasi `finalPlanning` bila sudah dimuat (halaman View Project memuatnya sekali), supaya pengecekan
+     * berulang di tombol, infolist, Gantt, dan Kurva S tidak menjadi query baru.
+     */
     public function hasFinalPlanning(): bool
     {
-        return $this->finalPlanning()->exists();
+        return $this->relationLoaded('finalPlanning') ? $this->finalPlanning !== null : $this->finalPlanning()->exists();
+    }
+
+    /** Planning final terbaru; memakai relasi yang sudah dimuat bila ada. */
+    public function currentFinalPlanning(): ?TransProjectPlanningHd
+    {
+        return $this->relationLoaded('finalPlanning') ? $this->finalPlanning : $this->finalPlanning()->first();
     }
 
     public function hasBilledTerm(): bool

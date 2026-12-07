@@ -37,7 +37,7 @@ class TransProjectHdInfolist
                 TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
             ]),
             Section::make('Ringkasan Konstruksi')->columnSpanFull()
-                ->visible(fn (TransProjectHd $record): bool => $record->isConstruction() && $record->planning()->exists())
+                ->visible(fn (TransProjectHd $record): bool => $record->isConstruction() && $record->planning !== null)
                 ->schema([
                     View::make('filament.resources.trans-project-hds.construction-summary')
                         ->viewData(fn (TransProjectHd $record): array => ['summary' => app(BuildStageGanttService::class)->summary($record)]),
