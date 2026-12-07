@@ -23,7 +23,7 @@ class ProjectSCurveChart extends ChartWidget
 
     protected ?string $pollingInterval = null;
 
-    protected ?string $maxHeight = '360px';
+    protected ?string $maxHeight = '400px';
 
     protected int|string|array $columnSpan = 'full';
 
@@ -99,11 +99,27 @@ class ProjectSCurveChart extends ChartWidget
 
         return RawJs::make(<<<JS
             {
-                scales: { y: { min: 0, max: 100, ticks: { stepSize: 25 } } },
+                layout: { padding: { top: 18, right: 12 } },
+                datasets: { line: { clip: false } },
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        ticks: { stepSize: 25, padding: 8, callback: (value) => value + '%' },
+                        grid: {
+                            color: (context) => context.tick?.value === 100 ? 'rgba(22, 163, 74, 0.45)' : 'rgba(148, 163, 184, 0.25)',
+                            lineWidth: (context) => context.tick?.value === 100 ? 1.5 : 1,
+                        },
+                    },
+                    x: { grid: { display: false } },
+                },
                 plugins: {
-                    legend: { display: true, position: 'bottom' },
+                    legend: { display: true, position: 'bottom', labels: { padding: 16 } },
                     tooltip: {
                         callbacks: {
+                            label: (item) => item.dataset.type === 'bar'
+                                ? 'Ada periode kendala'
+                                : item.dataset.label + ': ' + Number(item.parsed.y).toFixed(1).replace('.0', '') + '%',
                             afterBody: (items) => {
                                 const week = {$works}[items[0]?.dataIndex];
                                 if (! week) { return []; }
