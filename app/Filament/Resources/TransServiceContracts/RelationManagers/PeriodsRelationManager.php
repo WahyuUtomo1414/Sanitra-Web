@@ -16,6 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -37,6 +38,12 @@ class PeriodsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            // Label pembayaran dan jumlah LKH terverifikasi dihitung dari data yang dimuat sekali per halaman.
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with(['term.status', 'term.invoiceDetails.invoice.status'])
+                ->withCount(['dailyReports as verified_reports_count' => fn (Builder $reports): Builder => $reports->whereHas('status', fn (Builder $status): Builder => $status
+                    ->where('type', ServiceDailyStatus::type()->value)
+                    ->where('code', ServiceDailyStatus::Verified->value))]))
             ->defaultSort('period_no')
             ->paginated([12, 24, 'all'])
             ->defaultPaginationPageOption(12)
@@ -117,7 +124,7 @@ class PeriodsRelationManager extends RelationManager
             $serviceDays += $contract->isServiceDay($date) ? 1 : 0;
         }
 
-        $verified = $period->dailyReports()->whereHas('status', fn ($query) => $query
+        $verified = $period->verified_reports_count ?? $period->dailyReports()->whereHas('status', fn ($query) => $query
             ->where('type', ServiceDailyStatus::type()->value)
             ->where('code', ServiceDailyStatus::Verified->value))->count();
 

@@ -85,7 +85,8 @@ class TransSalesOrderHd extends Model
 
     public function paymentSummary(): string
     {
-        $terms = $this->terms()->with('status')->get();
+        // Daftar SO memuat terms.status sekali untuk satu halaman; di tempat lain tetap query segar.
+        $terms = $this->relationLoaded('terms') ? $this->terms : $this->terms()->with('status')->get();
 
         if ($terms->isEmpty()) {
             return 'Belum Dibayar';

@@ -85,7 +85,8 @@ class TransServicePeriod extends Model
     /** Status bayar dibaca dari termin dan invoice-nya: Belum Ditagih, Belum Dibayar, atau Lunas. */
     public function paymentLabel(): string
     {
-        $term = $this->term()->with(['status', 'invoiceDetails.invoice.status'])->first();
+        // Tabel Periode Layanan memuat relasi ini sekali per halaman; di tempat lain tetap query segar.
+        $term = $this->relationLoaded('term') ? $this->term : $this->term()->with(['status', 'invoiceDetails.invoice.status'])->first();
 
         if ($term?->status?->code === TermStatus::Paid->value) {
             return 'Lunas';

@@ -21,6 +21,7 @@ class TransSalesOrderHdsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['terms.status', 'status']))
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('code')->label('Nomor')->searchable()->sortable(),
