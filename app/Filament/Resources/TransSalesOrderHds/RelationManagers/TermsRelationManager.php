@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransSalesOrderHds\RelationManagers;
 
+use App\Enums\ProjectCategory;
 use App\Enums\Status\TermStatus;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\TransSalesTerm;
@@ -44,9 +45,11 @@ class TermsRelationManager extends RelationManager
                         TextEntry::make('term_name')->label('Termin'),
                         TextEntry::make('sequence')->label('Urutan'),
                         TextEntry::make('percentage')->label('Persentase')->suffix('%'),
-                        TextEntry::make('progress_threshold')->label('Threshold Progress')->suffix('%'),
+                        TextEntry::make('progress_threshold')->label('Threshold Progress')->suffix('%')
+                            ->hidden(fn (): bool => $this->isMonthly()),
                         TextEntry::make('is_retention')->label('Retensi')
-                            ->formatStateUsing(fn (bool $state): string => $state ? 'Ya' : 'Tidak'),
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Ya' : 'Tidak')
+                            ->hidden(fn (): bool => $this->isMonthly()),
                         TextEntry::make('amount')->label('Nilai')
                             ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                         TextEntry::make('status.name')->label('Status')->badge()
@@ -65,11 +68,13 @@ class TermsRelationManager extends RelationManager
                 TextColumn::make('sequence')->label('Urutan')->sortable(),
                 TextColumn::make('term_name')->label('Termin')->searchable(),
                 TextColumn::make('percentage')->label('Persentase')->formatStateUsing(fn ($state): string => TermPercentage::format($state)),
-                TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
+                TextColumn::make('progress_threshold')->label('Threshold')->suffix('%')
+                    ->hidden(fn (): bool => $this->isMonthly()),
                 IconColumn::make('is_retention')->label('Retensi')->boolean()
                     ->trueIcon('heroicon-o-check-circle')->trueColor('warning')
                     ->falseIcon('heroicon-o-minus')->falseColor('gray')
-                    ->visibleFrom('md'),
+                    ->visibleFrom('md')
+                    ->hidden(fn (): bool => $this->isMonthly()),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('status.name')->label('Status')->badge()
@@ -91,5 +96,11 @@ class TermsRelationManager extends RelationManager
                         return $record;
                     }),
             ]);
+    }
+
+    /** Sales Order Support Service: termin bulanan tanpa threshold progres dan tanpa retensi. */
+    private function isMonthly(): bool
+    {
+        return $this->getOwnerRecord()->loadMissing('projectType')->projectType?->category === ProjectCategory::SupportService;
     }
 }

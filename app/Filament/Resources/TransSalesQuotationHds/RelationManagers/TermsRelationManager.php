@@ -62,11 +62,13 @@ class TermsRelationManager extends RelationManager
                 TextColumn::make('sequence')->label('Urutan')->sortable(),
                 TextColumn::make('term_name')->label('Termin')->searchable(),
                 TextColumn::make('percentage')->label('Persentase')->formatStateUsing(fn ($state): string => TermPercentage::format($state)),
-                TextColumn::make('progress_threshold')->label('Threshold')->suffix('%'),
+                TextColumn::make('progress_threshold')->label('Threshold')->suffix('%')
+                    ->hidden(fn (): bool => $this->isMonthly()),
                 IconColumn::make('is_retention')->label('Retensi')->boolean()
                     ->trueIcon('heroicon-o-check-circle')->trueColor('warning')
                     ->falseIcon('heroicon-o-minus')->falseColor('gray')
-                    ->visibleFrom('md'),
+                    ->visibleFrom('md')
+                    ->hidden(fn (): bool => $this->isMonthly()),
                 TextColumn::make('amount')->label('Nilai')
                     ->formatStateUsing(fn (int|float|string|null $state): string => IndonesianMoneyFormatter::formatRupiah($state)),
                 TextColumn::make('status.name')->label('Status')->badge(),
