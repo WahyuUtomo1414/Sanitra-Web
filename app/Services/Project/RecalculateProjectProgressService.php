@@ -26,7 +26,7 @@ class RecalculateProjectProgressService
                     ? 0
                     : intdiv($contract->closedPeriodCount() * 100, $contract->period_count);
 
-                $project->update(['progress_percentage' => $after]);
+                $project->update(['progress_percentage' => $after, 'progress_exact' => $after]);
 
                 return ['before' => $before, 'after' => $after];
             }
@@ -37,7 +37,10 @@ class RecalculateProjectProgressService
                 ? $this->constructionProgress($project, $completedId)
                 : (int) $project->stages()->where('status_id', $completedId)->sum('progress_weight');
 
-            $project->update(['progress_percentage' => $after]);
+            // Konsultan memakai nilai bulat yang sama, jadi progress_exact dihitung setelah kolom bulat diisi.
+            $project->progress_percentage = $after;
+            $project->progress_exact = $project->computeExactProgress();
+            $project->save();
 
             return ['before' => $before, 'after' => $after];
         });

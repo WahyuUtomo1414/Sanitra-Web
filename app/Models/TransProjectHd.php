@@ -33,6 +33,7 @@ class TransProjectHd extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'progress_percentage' => 'integer',
+            'progress_exact' => 'float',
         ];
     }
 
@@ -57,10 +58,19 @@ class TransProjectHd extends Model
     }
 
     /**
-     * Progress untuk ditampilkan. Konstruksi: Σ bobot efektif sub yang selesai apa adanya (mis. 7,5),
-     * sedangkan kolom progress_percentage dibulatkan ke bawah untuk ambang termin. Alur lain memakai kolomnya.
+     * Progress untuk ditampilkan dan diurutkan: kolom progress_exact (desimal, mis. 7,5) yang diperbarui
+     * RecalculateProjectProgressService. Kolom progress_percentage dibulatkan ke bawah untuk ambang termin.
      */
     public function displayProgress(): float
+    {
+        return (float) $this->progress_exact;
+    }
+
+    /**
+     * Hitung progres tepat dari tahap. Konstruksi: Σ bobot efektif sub yang selesai apa adanya; jenis lain
+     * sama dengan kolom bulatnya. Dipakai saat menyimpan progres, bukan saat menampilkan.
+     */
+    public function computeExactProgress(): float
     {
         if (! $this->isConstruction()) {
             return (float) $this->progress_percentage;

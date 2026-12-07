@@ -44,7 +44,7 @@ class ActiveProjectsTable extends TableWidget
                 TextColumn::make('project_name')->label('Nama Project')->wrap(),
                 TextColumn::make('client.name')->label('Klien'),
                 TextColumn::make('projectType.display_name')->label('Tipe'),
-                TextColumn::make('progress_percentage')->label('Progress')
+                TextColumn::make('progress_exact')->label('Progress')
                     ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%'),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())

@@ -39,7 +39,7 @@ class TeknisStatsWidget extends BaseWidget
         $blockedProjects = ProjectCompanyScope::apply(TransProjectHd::query())->whereRelation('status', 'code', ProjectStatus::Blocked->value)->count();
         $blockedStages = ProjectCompanyScope::apply(TransProjectDt::query(), 'project')->whereRelation('status', 'code', ProjectStageStatus::Blocked->value)->count();
         $avgProgress = (int) round(
-            $activeQuery->avg('progress_percentage') ?? 0
+            $activeQuery->avg('progress_exact') ?? 0
         );
         $completedThisMonth = ProjectCompanyScope::apply(TransProjectHd::query())->whereRelation('status', 'code', ProjectStatus::Completed->value)
             ->whereMonth('updated_at', now()->month)

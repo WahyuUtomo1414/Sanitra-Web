@@ -25,7 +25,7 @@ class TransProjectHdsTable
             TextColumn::make('client.name')->label('Klien')->searchable(),
             TextColumn::make('projectType.display_name')->label('Tipe Project'),
             TextColumn::make('picEmployee.name')->label('PIC'),
-            TextColumn::make('progress_percentage')->label('Progress')
+            TextColumn::make('progress_exact')->label('Progress')
                 ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%')->sortable(),
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())
