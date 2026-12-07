@@ -60,6 +60,7 @@ class UserForm
                         ->searchable()
                         ->preload()
                         ->unique(ignoreRecord: true)
+                        ->helperText('Wajib untuk semua akun kecuali Super Admin; akun tanpa karyawan aktif tidak bisa masuk.')
                         ->nullable(),
 
                     CheckboxList::make('roles')

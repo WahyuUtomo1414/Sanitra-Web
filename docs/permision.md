@@ -11,7 +11,7 @@
 - Nama role disimpan di enum `App\Enums\RoleName` (`SuperAdmin`, `Admin`, `Marketing`, `Finance`, `Teknis`, `Ppic`). Seeder dan guard di Filament memakai enum ini, bukan string literal, agar rename aman.
 - Filament Shield terpasang pada panel `dashboard`. Shield menghasilkan nama permission dari resource, page, dan widget. Format konfigurasi proyek adalah `Aksi:Subjek` dengan huruf Pascal, misalnya `ViewAny:TransSalesQuotationHd` dan `Create:Role`.
 - Policy resource memanggil `$authUser->can('Aksi:Subjek')`. Permission menentukan akses ke resource dan aksinya. Beberapa widget memakai pemeriksaan role langsung melalui `hasAnyRole()`.
-- `User::canAccessPanel()` saat ini selalu mengembalikan `true`; pembatasan menu dan aksi berasal dari policy/permission dan logika widget, bukan dari penolakan akses panel di method tersebut.
+- `User::canAccessPanel()` menolak akun tanpa karyawan atau dengan karyawan nonaktif (kecuali Super Admin). Pembatasan menu dan aksi selebihnya berasal dari policy/permission dan logika widget.
 - Shield dikonfigurasi dengan `super_admin.define_via_gate = false`. Artinya role `super_admin` mendapat permission yang diberikan secara eksplisit, bukan akses otomatis ke permission baru melalui Gate.
 
 ## 2. Kondisi pada snapshot database server

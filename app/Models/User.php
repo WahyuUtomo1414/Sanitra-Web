@@ -26,16 +26,17 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 
     /**
      * Akun nonaktif ditolak (SRS 3.1): pengguna yang terhubung ke employee nonaktif atau terhapus tidak bisa masuk,
-     * dan sesi yang masih terbuka ditolak pada request berikutnya. Pengguna tanpa employee dan Super Admin (agar
-     * pemilik tidak terkunci) tetap bisa masuk.
+     * dan sesi yang masih terbuka ditolak pada request berikutnya. Pengguna tanpa employee juga ditolak (L5); hanya
+     * Super Admin yang tetap bisa masuk tanpa employee agar pemilik tidak terkunci.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($this->employee_id === null || $this->hasRole(RoleName::SuperAdmin->value)) {
+        if ($this->hasRole(RoleName::SuperAdmin->value)) {
             return true;
         }
 
-        return $this->employee()->where('active', true)->exists();
+        // Akun tanpa data karyawan tidak boleh masuk (laporan analisa 6 Des, L5); karyawan nonaktif juga ditolak.
+        return $this->employee_id !== null && $this->employee()->where('active', true)->exists();
     }
 
     public function getFilamentAvatarUrl(): ?string
