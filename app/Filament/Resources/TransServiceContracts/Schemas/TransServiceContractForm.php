@@ -21,8 +21,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -35,6 +35,8 @@ class TransServiceContractForm
     {
         return $schema->components([
             Section::make('Kontrak')
+                ->description('Data kontrak dan lokasi IPAL yang dilayani.')
+                ->icon('heroicon-o-document-text')
                 ->columnSpanFull()
                 ->columns(2)
                 ->schema([
@@ -72,20 +74,32 @@ class TransServiceContractForm
                         }, 'Kontrak'),
                     TextInput::make('location')
                         ->label('Lokasi IPAL')
+                        ->placeholder('Mis. Gedung A, Jl. Contoh No. 1, Jakarta')
                         ->required()
                         ->maxLength(255),
+                ]),
+
+            Section::make('Jadwal Layanan')
+                ->description('Jenis layanan, bulan mulai, dan lama kontrak. Satu bulan pelaksanaan = satu termin tagihan.')
+                ->icon('heroicon-o-calendar-days')
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
                     Radio::make('service_type')
                         ->label('Jenis Layanan')
                         ->options(ServiceType::options())
                         ->descriptions(collect(ServiceType::cases())->mapWithKeys(fn (ServiceType $type): array => [$type->value => $type->description()])->all())
                         ->default(ServiceType::Full->value)
+                        ->columns(2)
+                        ->columnSpanFull()
                         ->required()
                         ->live(),
                     CheckboxList::make('service_days')
                         ->label('Hari Layanan')
                         ->options(TransServiceContract::DAY_NAMES)
-                        ->columns(4)
-                        ->helperText('Pilih tepat 3 hari.')
+                        ->columns(7)
+                        ->columnSpanFull()
+                        ->helperText('Pilih minimal 1 hari. LKH hanya dibuat di hari yang dipilih.')
                         ->visible(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value)
                         ->required(fn (Get $get): bool => self::typeValue($get('service_type')) === ServiceType::Half->value),
                     Select::make('start_date')
@@ -95,19 +109,33 @@ class TransServiceContractForm
                         ->required()
                         ->live(),
                     TextInput::make('duration_months')
-                        ->label('Lama Kontrak (bulan)')
+                        ->label('Lama Kontrak')
                         ->integer()
+                        ->suffix('bulan')
                         ->minValue(TermScheduleRules::MIN_MONTHLY_TERMS)
                         ->default(fn (): int => self::orderTermCount(TransProjectHd::query()->find(request()->integer('project'))) ?: TermScheduleRules::MIN_MONTHLY_TERMS)
-                        ->helperText('Minimal 12 bulan, terisi dari jumlah termin sales order. Berakhir di akhir bulan terakhir.')
+                        // Satu periode = satu termin bulanan sales order, jadi lama kontrak dikunci sama dengan jumlah termin.
+                        ->readOnly(fn (Get $get, ?TransServiceContract $record): bool => (int) self::orderTermCount(self::contractProject($record, $get('project_hd_id'))) > 0)
+                        ->helperText(fn (Get $get, ?TransServiceContract $record): string => ($count = (int) self::orderTermCount(self::contractProject($record, $get('project_hd_id')))) > 0
+                            ? sprintf('Mengikuti jumlah termin bulanan di sales order (%d termin). Berakhir di akhir bulan terakhir.', $count)
+                            : 'Minimal 12 bulan. Berakhir di akhir bulan terakhir.')
                         ->required()
                         ->live(onBlur: true),
-                    Text::make(fn (Get $get, ?TransServiceContract $record): string => self::summary(
-                        $get('start_date'),
-                        $get('duration_months'),
-                        self::orderTermCount($record?->project ?? TransProjectHd::query()->find($get('project_hd_id'))),
-                    ))
+                    Callout::make('Masa kontrak')
+                        ->info()
+                        ->description(fn (Get $get, ?TransServiceContract $record): string => self::summary(
+                            $get('start_date'),
+                            $get('duration_months'),
+                            self::orderTermCount(self::contractProject($record, $get('project_hd_id'))),
+                        ))
                         ->columnSpanFull(),
+                ]),
+
+            Section::make('Penanggung Jawab')
+                ->icon('heroicon-o-user-circle')
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
                     Select::make('supervisor_employee_id')
                         ->label('Supervisor')
                         ->helperText('Tercetak di "Diperiksa oleh" pada Laporan Pemeliharaan. Hanya karyawan berjabatan Supervisor di perusahaan project.')
@@ -116,10 +144,11 @@ class TransServiceContractForm
                         ->searchable(),
                     Textarea::make('notes')
                         ->label('Catatan')
-                        ->columnSpanFull(),
+                        ->rows(3),
                 ]),
 
             Section::make('Operator Lapangan')
+                ->icon('heroicon-o-user-group')
                 ->description('Operator yang bertugas mengisi Lembar Kerja Harian. Pilih satu operator utama (tercetak di "Disiapkan oleh").')
                 ->columnSpanFull()
                 ->visibleOn('create')
@@ -216,6 +245,12 @@ class TransServiceContractForm
     public static function endDate(string $start, int|string $months): string
     {
         return CarbonImmutable::parse($start)->startOfMonth()->addMonthsNoOverflow(max(1, (int) $months) - 1)->endOfMonth()->toDateString();
+    }
+
+    /** Project kontrak: dari record saat ubah, atau dari pilihan project saat buat. */
+    private static function contractProject(?TransServiceContract $record, mixed $projectId): ?TransProjectHd
+    {
+        return $record?->project ?? (filled($projectId) ? TransProjectHd::query()->find($projectId) : null);
     }
 
     /** Jumlah termin sales order project; harus sama dengan lama kontrak. */
