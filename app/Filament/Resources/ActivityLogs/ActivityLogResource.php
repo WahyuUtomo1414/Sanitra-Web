@@ -14,11 +14,45 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Spatie\Activitylog\Models\Activity;
 use UnitEnum;
 
 class ActivityLogResource extends Resource
 {
+    /** @var array<string, string> */
+    private const ENTITY_LABELS = [
+        'MsBankAccount' => 'Rekening Bank',
+        'MsClient' => 'Klien',
+        'MsClientContact' => 'Kontak Klien',
+        'MsCompany' => 'Perusahaan',
+        'MsDocument' => 'Dokumen',
+        'MsEmployee' => 'Karyawan',
+        'MsItem' => 'Item',
+        'MsItemCategory' => 'Kategori Item',
+        'MsItemUnit' => 'Satuan Item',
+        'MsProjectType' => 'Tipe Project',
+        'MsProjectWorkflow' => 'Alur Project',
+        'MsServiceChecklistHd' => 'Daftar Pekerjaan IPAL',
+        'MsStatus' => 'Status',
+        'MsTermHd' => 'Master Termin',
+        'MsUnit' => 'Satuan',
+        'TransBast' => 'BAST',
+        'TransProjectDt' => 'Tahap Project',
+        'TransProjectHd' => 'Project',
+        'TransProjectIssue' => 'Kendala Project',
+        'TransProjectPlanningHd' => 'Planning Project',
+        'TransSalesInvoiceHd' => 'Invoice',
+        'TransSalesOrderHd' => 'Sales Order',
+        'TransSalesPayment' => 'Pembayaran',
+        'TransSalesQuotationHd' => 'Penawaran',
+        'TransSalesTerm' => 'Termin',
+        'TransServiceContract' => 'Kontrak Layanan',
+        'TransServiceContractOperator' => 'Operator Kontrak',
+        'TransServiceDailyHd' => 'LKH',
+        'TransServicePeriod' => 'Periode Layanan',
+    ];
+
     protected static ?string $model = Activity::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
@@ -34,6 +68,18 @@ class ActivityLogResource extends Resource
     protected static ?string $pluralModelLabel = 'Activity Log';
 
     protected static ?string $slug = 'activity-logs';
+
+    /** Nama entitas yang mudah dibaca untuk kolom "Tipe Entitas" (alias morph atau nama class). */
+    public static function entityLabel(?string $subjectType): string
+    {
+        if (blank($subjectType)) {
+            return '-';
+        }
+
+        $class = class_basename(Relation::getMorphedModel($subjectType) ?? $subjectType);
+
+        return self::ENTITY_LABELS[$class] ?? $class;
+    }
 
     /** Super Admin melihat semua log; role lain hanya log yang dilakukan akunnya sendiri. */
     public static function canSeeAllActivities(): bool

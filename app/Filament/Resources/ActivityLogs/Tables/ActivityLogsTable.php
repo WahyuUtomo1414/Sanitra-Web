@@ -22,7 +22,7 @@ class ActivityLogsTable
                 TextColumn::make('event')->label('Event')->badge()->sortable(),
                 TextColumn::make('subject_type')
                     ->label('Tipe Entitas')
-                    ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '-')
+                    ->formatStateUsing(fn (?string $state): string => ActivityLogResource::entityLabel($state))
                     ->searchable(),
                 TextColumn::make('subject_id')->label('Record ID')->sortable(),
                 TextColumn::make('causer.name')->label('Dilakukan Oleh')->placeholder('Sistem')->searchable(),
@@ -47,7 +47,8 @@ class ActivityLogsTable
                         ->whereNotNull('subject_type')
                         ->distinct()
                         ->pluck('subject_type', 'subject_type')
-                        ->mapWithKeys(fn (string $type, string $key): array => [$key => class_basename($type)])
+                        ->mapWithKeys(fn (string $type, string $key): array => [$key => ActivityLogResource::entityLabel($type)])
+                        ->sort()
                         ->all()),
                 SelectFilter::make('causer_id')
                     ->label('Dilakukan Oleh')

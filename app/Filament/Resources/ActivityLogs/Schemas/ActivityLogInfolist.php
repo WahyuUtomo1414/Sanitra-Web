@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ActivityLogs\Schemas;
 
+use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -22,7 +23,7 @@ class ActivityLogInfolist
                         ->badge(),
                     TextEntry::make('subject_type')
                         ->label('Tipe Entitas')
-                        ->formatStateUsing(fn (?string $state): string => $state ? class_basename($state) : '-'),
+                        ->formatStateUsing(fn (?string $state): string => ActivityLogResource::entityLabel($state)),
                     TextEntry::make('subject_id')
                         ->label('Record ID'),
                     TextEntry::make('causer.name')
