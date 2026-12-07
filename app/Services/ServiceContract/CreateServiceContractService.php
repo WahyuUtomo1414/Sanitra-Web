@@ -137,7 +137,7 @@ class CreateServiceContractService
     }
 
     /**
-     * Half Service wajib tepat 3 hari layanan; Full Service tidak menyimpan hari.
+     * Half Service wajib memilih minimal 1 hari layanan; Full Service tidak menyimpan hari.
      *
      * @param  array<int, int|string>|null  $days
      * @return array<int, int>|null
@@ -150,8 +150,8 @@ class CreateServiceContractService
 
         $days = collect($days ?? [])->map(fn ($day): int => (int) $day)->unique()->sort()->values()->all();
 
-        if (count($days) !== 3) {
-            throw ValidationException::withMessages(['service_days' => 'Half Service wajib memilih tepat 3 hari layanan.']);
+        if (count($days) < 1) {
+            throw ValidationException::withMessages(['service_days' => 'Half Service wajib memilih minimal 1 hari layanan.']);
         }
 
         return $days;

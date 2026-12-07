@@ -22,7 +22,7 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
   test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 300_000 });
 
-  test('form kontrak menolak isian salah, lalu Half Service 3 hari tersimpan dan LKH hanya di hari layanan', async ({ browser }) => {
+  test('form kontrak menolak isian salah, lalu Half Service tersimpan dan LKH hanya di hari layanan', async ({ browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
     const teknis = await rolePage(browser, 'teknisSupportService');
@@ -60,16 +60,15 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await duration.fill('12');
       await duration.blur();
 
-      // Negatif: Half Service dengan 2 hari.
+      // Negatif: Half Service tanpa hari layanan.
       await teknis.getByRole('radio', { name: /Half Service/ }).check();
-      for (const day of serviceDays.slice(0, 2)) {
-        await teknis.getByRole('checkbox', { name: day, exact: true }).check();
-      }
       await submitCreate(teknis);
-      await expect(toast(teknis, 'Half Service wajib memilih tepat 3 hari layanan.')).toBeVisible();
+      await expect(teknis).toHaveURL(/\/service-contracts\/create/);
 
       // Negatif: tanpa operator utama.
-      await teknis.getByRole('checkbox', { name: serviceDays[2], exact: true }).check();
+      for (const day of serviceDays) {
+        await teknis.getByRole('checkbox', { name: day, exact: true }).check();
+      }
       await teknis.getByRole('switch', { name: 'Operator Utama' }).click();
       await submitCreate(teknis);
       await expect(toast(teknis, 'Pilih tepat satu operator utama.')).toBeVisible();

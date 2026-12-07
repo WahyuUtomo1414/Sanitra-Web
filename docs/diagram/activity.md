@@ -153,7 +153,7 @@ flowchart TD
     c1 --> c2[["Kirim, setujui, SO dibuat (§1a)"]]
     c2 --> c3["[PPIC] Buat project<br/>tanpa tahap"]
     c3 --> c4["[Teknis] Buat kontrak layanan:<br/>lokasi, Full/Half Service, mulai tanggal 1,<br/>akhir = akhir bulan, satu operator utama, supervisor"]
-    c4 --> c5{"Lama kontrak minimal 12 bulan<br/>dan sama dengan jumlah termin SO?<br/>Half Service tepat 3 hari?"}
+    c4 --> c5{"Lama kontrak minimal 12 bulan<br/>dan sama dengan jumlah termin SO?<br/>Half Service minimal 1 hari?"}
     c5 -- Tidak --> c4
     c5 -- Ya --> c6["[Sistem] Kontrak Aktif<br/>periode bulanan dibuat: Terjadwal,<br/>tiap periode terhubung ke satu termin"]
     c6 --> c7["[Sistem / Penjadwal 00:10] Periode yang sudah dimulai: Berjalan<br/>termin periode itu: Siap Ditagih (tagih di awal)"]

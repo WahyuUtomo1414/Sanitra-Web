@@ -19,7 +19,7 @@ enum ServiceType: string
     {
         return match ($this) {
             self::Full => 'Layanan setiap hari.',
-            self::Half => 'Layanan tiga hari per minggu.',
+            self::Half => 'Layanan pada hari tertentu setiap minggu.',
         };
     }
 
