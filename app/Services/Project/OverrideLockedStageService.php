@@ -61,8 +61,8 @@ class OverrideLockedStageService
             if ($isConstruction && $newStatus === ProjectStageStatus::Completed) {
                 $data = Validator::make(
                     ['completed_date' => $completedDate],
-                    ['completed_date' => ['nullable', 'date', 'before_or_equal:today']],
-                    ['completed_date.before_or_equal' => 'Tanggal selesai tidak boleh di masa depan.'],
+                    ['completed_date' => ProjectMutation::completedDateRules()],
+                    ['completed_date.before_or_equal' => ProjectMutation::FUTURE_COMPLETION_MESSAGE],
                 )->validate();
 
                 $attributes['checked_at'] = $data['completed_date'] ?? now()->toDateString();

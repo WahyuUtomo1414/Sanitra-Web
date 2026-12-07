@@ -12,6 +12,7 @@ use App\Models\TransProjectHd;
 use App\Services\Project\CheckConstructionStageService;
 use App\Services\Project\ManageProjectStagesService;
 use App\Services\Project\OverrideLockedStageService;
+use App\Services\Project\ProjectMutation;
 use App\Services\Project\UncheckConstructionStageService;
 use App\Services\Project\UpdateProjectStageStatusService;
 use App\Traits\NotifiesServiceErrors;
@@ -211,8 +212,10 @@ class StagesRelationManager extends RelationManager
                             ->default(fn (): string => today()->toDateString())
                             // Akhir hari, bukan tanggal saja: state cast Filament mengisi jam saat ini pada nilai
                             // bawaan Y-m-d, sehingga aturan before_or_equal:{tanggal} menolak "hari ini".
-                            ->maxDate(fn (): string => today()->endOfDay()->toDateTimeString())
-                            ->helperText('Tanggal pekerjaan selesai. Tidak boleh di masa depan.'),
+                            ->maxDate(fn (): ?string => ProjectMutation::completedDateMax())
+                            ->helperText(fn (): string => ProjectMutation::allowsFutureCompletionDate()
+                                ? 'Tanggal pekerjaan selesai. Mode uji: tanggal masa depan diizinkan.'
+                                : 'Tanggal pekerjaan selesai. Tidak boleh di masa depan.'),
                         Textarea::make('notes')->label('Catatan'),
                     ])
                     ->action(fn (TransProjectDt $record, array $data, Action $action) => $this->runAction($action, 'UpdateStageStatus:TransProjectHd',

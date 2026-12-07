@@ -15,6 +15,7 @@ use App\Models\TransProjectIssue;
 use App\Models\TransSalesInvoiceHd;
 use App\Services\Project\CheckConstructionStageService;
 use App\Services\Project\OverrideLockedStageService;
+use App\Services\Project\ProjectMutation;
 use App\Services\Project\UncheckConstructionStageService;
 use App\Traits\NotifiesServiceErrors;
 use Carbon\CarbonInterface;
@@ -221,8 +222,10 @@ class ConstructionStagesRelationManager extends RelationManager
                         ->default(fn (): string => today()->toDateString())
                         ->minDate(fn (): ?string => $this->getOwnerRecord()->start_date?->toDateString())
                         // Akhir hari: state cast Filament mengisi jam saat ini, sehingga batas tanggal saja menolak "hari ini".
-                        ->maxDate(fn (): string => today()->endOfDay()->toDateTimeString())
-                        ->helperText('Dasar realisasi Kurva S. Tidak boleh di masa depan atau sebelum tanggal mulai project.'),
+                        ->maxDate(fn (): ?string => ProjectMutation::completedDateMax())
+                        ->helperText(fn (): string => ProjectMutation::allowsFutureCompletionDate()
+                            ? 'Dasar realisasi Kurva S. Mode uji: tanggal masa depan diizinkan; tidak boleh sebelum tanggal mulai project.'
+                            : 'Dasar realisasi Kurva S. Tidak boleh di masa depan atau sebelum tanggal mulai project.'),
                     Textarea::make('notes')->label('Catatan')->rows(2),
                 ],
                 self::BOX_DONE => [Textarea::make('reason')->label('Alasan batal')->required()->rows(2)],

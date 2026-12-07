@@ -14,6 +14,28 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class ProjectMutation
 {
+    public const FUTURE_COMPLETION_MESSAGE = 'Tanggal selesai tidak boleh di masa depan.';
+
+    /** Tanggal selesai di masa depan hanya boleh saat saklar uji `sanitra.allow_future_completion_date` aktif. */
+    public static function allowsFutureCompletionDate(): bool
+    {
+        return (bool) config('sanitra.allow_future_completion_date');
+    }
+
+    /** @return list<string> */
+    public static function completedDateRules(): array
+    {
+        return self::allowsFutureCompletionDate()
+            ? ['nullable', 'date']
+            : ['nullable', 'date', 'before_or_equal:today'];
+    }
+
+    /** Batas kalender: akhir hari ini, atau tanpa batas saat saklar uji aktif. */
+    public static function completedDateMax(): ?string
+    {
+        return self::allowsFutureCompletionDate() ? null : today()->endOfDay()->toDateTimeString();
+    }
+
     /** @return array{TransSalesOrderHd, TransProjectHd} */
     public static function lockProject(TransProjectHd $project): array
     {

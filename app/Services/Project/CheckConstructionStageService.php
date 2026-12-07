@@ -28,10 +28,10 @@ class CheckConstructionStageService
         $data = Validator::make(
             ['completed_date' => $completedDate, 'notes' => $notes],
             [
-                'completed_date' => ['nullable', 'date', 'before_or_equal:today'],
+                'completed_date' => ProjectMutation::completedDateRules(),
                 'notes' => ['nullable', 'string'],
             ],
-            ['completed_date.before_or_equal' => 'Tanggal selesai tidak boleh di masa depan.'],
+            ['completed_date.before_or_equal' => ProjectMutation::FUTURE_COMPLETION_MESSAGE],
         )->validate();
 
         return DB::transaction(function () use ($stage, $data): TransProjectDt {
