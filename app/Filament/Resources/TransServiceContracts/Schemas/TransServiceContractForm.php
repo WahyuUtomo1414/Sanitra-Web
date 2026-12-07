@@ -47,7 +47,7 @@ class TransServiceContractForm
                         ->placeholder('Dibuat otomatis saat disimpan'),
                     Select::make('project_hd_id')
                         ->label('Project')
-                        ->options(fn (): array => self::projectOptions())
+                        ->options(fn (?TransServiceContract $record): array => self::projectOptions($record?->project_hd_id))
                         ->default(fn (): ?int => request()->integer('project') ?: null)
                         ->searchable()
                         ->required()
@@ -174,13 +174,21 @@ class TransServiceContractForm
         ]);
     }
 
-    /** @return array<int, string> */
-    public static function projectOptions(): array
+    /**
+     * Project Support Service berjalan yang belum punya kontrak. Saat ubah kontrak, project kontrak itu sendiri ikut
+     * ditampilkan agar terbaca namanya (bukan ID) dan lolos validasi pilihan.
+     *
+     * @return array<int, string>
+     */
+    public static function projectOptions(?int $currentProjectId = null): array
     {
         return ProjectCompanyScope::apply(TransProjectHd::query())
-            ->whereHas('projectType', fn (Builder $query) => $query->where('category', ProjectCategory::SupportService->value))
-            ->whereHas('status', fn (Builder $query) => $query->where('code', ProjectStatus::OnProgress->value))
-            ->whereDoesntHave('serviceContract', fn (Builder $query) => $query->withTrashed())
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $available) => $available
+                    ->whereHas('projectType', fn (Builder $type) => $type->where('category', ProjectCategory::SupportService->value))
+                    ->whereHas('status', fn (Builder $status) => $status->where('code', ProjectStatus::OnProgress->value))
+                    ->whereDoesntHave('serviceContract', fn (Builder $contract) => $contract->withTrashed()))
+                ->when($currentProjectId !== null, fn (Builder $current) => $current->orWhereKey($currentProjectId)))
             ->with('client')
             ->orderByDesc('id')
             ->get()
