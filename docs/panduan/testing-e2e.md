@@ -29,6 +29,12 @@ Satu file di satu role:
 npx playwright test tests/e2e/flows/konsultan/bast.spec.ts --project=chromium-teknis
 ```
 
+Skenario real case, satu project per tipe dari quotation sampai Sales Order selesai (sekitar 8 menit, tidak ikut `test:e2e`):
+
+```bash
+npm run test:e2e:real-case
+```
+
 Laporan terakhir:
 
 ```bash
@@ -45,6 +51,7 @@ Setelah selesai, pastikan `storage/logs/laravel.log` tidak mendapat baris `Conne
 | `auth.setup.ts`, `fixtures/roles.ts` | Login tiap role, sekali di awal |
 | `resources/` | Test per halaman: daftar, form, izin |
 | `flows/umum`, `konsultan`, `konstruksi`, `support-service` | Test alur bisnis |
+| `flows/real-case/` | Konsultan 2 bulan, Konstruksi 4 bulan, Support Service 12 bulan; config `playwright.real-case.config.ts` |
 | `flows/helpers/` | Langkah yang dipakai berulang |
 
 Project browser di `playwright.config.ts`:
@@ -80,6 +87,7 @@ Pola tampilan yang sering dibutuhkan:
 - **`workers: 1` disengaja.** Dengan dua worker, notifikasi kadang hilang.
 - **`--no-reload` di `start-server.sh` wajib.** Tanpanya, pengaturan SQLite tidak sampai ke proses yang melayani halaman.
 - **Login dibatasi 5 kali per menit per alamat IP.** Ini bisa mengganggu bila login diulang di banyak test.
+- **Jam palsu hanya ada di real case.** `app/Support/Testing/E2eClock.php` aktif bila `APP_ENV=testing` dan `SANITRA_E2E_CLOCK_FILE` terisi. Majukan jam hanya ke masa depan, karena cookie login dari masa lalu langsung kedaluwarsa. Jam browser tidak ikut berubah, jadi pilih tanggal lengkap dengan `chooseFullDate`.
 
 ## 6. Yang tidak dicakup
 

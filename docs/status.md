@@ -37,9 +37,10 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 
 ## 5. Celah test
 
-- Penolakan revisi planning di bawah termin Lunas belum punya E2E. Sudah dicoba lewat service di SQLite sementara, 9 Desember.
-- PPN Include dan Exclude belum punya E2E khusus.
-- Email terjadwal belum diuji lewat E2E.
+- Penolakan revisi planning yang menurunkan progres di bawah termin Lunas belum punya E2E. Sudah dicoba lewat service di SQLite sementara, 9 Desember. Real case hanya menguji penolakan perubahan bobot tahap yang sudah ditagih.
+- PPN Include belum punya E2E. PPN Exclude sudah dicakup skenario real case.
+- Isi dan penerima email terjadwal belum diuji lewat E2E. Real case hanya memeriksa jumlah pengingat yang dilaporkan perintahnya.
+- Unggah dokumen karyawan belum punya E2E.
 
 ## 6. Sebelum production
 
