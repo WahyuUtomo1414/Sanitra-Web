@@ -1,12 +1,14 @@
 # Use Case per Role
 
-**Per:** 5 Desember 2026 (HEAD `d6db602`).
+**Per:** 9 Desember 2026 (HEAD `0320f1e`).
 **Sumber:** `database/seeders/RoleSeeder.php` (izin per role), `app/Enums/RoleName.php`, gate di halaman Filament (`Gate::authorize`/`allows`), `app/Services/Project/ProjectIssueAccess.php`, dan penerima notifikasi di `app/Services`.
 
 ## Cara membaca
 
 - Mermaid belum punya notasi use case UML, jadi digambar sebagai flowchart: aktor berbentuk lingkaran, use case berbentuk kapsul di dalam kotak sistem.
 - Garis putus-putus berlabel `include` berarti use case itu selalu ikut terjadi (dijalankan sistem).
+- Hanya akun yang terhubung ke karyawan aktif yang bisa masuk; Super Admin dikecualikan agar pemilik tidak terkunci.
+- Teknis hanya melihat project, kontrak layanan, LKH, dan BAST milik perusahaannya sendiri (perusahaan penerbit SO). Role lain melihat semua perusahaan.
 - Semua role juga bisa: masuk aplikasi, membuka Dashboard sesuai izinnya, mengubah Profil Saya, dan melihat Activity Log miliknya sendiri. Ini tidak diulang di tiap diagram.
 - Nama izin ditulis `Aksi:Model` seperti di Filament Shield, misalnya `UpdateStageStatus:TransProjectHd`.
 
@@ -36,7 +38,7 @@ flowchart LR
         U9([Verifikasi Lembar Kerja Harian])
         U10([Catat dan selesaikan kendala])
         U11([Tutup SO manual, override tahap, kelola pengguna])
-        U12([Aktifkan periode dan kirim pengingat perpanjangan])
+        U12([Aktifkan periode, kirim pengingat perpanjangan dan jatuh tempo invoice])
     end
 
     AD --- U1
@@ -68,7 +70,7 @@ flowchart LR
         A2([Tutup Sales Order manual])
         A3([Override status tahap yang sudah terkunci])
         A4([Kelola pengguna dan role])
-        A5([Lihat Log Error dan semua Activity Log])
+        A5([Lihat Log Error, Log Monitoring, dan semua Activity Log])
         A6([Kirim email uji dari Sales Order])
         A7([Selesaikan kendala project apa pun])
         S1([Batalkan project yang masih berjalan])
@@ -101,7 +103,7 @@ flowchart LR
         B5([Kelola Unit, Kategori Item, Item dan satuannya])
         B6([Kelola Tipe Project dan Tahap Pekerjaan])
         B7([Kelola Template Termin])
-        B8([Kelola Daftar Pekerjaan IPAL])
+        B8([Kelola Daftar Pekerjaan IPAL dan lihat Tampilan LKH])
         B9([Import master dari Excel])
         B10([Lihat daftar Status])
         S1([Unduh template Excel])
@@ -178,6 +180,7 @@ flowchart LR
         D9([Catat kendala tunggakan Support Service])
         D10([Selesaikan kendala yang ia catat])
         D11([Lihat quotation, SO, project, BAST, kontrak])
+        D12([Terima email harian invoice mendekati atau lewat jatuh tempo])
         S1([Tandai termin dan invoice Lunas])
         S2([Selesaikan project dan tutup SO bila semua lunas])
         S3([Tangguhkan layanan: project Terkendala])
@@ -193,6 +196,8 @@ flowchart LR
     FI --- D9
     FI --- D10
     FI --- D11
+    FI --- D12
+    JOB2((Penjadwal)) --- D12
     D6 -. include .-> S1
     S1 -. include .-> S2
     D9 -. include .-> S3
@@ -209,16 +214,17 @@ flowchart LR
         E1([Ubah status tahap Konsultan])
         E2([Centang dan batal centang tahap Konstruksi])
         E3([Catat kendala project])
-        E4([Buat, ubah, hapus BAST Draft])
+        E4([Buat BAST dari tab BAST project, ubah, hapus Draft])
         E5([Unggah BAST bertanda tangan])
         E6([Unduh PDF BAST])
-        E7([Buat dan ubah kontrak layanan])
-        E8([Kelola operator kontrak])
+        E7([Buat dan ubah kontrak layanan<br/>lama kontrak mengikuti termin SO])
+        E8([Kelola operator kontrak dari perusahaan project])
         E9([Cetak Laporan Pemeliharaan])
         E10([Tutup periode layanan])
         E11([Lihat Lembar Kerja Harian])
         E12([Selesaikan kendala lapangan Support Service yang ia catat])
         E13([Terima email project baru])
+        E14([Pantau Kepatuhan LKH di dashboard])
         S1([Hitung ulang progres, cek termin Siap Ditagih])
         S2([Buat periode bulanan dan aktifkan periode berjalan])
     end
@@ -235,6 +241,7 @@ flowchart LR
     TK --- E11
     TK --- E12
     TK --- E13
+    TK --- E14
     E1 -. include .-> S1
     E2 -. include .-> S1
     E7 -. include .-> S2
@@ -288,14 +295,18 @@ flowchart LR
         G2([Verifikasi LKH])
         G3([Tolak LKH dengan alasan])
         G4([Lihat kontrak layanan dan project])
-        G5([Lihat Daftar Pekerjaan IPAL])
+        G5([Lihat Daftar Pekerjaan IPAL dan Tampilan LKH])
+        G6([Pantau Kepatuhan LKH di dashboard])
     end
     SP --- G1
     SP --- G2
     SP --- G3
     SP --- G4
     SP --- G5
+    SP --- G6
 ```
+
+Kepatuhan LKH menampilkan hari layanan tanpa LKH, LKH yang masih Draft, dan LKH yang menunggu verifikasi.
 
 ## 9. Operator (tampilan HP)
 
@@ -303,8 +314,8 @@ flowchart LR
 flowchart LR
     OP((Operator))
     subgraph APP[Aplikasi Web Sanitra - Isi LKH]
-        H1([Pilih kontrak dan tanggal, mulai LKH])
-        H2([Isi kondisi N/K/R dan status S/B per pekerjaan])
+        H1([Pilih kontrak, mulai LKH hari ini])
+        H2([Isi kondisi N/K/R dan status S/B per pekerjaan,<br/>keterangan per baris])
         H3([Isi Semua Normal dan Sudah])
         H4([Tambah Pekerjaan Lain])
         H5([Unggah foto atau hasil lab])
@@ -327,6 +338,9 @@ flowchart LR
     H1 -. include .-> S1
     H7 -. include .-> S2
 ```
+
+- LKH hanya bisa diisi pada tanggal hari itu. Draft yang tanggalnya sudah lewat terkunci; LKH Ditolak tetap bisa diperbaiki.
+- Legenda di halaman: N = Normal, K = Kurang, R = Rusak (kondisi); S = Sudah, B = Belum (status). Keterangan wajib untuk K dan R.
 
 ## 10. Matriks izin
 
@@ -354,4 +368,4 @@ Isi matriks diambil langsung dari `RoleSeeder`. ✓ = punya izin; kosong = tidak
 | LKH: isi (`Fill`) | | | | | | | ✓ |
 | LKH: verifikasi/tolak (`Verify`) | | | | | | ✓ | |
 
-Catatan: kendala Support Service tidak memakai izin `CreateIssue`/`ResolveIssue`. Aturannya di `ProjectIssueAccess`: hanya Finance atau Teknis yang mencatat, dan hanya role yang sama dengan pencatatnya yang menyelesaikan (Super Admin selalu boleh).
+Catatan: kolom Teknis berlaku untuk data perusahaannya sendiri saja. Kendala Support Service tidak memakai izin `CreateIssue`/`ResolveIssue`. Aturannya di `ProjectIssueAccess`: hanya Finance atau Teknis yang mencatat, dan hanya role yang sama dengan pencatatnya yang menyelesaikan (Super Admin selalu boleh).

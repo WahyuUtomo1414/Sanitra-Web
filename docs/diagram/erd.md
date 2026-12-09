@@ -1,6 +1,6 @@
 # ERD Aplikasi Web Sanitra
 
-**Per:** 5 Desember 2026 (HEAD `d6db602`, migration terakhir `2026_12_04_235733`).
+**Per:** 9 Desember 2026 (HEAD `0320f1e`, migration terakhir `2026_12_08_000340`).
 **Sumber:** `database/migrations` dan `app/Models` (relasi, casts, `Relation::morphMap` di `AppServiceProvider`).
 **Pembanding:** SRS v2.0 §4.3, ERD 29 November 2026 (`Berkas/ERD/`), `Berkas/UML/Sanitra_Flowchart_dan_Usulan_ERD.pdf`. Perbedaannya ada di [selisih.md](selisih.md).
 
@@ -377,6 +377,7 @@ erDiagram
         date start_date
         date end_date
         tinyint progress_percentage
+        decimal progress_exact "5,2"
         text notes "null"
         bigint status_id FK "project"
     }
@@ -491,6 +492,7 @@ Catatan Konstruksi:
 - `trans_project_planning_dt` tanpa status.
 - Model `TransProjectHd` membaca tiga planning: `planning` (versi terbaru), `finalPlanning` (versi Final terbaru), dan `baselinePlanning` (versi 1). Kurva S membandingkan rencana dari planning dengan realisasi dari `trans_project_dt` yang dicentang.
 - Kurva S, Gantt, dan grid jadwal dihitung saat ditampilkan; tidak ada tabel sendiri.
+- Progres project disimpan dua kali oleh `RecalculateProjectProgressService`: `progress_percentage` (bilangan bulat, dibulatkan ke bawah) dipakai untuk ambang termin dan monitoring; `progress_exact` (desimal, mis. 7,5) dipakai untuk tampilan dan urutan tabel. Untuk Konsultan dan Support Service nilainya sama.
 
 ## 6. Support Service (kontrak, periode, LKH)
 
@@ -716,6 +718,6 @@ Tidak digambar sebagai relasi domain:
 | `sys_code_sequence` | Penomoran otomatis per `prefix` + tahun + bulan (QUO, SO, PRO, INV, PAY, SVC, BAST, kode master). Unik `(prefix, year, month)`. |
 | `sys_import_log` | Riwayat import Excel: `imported_by → users`, entitas, nama file, jumlah baris sukses/gagal, `errors` JSON. |
 | `sys_error_log` | Log error aplikasi: level, pesan, URL, `user_id → users` (null on delete), trace dan context JSON. |
-| `activity_log` | Spatie Activitylog: subjek dan pelaku polymorphic, perubahan atribut JSON. |
+| `activity_log` | Spatie Activitylog: subjek dan pelaku polymorphic, perubahan atribut JSON. Mencatat master dan semua transaksi (project, tahap, planning, kendala, BAST, SO, termin, invoice, pembayaran, kontrak, operator, periode, LKH). Entri lebih tua dari 365 hari dihapus mingguan (`activitylog:clean`). |
 | `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | Spatie Permission + Filament Shield. |
 | `cache`, `jobs`, `sessions`, `password_reset_tokens` dan sejenisnya | Bawaan Laravel. |

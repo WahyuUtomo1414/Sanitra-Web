@@ -1,6 +1,6 @@
 # Activity Diagram Alur Bisnis
 
-**Per:** 5 Desember 2026 (HEAD `d6db602`).
+**Per:** 9 Desember 2026 (HEAD `0320f1e`).
 **Sumber:** `app/Services` (urutan langkah, syarat, dan pesan penolakan), `routes/console.php` (jadwal otomatis), `app/Services/Project/ProjectIssueAccess.php`.
 
 ## Cara membaca
@@ -59,7 +59,9 @@ Catatan:
 - Project hanya dibuat sekali dari SO Berjalan. PIC harus karyawan aktif dari perusahaan penerbit.
 - Invoice hanya untuk SO Berjalan; satu invoice boleh berisi beberapa termin Siap Ditagih. PPN invoice dihitung proporsional, invoice terakhir mengambil sisa PPN.
 - Invoice yang masih punya pembayaran Menunggu Verifikasi tidak bisa dibatalkan: "Tolak pembayaran yang menunggu verifikasi sebelum membatalkan invoice."
-- Jalur keluar manual: **[Super Admin] Tutup SO** (SO Berjalan, tanpa invoice Belum Dibayar). Project yang masih Berjalan/Terkendala menjadi Dibatalkan.
+- Jalur keluar manual: **[Super Admin] Tutup SO** (SO Berjalan, tanpa invoice Belum Dibayar). Project yang masih Berjalan/Terkendala menjadi Dibatalkan, dan kontrak Support Service yang masih Aktif ikut Berakhir.
+- **[Penjadwal 07:00]** mengirim satu email ringkasan ke Finance berisi invoice Belum Dibayar yang jatuh tempo dalam 3 hari atau sudah lewat; tidak dikirim bila kosong.
+- Progres project tidak boleh turun di bawah threshold termin yang sudah Lunas, termasuk lewat override: "Termin dengan progres X% sudah lunas, sehingga progres project tidak boleh turun di bawah X% …" Seluruh perubahan dibatalkan.
 
 ## 2. Konsultan
 
@@ -92,6 +94,8 @@ flowchart LR
     k2 --> k3{"Masih ada kendala<br/>terbuka?"}
     k3 -- Ya --> k1
     k3 -- Tidak --> k4["[Sistem] Project<br/>kembali Berjalan"]
+    k4 --> k5{"Progres sudah 100%?"}
+    k5 -- Ya --> k6["[Sistem] Project Selesai<br/>SO Selesai bila semua termin Lunas"]
 ```
 
 Catatan:
@@ -100,6 +104,7 @@ Catatan:
 - Termin yang sudah Siap Ditagih tidak mundur walau progres turun.
 - Tanggal mulai/selesai tahap yang kosong terisi otomatis saat status menjadi Sedang Dikerjakan/Selesai.
 - Tahap terkunci hanya bisa diubah lewat **[Super Admin] Override** dengan alasan.
+- Mundur status, batal centang, atau override ditolak bila membuat progres turun di bawah threshold termin yang sudah Lunas.
 
 ## 3. Konstruksi
 
@@ -152,7 +157,7 @@ flowchart TD
     c0([Mulai]) --> c1["[Marketing] Quotation Support Service<br/>Pakai Template: 12 termin bulanan, threshold 0"]
     c1 --> c2[["Kirim, setujui, SO dibuat (§1a)"]]
     c2 --> c3["[PPIC] Buat project<br/>tanpa tahap"]
-    c3 --> c4["[Teknis] Buat kontrak layanan:<br/>lokasi, Full/Half Service, mulai tanggal 1,<br/>akhir = akhir bulan, satu operator utama, supervisor"]
+    c3 --> c4["[Teknis] Buat kontrak layanan:<br/>lokasi, Full/Half Service, mulai tanggal 1,<br/>lama kontrak terkunci = jumlah termin bulanan SO,<br/>akhir = akhir bulan, satu operator utama dan supervisor<br/>dari perusahaan project"]
     c4 --> c5{"Lama kontrak minimal 12 bulan<br/>dan sama dengan jumlah termin SO?<br/>Half Service minimal 1 hari?"}
     c5 -- Tidak --> c4
     c5 -- Ya --> c6["[Sistem] Kontrak Aktif<br/>periode bulanan dibuat: Terjadwal,<br/>tiap periode terhubung ke satu termin"]
@@ -169,10 +174,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    d1["[Operator, HP] Isi LKH:<br/>pilih kontrak dan tanggal"]
+    d1["[Operator, HP] Isi LKH:<br/>pilih kontrak (tanggal = hari ini)"]
     d1 --> d2{"Tanggal hari ini (tidak mundur/maju),<br/>hari layanan, operator bertugas,<br/>project tidak Terkendala?"}
     d2 -- Tidak --> d3["Ditolak dengan pesan"]
-    d2 -- Ya --> d4["[Operator] Isi kondisi N/K/R dan status S/B,<br/>keterangan wajib untuk K/R,<br/>Pekerjaan Lain, foto/hasil lab"]
+    d2 -- Ya --> d4["[Operator] Isi kondisi N/K/R dan status S/B,<br/>keterangan per baris, wajib untuk K/R,<br/>Pekerjaan Lain, foto/hasil lab"]
     d4 --> d5["[Operator] Kirim LKH: Dikirim"]
     d5 --> d6{"[Supervisor] Periksa"}
     d6 -- Tolak, alasan wajib --> d7["LKH: Ditolak"] --> d4
@@ -204,6 +209,7 @@ flowchart LR
 
 Catatan:
 
+- LKH hanya untuk hari ini. Hari layanan yang terlewat dibiarkan tanpa LKH dan muncul di widget Kepatuhan LKH; Draft yang tanggalnya lewat terkunci, sedangkan LKH Ditolak tetap bisa diperbaiki.
 - Layanan tetap berjalan walau termin belum dibayar; tunggakan ditangani lewat kendala Finance. Kendala lapangan dicatat dan diselesaikan Teknis.
 - Setelah periode berjalan, tanggal dan jenis layanan kontrak tidak bisa diubah. Operator bisa ditambah, diakhiri tugasnya, atau dijadikan operator utama.
 - Perpanjangan kontrak di aplikasi baru sebatas email pengingat. Status kontrak **Diperpanjang** ada di enum, tetapi tidak ada aksi yang memakainya (**belum tersedia**). Lihat [selisih.md](selisih.md).
@@ -213,7 +219,7 @@ Catatan:
 
 ```mermaid
 flowchart TD
-    f0([Project Konsultan/Konstruksi,<br/>tidak Dibatalkan]) --> f1["[Teknis] Buat BAST: Draft<br/>opsional per tahap; yang menyerahkan bawaannya PIC project"]
+    f0([Project Konsultan/Konstruksi,<br/>tidak Dibatalkan,<br/>perusahaan Teknis]) --> f1["[Teknis] Buat BAST dari tab BAST project<br/>atau menu BAST: Draft<br/>opsional per tahap; yang menyerahkan bawaannya PIC project"]
     f1 --> f2["[Teknis] Ubah atau hapus BAST Draft"]
     f2 --> f3["[Teknis] Unduh PDF BAST"]
     f3 --> f4["[Klien] Tanda tangan"]

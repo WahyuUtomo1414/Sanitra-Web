@@ -1,12 +1,12 @@
 # Selisih diagram lama vs aplikasi
 
-Daftar perbedaan antara diagram atau dokumen lama dan kode per 5 Desember 2026 (HEAD `d6db602`). Diagram baru di folder ini selalu digambar **sesuai kode**. Kolom **Keputusan** diisi pemilik project.
+Daftar perbedaan antara diagram atau dokumen lama dan kode per 5 Desember 2026 (HEAD `d6db602`), diperbarui 9 Desember 2026 (HEAD `0320f1e`). Diagram baru di folder ini selalu digambar **sesuai kode**. Kolom **Keputusan** diisi pemilik project.
 
 Sumber pembanding:
 
 - **SRS**: SRS v2.0 (file v2.1, 11 November 2026) §4.1 dan §4.3.
-- **UML-ERD**: `Berkas/UML/Sanitra_Flowchart_dan_Usulan_ERD.pdf` (Draft November 2026, sebelum SRS v2).
-- **ERD-29**: `Berkas/ERD/ERD_Database_Sanitra_2026-11-29.pdf`.
+- **UML-ERD**: `Berkas/UML/Arsip 2026-11-15/Sanitra_Flowchart_dan_Usulan_ERD.pdf` (Draft November 2026, sebelum SRS v2).
+- **ERD-29**: `Berkas/ERD/Arsip/ERD_Database_Sanitra_2026-11-29.pdf` (penggantinya `Berkas/ERD/ERD_Database_Sanitra_2026-12-09.pdf`).
 - **srs.md §3**: penyimpangan yang sudah diputuskan dan dicatat di [../srs.md](../srs.md). Baris dengan rujukan ini hanya untuk konfirmasi.
 
 ## 1. ERD
@@ -39,7 +39,8 @@ Sumber pembanding:
 | E-24 | Status `bast` | SRS: `draft`, `complete`, `signed` | `draft`, `signed` | Ikut E-18 | |
 | E-25 | Status `project` `blocked` | SRS: Terkendala khusus Konstruksi | Berlaku untuk semua tipe, dipicu kendala terbuka | Ya, srs.md §3 no. 1 | |
 | E-26 | UML-ERD Support Service | `trans_service_monthly_bast`, `ms_service_checklist_template`, `ms_service_checklist_item` (jenis jawaban, min/max, satuan) | Tidak ada. Bukti periode berupa Laporan Pemeliharaan bertanda tangan di `trans_service_period` | Usang (UML sebelum SRS v2) | |
-| E-27 | ERD-29 | Dibuat 29 November | Belum memuat `trans_service_daily_hd.rejected_by` dan `rejected_at` (migration 4 Desember) | Perlu cetak ulang bila ERD-29 tetap dipakai | |
+| E-27 | ERD-29 | Dibuat 29 November | Belum memuat `trans_service_daily_hd.rejected_by` dan `rejected_at` (migration 4 Desember) dan `trans_project_hd.progress_exact` (migration 8 Desember) | Sudah dicetak ulang 9 Desember (`ERD_Database_Sanitra_2026-12-09.pdf`) | |
+| E-28 | `trans_project_hd` | SRS: satu kolom `progress_percentage` (integer) | Tambahan `progress_exact` decimal(5,2) untuk tampilan; kolom integer tetap untuk ambang termin | Ya (rekomendasi laporan analisa 6 Desember, dikerjakan 8 Desember) | |
 
 ## 2. Use case, activity, state, dan sequence
 
@@ -58,15 +59,18 @@ Pembanding: **UML-K** = `Sanitra_UML_Konsultan.pdf`, **UML-KS** = `Sanitra_UML_K
 | A-09 | Kendala | UML lama: Terkendala adalah status tahap | Kendala tercatat terpisah dan membuat project Terkendala (semua tipe); Support Service: Finance (tunggakan) atau Teknis | Sebagian (srs.md §3 no. 1) | |
 | A-10 | Tutup SO | UML-ERD: "Owner / Super Admin dapat menutup SO manual (Ditutup)" | Ada, dengan alasan Selesai atau Dibatalkan; status SO tetap `closed` (label Selesai) untuk keduanya | Belum (catatan kerja 4 Desember menanyakan label) | |
 | A-11 | Monitoring | UML-K: Owner "Lihat audit / override" | Override tahap terkunci oleh Super Admin dengan alasan; tercatat di monitoring `log_type = override` | Tidak perlu | |
+| A-13 | Akses Teknis | SRS dan UML lama: tidak membedakan perusahaan | Teknis hanya melihat project, kontrak, LKH, dan BAST perusahaannya; operator dan supervisor kontrak dipilih dari perusahaan project | Ya (perubahan 6 Desember) | |
+| A-14 | LKH | SRS: LKH boleh diisi mundur | Hanya hari yang sama; Draft lewat tanggal terkunci; hari terlewat tampil di widget Kepatuhan LKH | Ya (keputusan 6 Desember) | |
+| A-15 | Login | SRS §3.1: akun nonaktif ditolak | Juga menolak akun tanpa karyawan (kecuali Super Admin) | Ya (rekomendasi L5, 8 Desember) | |
 | A-12 | Class diagram | UML lama punya class diagram per tipe | Tidak dibuat ulang; struktur data diwakili ERD | Perlu konfirmasi bila class diagram tetap diperlukan | |
 
-## 3. Temuan (tidak diperbaiki, hanya dicatat)
+## 3. Temuan
 
 | No | Temuan | Lokasi | Dampak |
 | --- | --- | --- | --- |
 | T-01 | `docs/database.md` basi: masih menyebut tabel Planning dan Support Service belum ada dan `percentage` masih integer | `docs/database.md` paragraf pembuka | Pembaca bisa salah mengira skema |
 | T-02 | Kolom `parent_id` tidak punya relasi Eloquent (`parent`/`children`) di `MsProjectWorkflow`, `TransProjectPlanningDt`, `TransProjectDt`; pohon dibangun manual lewat `StageTree` | `app/Models` | Bukan bug; hanya dicatat karena diagram menggambar relasinya dari FK |
 | T-03 | `created_by`, `updated_by`, `deleted_by` hanya ber-index, tanpa FK ke `users` | `app/Traits/*TableColumns.php` | Bukan bug; integritas dijaga aplikasi |
-| T-04 | Dugaan dari membaca kode, belum diuji: SO Support Service yang ditutup manual membuat project Dibatalkan, tetapi kontrak tetap Aktif. Penjadwal 00:10 tetap mengubah periode berikutnya menjadi Berjalan dan termin menjadi Siap Ditagih (email ke Finance), padahal invoice ditolak karena SO tidak Berjalan | `CloseOrderService` tidak menyentuh kontrak; `ActivateServicePeriodsService` hanya memeriksa status kontrak | Termin "Siap Ditagih" palsu dan email ke Finance |
-| T-05 | Dugaan dari membaca kode, belum diuji: periode terakhir Support Service ditutup saat project Terkendala. Progres 100%, tetapi `CompleteProjectService` dilewati. Saat kendala diselesaikan, project hanya kembali Berjalan dan tidak dicek ulang menjadi Selesai; bila semua termin sudah Lunas, tidak ada aksi lain yang memicu Selesai | `ResolveProjectIssueService` → `ProjectMutation::recordIssueTransition`; `CloseServicePeriodService` tidak memeriksa status project | Project dan SO bisa tertahan Berjalan |
+| T-04 | **Sudah diperbaiki 5 Desember (`93a8fce`): Tutup SO ikut mengakhiri kontrak Aktif.** Semula: SO Support Service yang ditutup manual membuat project Dibatalkan, tetapi kontrak tetap Aktif. Penjadwal 00:10 tetap mengubah periode berikutnya menjadi Berjalan dan termin menjadi Siap Ditagih (email ke Finance), padahal invoice ditolak karena SO tidak Berjalan | `CloseOrderService` tidak menyentuh kontrak; `ActivateServicePeriodsService` hanya memeriksa status kontrak | Termin "Siap Ditagih" palsu dan email ke Finance |
+| T-05 | **Sudah diperbaiki 5 Desember (`6e83081`): kendala terakhir diselesaikan mengecek ulang project Selesai.** Semula: periode terakhir Support Service ditutup saat project Terkendala. Progres 100%, tetapi `CompleteProjectService` dilewati. Saat kendala diselesaikan, project hanya kembali Berjalan dan tidak dicek ulang menjadi Selesai; bila semua termin sudah Lunas, tidak ada aksi lain yang memicu Selesai | `ResolveProjectIssueService` → `ProjectMutation::recordIssueTransition`; `CloseServicePeriodService` tidak memeriksa status project | Project dan SO bisa tertahan Berjalan |
 | T-06 | Status `service_contract.extended` (Diperpanjang) diseed tetapi tidak dipakai kode | `ServiceContractStatus`, `StatusSeeder` | Bukan bug; fitur perpanjangan belum tersedia (A-08) |

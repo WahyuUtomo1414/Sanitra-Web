@@ -1,6 +1,6 @@
 # Diagram Aplikasi Web Sanitra
 
-Diagram per 5 Desember 2026, digambar dari kode (migration, model, service, izin role). Semua diagram ditulis dalam Mermaid sehingga tampil langsung di GitHub dan VS Code. Versi cetak ada di [Diagram_Sanitra.pdf](Diagram_Sanitra.pdf).
+Diagram per 9 Desember 2026 (pertama dibuat 5 Desember), digambar dari kode (migration, model, service, izin role). Semua diagram ditulis dalam Mermaid sehingga tampil langsung di GitHub dan VS Code. Versi cetak ada di [Diagram_Sanitra.pdf](Diagram_Sanitra.pdf).
 
 | No | Dokumen | Isi |
 | --- | --- | --- |

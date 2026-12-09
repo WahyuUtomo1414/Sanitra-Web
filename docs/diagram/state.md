@@ -1,6 +1,6 @@
 # State Diagram Status
 
-**Per:** 5 Desember 2026 (HEAD `d6db602`).
+**Per:** 9 Desember 2026 (HEAD `0320f1e`).
 **Sumber:** enum `app/Enums/Status/*` (kode dan label) dan setiap `update(['status_id' => …])` di `app/Services`. Label di diagram memakai label tampilan aplikasi; kode database ditulis di tabel bawah tiap diagram.
 
 Yang memicu transisi ditulis di panah: aksi pengguna (dengan role) atau **otomatis** (dijalankan sistem saat aksi lain disimpan) atau **penjadwal** (cron harian).
@@ -73,6 +73,7 @@ stateDiagram-v2
     [*] --> Berjalan : PPIC buat dari SO
     Berjalan --> Terkendala : kendala dicatat
     Terkendala --> Berjalan : kendala terbuka terakhir diselesaikan
+    Terkendala --> Selesai : kendala terakhir diselesaikan<br/>dan progres sudah 100%
     Berjalan --> Selesai : otomatis, progres 100%
     Berjalan --> Dibatalkan : Super Admin Tutup SO
     Terkendala --> Dibatalkan : Super Admin Tutup SO
@@ -87,7 +88,7 @@ stateDiagram-v2
 | `completed` | Selesai | Progres: Konsultan = bobot tahap Selesai; Konstruksi = bobot efektif tahap Selesai; Support Service = periode Ditutup / jumlah periode |
 | `cancelled` | Dibatalkan | |
 
-Project yang Terkendala tidak otomatis menjadi Selesai; lihat temuan T-05 di [selisih.md](selisih.md).
+Progres 100% yang tercapai saat Terkendala (mis. periode terakhir Support Service ditutup) diselesaikan saat kendala terakhir ditutup (perbaikan T-05). Progres disimpan bulat (`progress_percentage`, untuk termin) dan desimal (`progress_exact`, untuk tampilan).
 
 ## 5. Tahap project
 
@@ -131,6 +132,7 @@ stateDiagram-v2
 - Konsultan boleh pindah ke status apa pun yang berbeda; catatan wajib bila Terkendala atau mundur.
 - Tahap terkunci hanya berubah lewat **Override Super Admin** (alasan wajib; Konstruksi hanya antara Belum Dimulai dan Selesai).
 - Konstruksi: tahap induk mengikuti subtahapnya dan tidak bisa dicentang langsung.
+- Mundur status, batal centang, atau override ditolak bila progres project jadi di bawah threshold termin yang sudah Lunas.
 
 ## 6. Kendala project
 
@@ -193,6 +195,7 @@ Kode: `pending`, `confirmed`, `rejected`. Satu invoice hanya boleh punya satu pe
 stateDiagram-v2
     [*] --> Aktif : Teknis buat kontrak
     Aktif --> Berakhir : otomatis, periode terakhir Ditutup
+    Aktif --> Berakhir : Super Admin Tutup SO
     Berakhir --> [*]
     Diperpanjang : Diperpanjang (belum tersedia)
 ```
@@ -215,7 +218,7 @@ Kode: `scheduled`, `running`, `closed`. Saat periode menjadi Berjalan, termin pe
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Draft : Operator mulai LKH
+    [*] --> Draft : Operator mulai LKH (hari ini)
     Draft --> Dikirim : Operator kirim (semua baris terisi,<br/>keterangan K/R lengkap)
     Dikirim --> Diverifikasi : Supervisor verifikasi
     Dikirim --> Ditolak : Supervisor tolak (alasan wajib)
@@ -223,7 +226,7 @@ stateDiagram-v2
     Diverifikasi --> [*]
 ```
 
-Kode: `draft`, `submitted`, `verified`, `rejected`. LKH hanya bisa diubah operator pengisinya, saat Draft/Ditolak, selama kontrak Aktif, project Berjalan, dan periode Berjalan.
+Kode: `draft`, `submitted`, `verified`, `rejected`. LKH hanya dibuat untuk tanggal hari ini; Draft yang tanggalnya sudah lewat tetap Draft tetapi terkunci (tidak bisa diisi atau dikirim). LKH Ditolak tetap bisa diperbaiki. LKH hanya bisa diubah operator pengisinya, saat Draft/Ditolak, selama kontrak Aktif, project Berjalan, dan periode Berjalan.
 
 ## 13. BAST
 

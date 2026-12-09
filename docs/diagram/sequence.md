@@ -1,6 +1,6 @@
 # Sequence Diagram Proses Penting
 
-**Per:** 5 Desember 2026 (HEAD `d6db602`).
+**Per:** 9 Desember 2026 (HEAD `0320f1e`).
 **Sumber:** service di `app/Services` beserta pemanggilnya di halaman Filament. Semua service berjalan di dalam `DB::transaction` dengan `lockForUpdate()`; email dikirim setelah transaksi selesai (`DB::afterCommit`).
 
 ## 1. Tagih termin (Konsultan, dari progres sampai Lunas)
@@ -30,6 +30,9 @@ sequenceDiagram
     ST->>RP: execute(project)
     RP->>DB: progres = jumlah bobot tahap Selesai
     RP-->>ST: progres sebelum/sesudah
+    alt progres turun di bawah threshold termin Lunas
+        ST-->>UI: DomainException, seluruh perubahan dibatalkan
+    end
     ST->>DB: catat trans_project_monitoring
     ST->>CT: execute(SO, progres)
     CT->>DB: termin Menunggu dengan threshold <= progres<br/>dan tanpa invoice aktif → Siap Ditagih
