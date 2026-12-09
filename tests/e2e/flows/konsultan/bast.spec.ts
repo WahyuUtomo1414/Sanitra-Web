@@ -34,12 +34,10 @@ test.describe('BAST Konsultan', () => {
       const order = await approvedOrder(marketing);
       const project = await createProject(ppic, order.url);
 
-      // Tab BAST di project hanya daftar, tanpa tombol buat.
+      // Tombol Buat BAST di tab membuka form BAST untuk project ini (bukan modal).
       await page.goto(project);
       await openTab(page, 'BAST');
-      await expect(page.getByRole('button', { name: /Buat/i })).toHaveCount(0);
-
-      await page.getByRole('link', { name: 'Buat BAST' }).click();
+      await page.getByRole('tabpanel', { name: 'BAST' }).getByRole('link', { name: 'Buat BAST' }).click();
       await expect(page).toHaveURL(/\/basts\/create\?project=/);
       await expect(page.getByRole('textbox', { name: 'Klien' })).toHaveValue(/^Klien E2E Quotation/);
       await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(/^Project E2E /);

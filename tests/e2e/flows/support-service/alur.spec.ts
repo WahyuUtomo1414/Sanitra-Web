@@ -59,7 +59,7 @@ async function createContract(teknis: Page, projectUrl: string, location: string
 
   await teknis.getByRole('textbox', { name: /^Lokasi IPAL\*?$/ }).fill(location);
   await selectOption(teknis, 'Mulai Pelaksanaan', currentStartLabel());
-  await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak \(bulan\)\*?$/ })).toHaveValue('12');
+  await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak/ })).toHaveValue('12');
   await selectOption(teknis, 'Supervisor', EMPLOYEES.supervisor);
   await selectOption(teknis, 'Operator', EMPLOYEES.operator);
   await teknis.getByRole('switch', { name: 'Operator Utama' }).click();

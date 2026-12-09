@@ -67,11 +67,11 @@ export async function openContractForm(teknis: Page, projectUrl: string): Promis
   await expect(teknis).toHaveURL(/\/service-contracts\/create\?project=\d+/);
 }
 
-/** Isi field wajib form kontrak (Full Service, mulai bulan ini, operator bawaan seeder sebagai operator utama). */
-export async function fillContractForm(teknis: Page, location: string): Promise<void> {
+/** Isi field wajib form kontrak (Full Service, mulai bulan ini kecuali `start` diisi, operator bawaan seeder sebagai operator utama). */
+export async function fillContractForm(teknis: Page, location: string, start = currentStartLabel()): Promise<void> {
   await teknis.getByRole('textbox', { name: /^Lokasi IPAL\*?$/ }).fill(location);
-  await selectOption(teknis, 'Mulai Pelaksanaan', currentStartLabel());
-  await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak \(bulan\)\*?$/ })).toHaveValue('12');
+  await selectOption(teknis, 'Mulai Pelaksanaan', start);
+  await expect(teknis.getByRole('spinbutton', { name: /^Lama Kontrak/ })).toHaveValue('12');
   await selectOption(teknis, 'Supervisor', EMPLOYEES.supervisor);
   await selectOption(teknis, 'Operator', EMPLOYEES.operator);
   await teknis.getByRole('switch', { name: 'Operator Utama' }).click();
@@ -83,9 +83,9 @@ export async function expectContractCreated(teknis: Page): Promise<string> {
   return teknis.url();
 }
 
-export async function createContract(teknis: Page, projectUrl: string, location: string): Promise<string> {
+export async function createContract(teknis: Page, projectUrl: string, location: string, start?: string): Promise<string> {
   await openContractForm(teknis, projectUrl);
-  await fillContractForm(teknis, location);
+  await fillContractForm(teknis, location, start);
   await submitCreate(teknis);
   return expectContractCreated(teknis);
 }

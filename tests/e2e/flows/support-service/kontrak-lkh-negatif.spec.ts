@@ -43,22 +43,11 @@ test.describe('Support Service — kontrak dan LKH (negatif)', () => {
       await expect(teknis).toHaveURL(/\/service-contracts\/create/);
       await fillContractForm(teknis, location);
 
-      // Negatif: lama kontrak tidak sama dengan jumlah termin SO (12).
-      const duration = teknis.getByRole('spinbutton', { name: /^Lama Kontrak \(bulan\)\*?$/ });
-      await duration.fill('13');
-      await duration.blur();
-      await expect(teknis.getByText('Perhatian: sales order memiliki 12 termin bulanan; lama kontrak harus 12 bulan.')).toBeVisible();
-      await submitCreate(teknis);
-      await expect(toast(teknis, 'Jumlah termin sales order (12) harus sama dengan jumlah bulan kontrak (13).')).toBeVisible();
-
-      // Negatif: kurang dari 12 bulan.
-      await duration.fill('11');
-      await duration.blur();
-      await submitCreate(teknis);
-      expect(await duration.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
-      await expect(teknis).toHaveURL(/\/service-contracts\/create/);
-      await duration.fill('12');
-      await duration.blur();
+      // Lama kontrak dikunci sama dengan jumlah termin bulanan SO (12), tidak dapat diketik.
+      const duration = teknis.getByRole('spinbutton', { name: /^Lama Kontrak/ });
+      await expect(duration).toHaveValue('12');
+      await expect(duration).not.toBeEditable();
+      await expect(teknis.getByText('Mengikuti jumlah termin bulanan di sales order (12 termin).')).toBeVisible();
 
       // Negatif: Half Service tanpa hari layanan.
       await teknis.getByRole('radio', { name: /Half Service/ }).check();

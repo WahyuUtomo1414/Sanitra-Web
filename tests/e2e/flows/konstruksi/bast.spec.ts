@@ -21,7 +21,7 @@ test.describe('BAST Konstruksi', () => {
       for (const stage of ['BAST I', 'BAST II']) {
         await page.goto(project);
         await openTab(page, 'BAST');
-        await page.getByRole('link', { name: 'Buat BAST' }).click();
+        await page.getByRole('tabpanel', { name: 'BAST' }).getByRole('link', { name: 'Buat BAST' }).click();
         await expect(page).toHaveURL(/\/basts\/create\?project=/);
 
         await selectField(page, 'Tahap Project').click();

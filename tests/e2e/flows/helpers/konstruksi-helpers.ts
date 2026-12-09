@@ -44,10 +44,17 @@ export async function chooseFullDate(container: Page | Locator, label: string, d
   const target = await container.locator('label', { hasText: label }).first().getAttribute('for');
   const input = container.locator(`[id="${target}"]`);
   const picker = input.locator('..').locator('..');
-  await input.click();
-  await picker.locator('select.fi-fo-date-time-picker-month-select').selectOption(String(date.getMonth()));
-  await picker.locator('input.fi-fo-date-time-picker-year-input').fill(String(date.getFullYear()));
-  await picker.getByRole('grid').getByText(String(date.getDate()), { exact: true }).click();
+  const month = picker.locator('select.fi-fo-date-time-picker-month-select');
+  // Kolom tahun diproses dengan jeda (debounce): hari yang diklik terlalu cepat memakai tahun lama. Ulangi sampai cocok.
+  await expect(async () => {
+    if (!(await month.isVisible())) {
+      await input.click();
+    }
+    await month.selectOption(String(date.getMonth()));
+    await picker.locator('input.fi-fo-date-time-picker-year-input').fill(String(date.getFullYear()));
+    await picker.getByRole('grid').getByText(String(date.getDate()), { exact: true }).click();
+    await expect(input).toHaveValue(new RegExp(`^0?${date.getDate()} .*${date.getFullYear()}$`), { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 export function addDays(date: Date, days: number): Date {

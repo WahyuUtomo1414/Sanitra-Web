@@ -15,7 +15,9 @@ test.describe('Support Service — periode dan tagihan', () => {
   test.beforeEach(({}, info) => test.skip(!/^(chromium|webkit)-super-admin$/.test(info.project.name)));
   test.describe.configure({ timeout: 300_000 });
 
-  test('tutup periode: bulan berjalan dan tanpa file ditolak, periode lalu ditutup, progres naik, LKH tertunda terkunci', async ({ browser }) => {
+  test('tutup periode: bulan berjalan dan tanpa file ditolak, periode lalu ditutup, progres naik, LKH tertunda terkunci', async ({ browser }, info) => {
+    // Periode seed hanya bisa ditutup sekali per database, jadi cukup di satu browser.
+    test.skip(info.project.name !== 'chromium-super-admin');
     const teknis = await rolePage(browser, 'teknisSupportService');
     const supervisor = await rolePage(browser, 'supervisor');
 
