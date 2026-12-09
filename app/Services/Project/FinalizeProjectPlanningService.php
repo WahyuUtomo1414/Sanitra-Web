@@ -59,6 +59,7 @@ class FinalizeProjectPlanningService
             if ($isRevision) {
                 $summary = $this->syncRevision($planning, $project);
                 $progress = $this->recalculate->execute($project);
+                ProjectMutation::ensureNotBelowPaidTerms($order, $progress);
                 ProjectMutation::record($project, null, ProjectMonitoringLogType::Planning, $project->status_id, $project->status_id, $progress,
                     sprintf('Revisi planning versi %d difinalisasi: %s', $planning->version, $summary));
                 $this->checkTerms->execute($order, $progress['after']);
