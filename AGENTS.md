@@ -145,3 +145,27 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - If the user asks to run tests, run only the narrowest relevant set after confirming the database safety guard is in place. Never run tests against production or the application database.
 
 </laravel-boost-guidelines>
+
+# Project safety rules — WAJIB DIBACA (Sanitra)
+
+## Test: hanya E2E Playwright
+
+Semua test PHPUnit sudah dihapus dari project ini pada 15 November 2026 (`tests/Feature`,
+`tests/Unit`, `tests/TestCase.php`). `phpunit.xml` ikut dihapus. Paket `phpunit/phpunit` sengaja
+tetap terpasang, tetapi tidak dipakai. Bagian PHPUnit di panduan Laravel Boost di atas
+**tidak berlaku**.
+
+Alasannya: `php artisan test` pernah memicu `migrate:fresh` di MySQL `sanitra` live
+dan menghapus semua row domain, karena `bootstrap/cache/config.php` membuat override
+database dari `phpunit.xml` diabaikan.
+
+**Aturan mutlak:**
+
+1. **Jangan membuat test PHPUnit dan jangan menjalankan `php artisan test` atau
+   `vendor/bin/phpunit`.** Test otomatis hanya lewat Playwright di `tests/e2e`.
+2. Jalankan E2E hanya bila pengguna meminta, dengan preflight:
+   - Cek `ls bootstrap/cache/config.php`. Kalau ada → `php artisan config:clear` dulu.
+   - Server E2E harus memakai SQLite sementara (`tests/e2e/start-server.sh`, port 8011).
+3. **Jangan jalankan** `migrate:fresh`, `migrate:refresh`, `db:wipe`, atau
+   `migrate:rollback` di koneksi default lokal tanpa izin pengguna.
+4. Prosedur lengkap + recovery ada di [`docs/testing-safety.md`](docs/testing-safety.md).
