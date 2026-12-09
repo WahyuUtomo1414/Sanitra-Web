@@ -514,4 +514,8 @@
         }
         .sanitra-date-presets-caption { width: 100%; margin-bottom: 0; }
     }
+
+    /* Nominal rupiah di kartu statistik mengecil mengikuti lebar kartu, tidak meluber keluar. */
+    .fi-wi-stats-overview-stat { container-type: inline-size; }
+    .fi-wi-stats-overview-stat-value { font-size: clamp(1rem, 11cqi, 1.875rem); white-space: nowrap; }
 </style>
