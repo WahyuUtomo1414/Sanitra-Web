@@ -1,6 +1,6 @@
 # Diagram Aplikasi Web Sanitra
 
-Diagram per 9 Desember 2026 (pertama dibuat 5 Desember), digambar dari kode (migration, model, service, izin role). Semua diagram ditulis dalam Mermaid sehingga tampil langsung di GitHub dan VS Code. Versi cetak ada di [Diagram_Sanitra.pdf](Diagram_Sanitra.pdf).
+Diagram per 9 Desember 2026 (pertama dibuat 5 Desember), digambar dari kode (migration, model, service, izin role). Semua diagram ditulis dalam Mermaid sehingga tampil langsung di GitHub dan VS Code. Versi cetak (PDF) tidak disimpan di repo; PDF ada di folder Berkas proyek: `Berkas/UML/UML Terbaru <tanggal>/`.
 
 | No | Dokumen | Isi |
 | --- | --- | --- |
@@ -19,4 +19,4 @@ PDF dibuat dari file Markdown di folder ini dengan Playwright (sudah terpasang d
 node docs/diagram/build-pdf.mjs
 ```
 
-Hasilnya menimpa `docs/diagram/Diagram_Sanitra.pdf`. Script tidak menyentuh database atau server aplikasi.
+Hasilnya `Berkas/UML/UML Terbaru <tanggal>/Sanitra_Diagram_UML_<tanggal>.pdf` (folder Berkas di samping folder repo). Path lain bisa diberikan sebagai argumen: `node docs/diagram/build-pdf.mjs /path/hasil.pdf`. Script tidak menyentuh database atau server aplikasi.

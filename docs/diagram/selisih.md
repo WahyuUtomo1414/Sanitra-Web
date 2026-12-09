@@ -5,7 +5,7 @@ Daftar perbedaan antara diagram atau dokumen lama dan kode per 5 Desember 2026 (
 Sumber pembanding:
 
 - **SRS**: SRS v2.0 (file v2.1, 11 November 2026) §4.1 dan §4.3.
-- **UML-ERD**: `Berkas/UML/Arsip 2026-11-15/Sanitra_Flowchart_dan_Usulan_ERD.pdf` (Draft November 2026, sebelum SRS v2).
+- **UML-ERD**: `Berkas/UML/Sanitra_Flowchart_dan_Usulan_ERD.pdf` (Draft November 2026, sebelum SRS v2).
 - **ERD-29**: `Berkas/ERD/Arsip/ERD_Database_Sanitra_2026-11-29.pdf` (penggantinya `Berkas/ERD/ERD_Database_Sanitra_2026-12-09.pdf`).
 - **srs.md §3**: penyimpangan yang sudah diputuskan dan dicatat di [../srs.md](../srs.md). Baris dengan rujukan ini hanya untuk konfirmasi.
 

@@ -35,3 +35,6 @@ Thumbs.db
 
 # Env uji Docker lokal
 /docker/*.env
+
+# PDF diagram dicetak ke folder Berkas, bukan ke repo
+docs/diagram/*.pdf

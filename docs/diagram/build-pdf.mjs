@@ -1,15 +1,18 @@
-// Membuat docs/diagram/Diagram_Sanitra.pdf dari file Markdown di folder ini.
-// Pakai: node docs/diagram/build-pdf.mjs
+// Mencetak PDF diagram dari file Markdown di folder ini. Markdown tetap sumbernya di repo; PDF tidak disimpan di repo,
+// melainkan di folder Berkas proyek (di luar repo): Berkas/UML/UML Terbaru <tanggal>/Sanitra_Diagram_UML_<tanggal>.pdf.
+// Pakai: node docs/diagram/build-pdf.mjs [path-output.pdf]
 // Butuh Playwright (devDependency repo) dan koneksi internet untuk memuat marked dan Mermaid dari CDN.
 // Tidak menyentuh database atau server aplikasi.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const folder = dirname(fileURLToPath(import.meta.url));
-const output = join(folder, 'Diagram_Sanitra.pdf');
+const today = new Date().toLocaleDateString('sv-SE');
+const output = resolve(process.argv[2] ?? join(folder, '../../../Berkas/UML', `UML Terbaru ${today}`, `Sanitra_Diagram_UML_${today}.pdf`));
+mkdirSync(dirname(output), { recursive: true });
 const documents = [
     ['erd.md', 'ERD'],
     ['use-case.md', 'Use Case per Role'],
