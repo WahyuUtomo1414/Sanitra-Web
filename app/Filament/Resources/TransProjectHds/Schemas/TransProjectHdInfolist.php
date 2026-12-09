@@ -42,7 +42,7 @@ class TransProjectHdInfolist
                     View::make('filament.resources.trans-project-hds.construction-summary')
                         ->viewData(fn (TransProjectHd $record): array => ['summary' => app(BuildStageGanttService::class)->summary($record)]),
                 ]),
-            Section::make('Jadwal Pelaksanaan (Gantt)')->columnSpanFull()->collapsible()
+            Section::make('Jadwal Pelaksanaan (Gantt)')->id('project-gantt')->columnSpanFull()->collapsible()->persistCollapsed()
                 ->description('Bar biru = rencana, hijau = realisasi (selesai), kuning = sedang berjalan, merah = ada kendala terbuka.')
                 ->visible(fn (TransProjectHd $record): bool => $record->isConstruction() && $record->stages()->exists() && $record->hasFinalPlanning())
                 ->schema([

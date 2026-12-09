@@ -21,17 +21,18 @@ class TransProjectHdsTable
     {
         return $table->defaultSort('id', 'desc')->columns([
             TextColumn::make('code')->label('Nomor Project')->searchable()->sortable(),
-            TextColumn::make('project_name')->label('Nama Project')->searchable(),
-            TextColumn::make('client.name')->label('Klien')->searchable(),
-            TextColumn::make('projectType.display_name')->label('Tipe Project'),
-            TextColumn::make('picEmployee.name')->label('PIC'),
-            TextColumn::make('progress_exact')->label('Progress')
-                ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%')->sortable(),
+            TextColumn::make('project_name')->label('Nama Project')->searchable()->wrap(),
+            // Status dan Progress di depan: di layar laptop kolom paling kanan terpotong.
             TextColumn::make('status.code')->label('Status')->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectStatus::from($state)->label())
                 ->color(fn (string $state): string => ProjectStatus::from($state)->color()),
-            TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y')->sortable(),
-            TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y')->sortable(),
+            TextColumn::make('progress_exact')->label('Progress')
+                ->formatStateUsing(fn (TransProjectHd $record): string => Number::format($record->displayProgress(), maxPrecision: 2, locale: 'id').'%')->sortable(),
+            TextColumn::make('client.name')->label('Klien')->searchable()->wrap(),
+            TextColumn::make('projectType.display_name')->label('Tipe Project')->wrap(),
+            TextColumn::make('picEmployee.name')->label('PIC')->wrap(),
+            TextColumn::make('start_date')->label('Tanggal Mulai')->date('d M Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('end_date')->label('Tanggal Selesai')->date('d M Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
             SelectFilter::make('status_id')->label('Status')->relationship('status', 'name',
                 modifyQueryUsing: fn (Builder $query) => $query->where('type', ProjectStatus::type()->value)),
