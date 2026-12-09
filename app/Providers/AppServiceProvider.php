@@ -12,6 +12,7 @@ use App\Models\TransServiceDailyHd;
 use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
+use App\Support\Testing\E2eClock;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -38,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        E2eClock::register();
+
         // Lazy loading (N+1) hanya dicatat di log saat development lokal, tidak melempar error, supaya query
         // berulang cepat ketahuan. Staging, production, dan E2E tidak terpengaruh.
         Model::preventLazyLoading($this->app->isLocal());

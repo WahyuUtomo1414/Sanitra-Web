@@ -31,6 +31,13 @@ export CACHE_STORE=array
 export FILAMENT_CACHE_STORE=database
 export QUEUE_CONNECTION=sync
 export MAIL_MAILER=array
+# Real case (tests/e2e/flows/real-case) memajukan jam aplikasi berbulan-bulan lewat app/Support/Testing/E2eClock.php.
+# Hanya untuk config real case, supaya suite biasa tetap memakai jam asli dan masa sesi bawaan.
+if [[ "${E2E_REAL_CASE:-}" == "1" ]]; then
+    export SANITRA_E2E_CLOCK_FILE="$(mktemp /private/tmp/sanitra-e2e-clock-XXXXXX)"
+    export SESSION_LIFETIME=1051200
+    export SANITRA_VAT_RATE=0.11
+fi
 
 php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if ($app->environment() !== "testing" || config("database.default") !== "sqlite" || config("database.connections.sqlite.database") !== getenv("DB_DATABASE")) { fwrite(STDERR, "E2E database isolation check failed.\n"); exit(1); }'
 php artisan migrate --force --no-interaction

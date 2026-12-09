@@ -6,6 +6,7 @@
         "build": "vite build",
         "dev": "vite",
         "test:e2e": "playwright test",
+        "test:e2e:real-case": "playwright test --config=playwright.real-case.config.ts",
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:report": "playwright show-report"
     },
