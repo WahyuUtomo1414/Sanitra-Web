@@ -59,7 +59,7 @@ Kode `K-xx` berasal dari rancangan Konsultan dan berlaku umum, kecuali disebut l
 
 Aturan yang tidak punya kode lama:
 
-- **Batas termin lunas** (keputusan pemilik project, 6 Desember 2026). Progres tidak boleh turun di bawah ambang termin yang sudah Lunas, termasuk lewat override (`ProjectMutation::ensureNotBelowPaidTerms()`). Finalisasi revisi planning belum memeriksanya; lihat §6.
+- **Batas termin lunas** (keputusan pemilik project, 6 Desember 2026). Progres tidak boleh turun di bawah ambang termin yang sudah Lunas, termasuk lewat override dan revisi planning (`ProjectMutation::ensureNotBelowPaidTerms()`).
 - **PIC** harus karyawan aktif dari perusahaan penerbit.
 - **Project Selesai atau Dibatalkan** tidak bisa diubah, termasuk tahapnya dan lewat override.
 - **Teknis** hanya melihat project perusahaannya (keputusan 6 Desember 2026). Teknis tanpa data karyawan tidak melihat project apa pun. Pengguna yang juga punya role Super Admin, Admin, Marketing, Finance, atau PPIC melihat semuanya (`ProjectCompanyScope`).
@@ -102,7 +102,7 @@ Urutan di setiap service yang mengubah tahap:
 
 ## 6. Jebakan
 
-- **Revisi planning bisa melewati batas termin lunas.** `FinalizeProjectPlanningService` menghitung ulang progres tanpa memanggil `ensureNotBelowPaidTerms()`. Contoh: menambah sub-pekerjaan ke tahap yang sudah selesai menurunkan progres. Temuan ini berasal dari pembacaan kode, belum dicoba di aplikasi, dan dicatat di [status.md](../status.md).
+- **Setiap service yang bisa menurunkan progres harus memanggil `ensureNotBelowPaidTerms()`** setelah menghitung ulang. Finalisasi revisi planning sempat terlewat (`cb5b0bb`).
 - **Jangan membandingkan nama tipe project.** Pakai `isConstruction()`, `isSupportService()`, atau `ProjectCategory`.
 - **Progres 100% bisa tercapai saat Terkendala** pada Support Service. Karena itu penyelesaian kendala memeriksa ulang `CompleteProjectService` (`6e83081`).
 - **Nomor urut tahap yang dihapus tetap terpakai** oleh unique `project_hd_id + sequence`. Pindahkan semua baris ke nomor sementara sebelum mengurutkan ulang.

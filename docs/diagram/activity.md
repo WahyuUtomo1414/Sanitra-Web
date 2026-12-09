@@ -104,7 +104,7 @@ Catatan:
 - Termin yang sudah Siap Ditagih tidak mundur walau progres turun.
 - Tanggal mulai/selesai tahap yang kosong terisi otomatis saat status menjadi Sedang Dikerjakan/Selesai.
 - Tahap terkunci hanya bisa diubah lewat **[Super Admin] Override** dengan alasan.
-- Mundur status, batal centang, atau override ditolak bila membuat progres turun di bawah threshold termin yang sudah Lunas.
+- Mundur status, batal centang, override, atau finalisasi revisi planning ditolak bila membuat progres turun di bawah threshold termin yang sudah Lunas.
 
 ## 3. Konstruksi
 

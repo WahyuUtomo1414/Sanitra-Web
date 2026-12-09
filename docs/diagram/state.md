@@ -132,7 +132,7 @@ stateDiagram-v2
 - Konsultan boleh pindah ke status apa pun yang berbeda; catatan wajib bila Terkendala atau mundur.
 - Tahap terkunci hanya berubah lewat **Override Super Admin** (alasan wajib; Konstruksi hanya antara Belum Dimulai dan Selesai).
 - Konstruksi: tahap induk mengikuti subtahapnya dan tidak bisa dicentang langsung.
-- Mundur status, batal centang, atau override ditolak bila progres project jadi di bawah threshold termin yang sudah Lunas.
+- Mundur status, batal centang, override, atau finalisasi revisi planning ditolak bila progres project jadi di bawah threshold termin yang sudah Lunas.
 
 ## 6. Kendala project
 

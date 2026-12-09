@@ -12,7 +12,6 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 
 | Hal | Keterangan |
 | --- | --- |
-| Revisi planning bisa menurunkan progres di bawah termin Lunas | `FinalizeProjectPlanningService` tidak memanggil `ProjectMutation::ensureNotBelowPaidTerms()`, padahal ubah status, batal centang, dan override memanggilnya. Contoh: menambah sub-pekerjaan di tahap yang sudah selesai. Bertentangan dengan keputusan 6 Desember. **Ditemukan dari membaca kode, belum dicoba di aplikasi** |
 | Simulasi Support Service memakai aturan lama | `tests/simulasi/support-service-setahun.php` masih mengharapkan LKH boleh mundur 3 hari dan Half Service tepat 3 hari |
 
 ## 3. Menunggu keputusan
@@ -38,6 +37,7 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 
 ## 5. Celah test
 
+- Penolakan revisi planning di bawah termin Lunas belum punya E2E. Sudah dicoba lewat service di SQLite sementara, 9 Desember.
 - PPN Include dan Exclude belum punya E2E khusus.
 - Email terjadwal belum diuji lewat E2E.
 

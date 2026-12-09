@@ -50,6 +50,7 @@ Periode project tidak bisa diubah bila ada tanggal planning yang menjadi di luar
 - Revisi hanya dari versi terbaru yang sudah Final, dan alasannya wajib.
 - Baris revisi terhubung ke baris versi sebelumnya lewat `revised_from_id`. Lewat kolom ini status selesai dan kunci invoice terbawa.
 - Baris yang sudah selesai atau ditagih tidak boleh dihapus. Bobot tahap yang sudah ditagih tidak boleh diubah.
+- Finalisasi ditolak bila progres turun di bawah ambang termin yang sudah Lunas, misalnya karena sub-pekerjaan baru ditambahkan ke tahap yang sudah selesai. Revisinya tetap Draft dan bisa diperbaiki.
 - Kurva S memakai planning final terbaru, dan menampilkan versi 1 sebagai pembanding bila sudah ada revisi final.
 
 ### Tahap dua level
@@ -115,7 +116,6 @@ Planning diubah dengan izin `ManagePlanning:TransProjectHd` (PPIC). Semua yang b
 - **Urutan baris saat revisi.** Semua nomor dipindah ke angka sementara dulu, dan model harus dimuat ulang sebelum diperbarui (`c913aa5`).
 - **Pembulatan.** Total dibulatkan 6 desimal sebelum dibulatkan ke bawah. Tanpa itu, 33,33… × 3 menjadi 99.
 - **`planning()` dan `finalPlanning()` berbeda.** Yang pertama versi terbaru, bisa Draft. Yang kedua versi Final terbaru.
-- **Finalisasi revisi belum memeriksa batas termin lunas.** Lihat [project.md](project.md) §6.
 
 ## 7. Test
 
