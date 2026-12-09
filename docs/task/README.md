@@ -1,5 +1,7 @@
 # Task
 
+> **Rancangan, bukan acuan perilaku aplikasi.** Folder ini berisi rencana kerja sebelum fitur dibuat, dan sebagian sudah berubah saat dikerjakan. Perilaku yang berlaku ada di [modul/](../README.md), status terbaru di [status.md](../status.md), dan aturan kerja di [mulai-kerja.md](../panduan/mulai-kerja.md). Folder ini tetap di sini karena dirujuk komentar kode.
+
 Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu paket kerja.
 
 **Status per 22 November 2026**
