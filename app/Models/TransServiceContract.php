@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\ServiceType;
+use App\Enums\Status\ServiceContractStatus;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -69,6 +71,15 @@ class TransServiceContract extends Model
     public function dailyReports(): HasMany
     {
         return $this->hasMany(TransServiceDailyHd::class, 'contract_id');
+    }
+
+    /** Kontrak aktif yang menugaskan karyawan ini sebagai operator dan penugasannya belum berakhir. */
+    public function scopeAssignedTo(Builder $query, MsEmployee $employee): void
+    {
+        $query
+            ->whereHas('status', fn (Builder $status) => $status->where('type', ServiceContractStatus::type()->value)->where('code', ServiceContractStatus::Active->value))
+            ->whereHas('operators', fn (Builder $operators) => $operators->where('employee_id', $employee->id)
+                ->where(fn (Builder $active) => $active->whereNull('end_date')->orWhereDate('end_date', '>=', today())));
     }
 
     public function isServiceDay(CarbonInterface $date): bool

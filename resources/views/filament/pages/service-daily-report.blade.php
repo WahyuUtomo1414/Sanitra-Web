@@ -12,7 +12,7 @@
             <div class="lkh-card">
                 @php $contracts = $this->contractOptions(); @endphp
                 @if ($contracts === [])
-                    <p class="lkh-muted">Anda belum ditugaskan sebagai operator pada kontrak layanan yang aktif.</p>
+                    <p class="lkh-muted">Anda belum ditugaskan sebagai operator pada kontrak layanan yang aktif. Hubungi Teknis Support Service agar ditambahkan sebagai operator.</p>
                 @else
                     <label class="lkh-label" for="lkh-contract">Kontrak / Lokasi</label>
                     <select id="lkh-contract" class="lkh-input" wire:model.live="contractId">

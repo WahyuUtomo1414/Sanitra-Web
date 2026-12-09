@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Enums\ServiceChecklistSection;
 use App\Enums\ServiceCondition;
 use App\Enums\ServiceWorkStatus;
-use App\Enums\Status\ServiceContractStatus;
 use App\Enums\Status\ServiceDailyStatus;
 use App\Filament\Resources\TransServiceDailyHds\TransServiceDailyHdResource;
 use App\Models\MsEmployee;
@@ -20,7 +19,6 @@ use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -84,6 +82,9 @@ class ServiceDailyReportPage extends Page
         $contracts = $this->contractOptions();
         if (count($contracts) === 1) {
             $this->contractId = (int) array_key_first($contracts);
+        } elseif (isset($contracts[request()->integer('contract')])) {
+            // Tombol Isi LKH di dashboard Operator membawa kontrak yang dipilih.
+            $this->contractId = request()->integer('contract');
         }
     }
 
@@ -100,10 +101,7 @@ class ServiceDailyReportPage extends Page
             return [];
         }
 
-        return TransServiceContract::query()
-            ->whereHas('status', fn (Builder $query) => $query->where('type', ServiceContractStatus::type()->value)->where('code', ServiceContractStatus::Active->value))
-            ->whereHas('operators', fn (Builder $query) => $query->where('employee_id', $employee->id)
-                ->where(fn (Builder $active) => $active->whereNull('end_date')->orWhereDate('end_date', '>=', today())))
+        return TransServiceContract::query()->assignedTo($employee)
             ->with('project.client')
             ->get()
             ->mapWithKeys(fn (TransServiceContract $contract): array => [$contract->id => $contract->location.' — '.$contract->project?->client?->name])
