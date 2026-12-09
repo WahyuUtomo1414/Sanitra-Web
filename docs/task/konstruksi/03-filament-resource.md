@@ -2,7 +2,7 @@
 
 **Tujuan:** menyediakan UI Konstruksi di resource Project yang sudah ada (`app/Filament/Resources/TransProjectHds/`). Halaman hanya memanggil service dari [02-service-flow.md](02-service-flow.md).
 
-**Acuan:** [implementation/ui-conventions.md](../../implementation/ui-conventions.md), pola `StagesRelationManager` dan trait `App\Traits\NotifiesServiceErrors`. Aksi dijaga `Gate::authorize()` di `visible()` dan di closure `action()`. Sebelum memakai API Filament yang belum ada contohnya di repo (custom resource page, widget di page), jalankan `search-docs` Laravel Boost.
+**Acuan:** [implementation/ui-conventions.md](../../riwayat/implementation/ui-conventions.md), pola `StagesRelationManager` dan trait `App\Traits\NotifiesServiceErrors`. Aksi dijaga `Gate::authorize()` di `visible()` dan di closure `action()`. Sebelum memakai API Filament yang belum ada contohnya di repo (custom resource page, widget di page), jalankan `search-docs` Laravel Boost.
 
 ## 1. Tahap pada project Konstruksi [A]
 
@@ -15,7 +15,7 @@ File: `RelationManagers/StagesRelationManager.php`. Satu relation manager untuk 
 | Urutan, Nama, Detail, Bobot, **Status** (badge), Mulai, Selesai, Terkunci | Urutan, Nama, Detail, Bobot, **Selesai** (ikon centang hijau / lingkaran abu), **Tanggal Selesai** (`checked_at`), **Dicentang Oleh**, Rencana Mulai–Selesai (satu kolom, `d M` – `d M Y`), Terkunci |
 
 - [x] Kolom Status disembunyikan untuk Konstruksi; kolom checklist disembunyikan untuk Konsultan (`->visible(fn () => ...)`).
-- [x] Baris tahap yang dicentang diberi latar lembut (`->recordClasses()`) agar progress terlihat sekilas. Pakai kelas Filament/Tailwind yang ada, jangan hardcode warna (lihat [filament-custom.md](../../filament-custom.md)).
+- [x] Baris tahap yang dicentang diberi latar lembut (`->recordClasses()`) agar progress terlihat sekilas. Pakai kelas Filament/Tailwind yang ada, jangan hardcode warna (lihat [filament-custom.md](../../riwayat/filament-custom.md)).
 - [x] Di atas tabel (heading/description relation manager): `Progress 45% · 5 dari 11 tahap selesai`.
 
 ### 1.2 Aksi baris
@@ -128,7 +128,7 @@ Pratinjau jadwal           M1   M2   M3   M4   M5   M6 ...
 - [x] Pilihan **Tahap terkait** di form Catat Kendala berisi tahap pelaksanaan project Konstruksi (label `"{urutan}. {nama}"`).
 - [x] Saat project Terkendala, aksi Centang Selesai dan Batal Centang tersembunyi (selain ditolak service), dan subjudul Terkendala yang sudah ada tampil.
 - [x] Kolom **Tahap terkait** di tabel kendala dan log monitoring level project tampil benar untuk Konstruksi.
-- [x] Tidak menambahkan status tahap Terkendala untuk Konstruksi; kendala selalu di level project ([bisnis-type/konstruksi.md §3.8](../../bisnis-type/konstruksi.md)).
+- [x] Tidak menambahkan status tahap Terkendala untuk Konstruksi; kendala selalu di level project ([bisnis-type/konstruksi.md §3.8](../../riwayat/bisnis-type/konstruksi.md)).
 
 ## Verifikasi
 

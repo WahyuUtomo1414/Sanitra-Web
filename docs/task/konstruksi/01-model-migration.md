@@ -4,7 +4,7 @@
 
 > Agent hanya membuat file migration dan seeder. Jangan jalankan `php artisan migrate` atau `db:seed`.
 
-**Acuan:** [bisnis-type/konstruksi.md §3](../../bisnis-type/konstruksi.md). Contoh pola: `database/migrations/2026_11_15_021934_create_trans_project_issue_table.php` (trait `TransactionTableColumns`).
+**Acuan:** [bisnis-type/konstruksi.md §3](../../riwayat/bisnis-type/konstruksi.md). Contoh pola: `database/migrations/2026_11_15_021934_create_trans_project_issue_table.php` (trait `TransactionTableColumns`).
 
 ## 1. Kolom checklist di `trans_project_dt` [A]
 

@@ -4,7 +4,7 @@
 
 > **Pembaruan 15 November 2026:** membuat project, menyunting struktur tahap, dan menyelesaikan kendala sekarang dilakukan **PPIC**, bukan Teknis. Teknis hanya Ubah Status tahap dan Catat Kendala. Matriks lengkap di [04-permission-notifikasi.md §2](04-permission-notifikasi.md). Detail pekerjaan memakai `PointListTextarea` (satu baris satu poin, disimpan JSON), bukan `Textarea` biasa. Semua migration sudah dijalankan; halaman Project belum diperiksa di browser.
 
-**Acuan:** [filament-resource.md](../../filament-resource.md), [implementation/ui-conventions.md](../../implementation/ui-conventions.md).
+**Acuan:** [filament-resource.md](../../riwayat/filament-resource.md), [implementation/ui-conventions.md](../../riwayat/implementation/ui-conventions.md).
 
 **Contoh yang ditiru:** `app/Filament/Resources/TransSalesOrderHds/` (struktur resource transaksi, aksi kustom, halaman kustom) dan `app/Filament/Resources/MsClients/RelationManagers/DocumentsRelationManager.php` (unggah dokumen ke `ms_document`).
 

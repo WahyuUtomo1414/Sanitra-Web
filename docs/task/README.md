@@ -8,7 +8,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | --- | --- |
 | Konsultan | Selesai (15 November), lalu disesuaikan: role Admin dan PPIC, detail pekerjaan berbentuk JSON, pesan error di modal, email notifikasi. Semua migration dan seeder sudah dijalankan. Spec E2E (`konsultan-project`, `trans-project-hd`, `quotation-to-so`) lulus 22 November (2x run penuh). |
 | BAST | Dirombak 16 November menjadi satu tabel `trans_bast` mengikuti contoh dokumen Sanitra. Spesifikasinya di [bast/README.md](bast/README.md). Migration, seeder status, dan permission sudah dijalankan (21 November). Spec E2E lulus 2 test di project Teknis. |
-| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan di MySQL lokal; spec E2E lulus di server E2E 22 November (2x run penuh). Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../bisnis-type/konstruksi.md). |
+| Konstruksi | Paket A (checklist tahap, kendala, BAST I/II, alur kerja tipe project) dikerjakan 21 November di branch `feat/kontruksi`, migration belum dijalankan di MySQL lokal; spec E2E lulus di server E2E 22 November (2x run penuh). Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Rancangan: [konstruksi/](konstruksi/README.md), acuan [bisnis-type/konstruksi.md](../riwayat/bisnis-type/konstruksi.md). |
 | Template Termin | Dikerjakan 24 November 2026 di `main`: master skema termin (2 tabel), tombol Pakai Template di quotation, penanda retensi, 4 template awal. Migration dan seeder belum dijalankan di MySQL lokal. Rancangan: [termin/](termin/README.md). |
 | Support Service | Masuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar). Rancangan dan paket task 24 November 2026; diimplementasikan di branch `feat/support-service` (kontrak, periode bulanan, LKH mobile, Laporan Pemeliharaan, hold lewat kendala). Migration dan seeder belum dijalankan di MySQL lokal. Rincian: [support-service/](support-service/README.md). |
 
@@ -25,7 +25,7 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 
 ## Aturan umum untuk agent
 
-Aturan ini berlaku di semua paket dan sejalan dengan [agent-briefing.md](../agent-briefing.md) bagian "LARANGAN". Baca juga `CLAUDE.md` di root project.
+Aturan ini berlaku di semua paket dan sejalan dengan [agent-briefing.md](../riwayat/agent-briefing.md) bagian "LARANGAN". Baca juga `CLAUDE.md` di root project.
 
 ### Sebelum mulai
 
@@ -48,7 +48,7 @@ Alasan larangan test PHPUnit: `php artisan test` pernah menghapus isi database M
 
 ### Cara kerja
 
-- Aturan bisnis ditulis di service (`app/Services/<Domain>/XxxService::execute()`), bukan di halaman Filament. Polanya ada di [filament-lifecycle-hook.md](../filament-lifecycle-hook.md) dan ringkasannya di [agent-briefing.md](../agent-briefing.md) bagian "KONVENSI KODE".
+- Aturan bisnis ditulis di service (`app/Services/<Domain>/XxxService::execute()`), bukan di halaman Filament. Polanya ada di [filament-lifecycle-hook.md](../riwayat/filament-lifecycle-hook.md) dan ringkasannya di [agent-briefing.md](../riwayat/agent-briefing.md) bagian "KONVENSI KODE".
 - Resource Filament dibuat dengan `php artisan make:filament-resource <Model> --generate --soft-deletes --view --panel=dashboard --no-interaction`. Opsi `--generate` membaca kolom dari database, jadi untuk tabel yang migration-nya belum dijalankan, isi form, infolist, dan tabel ditulis manual.
 - Ikuti struktur resource yang sudah ada, misalnya `app/Filament/Resources/TransSalesOrderHds/` dan `app/Filament/Resources/TransProjectHds/`.
 - Aksi bisnis dijaga dengan `Gate::authorize()` di `visible()` **dan** di dalam closure `action()`. Error service ditampilkan lewat trait `App\Traits\NotifiesServiceErrors`.
@@ -83,4 +83,4 @@ Pekerjaan ditutup dengan laporan berisi: file yang dibuat dan diubah, item yang 
 
 ## Riwayat
 
-Pengerjaan awal Konsultan dan BAST (15 November 2026) memakai aturan yang lebih ketat: branch `feat/konsultan-bast`, satu file task satu commit, dan agent dilarang menjalankan E2E sama sekali. BAST semula punya file task `01`–`05` yang dihapus saat dirombak 16 November, termasuk `BastSeeder` (jangan dijalankan). Aturan itu sudah diganti oleh bagian di atas. Prompt untuk menjalankan test yang berlaku sekarang ada di [agent-briefing.md](../agent-briefing.md) §4 template D.
+Pengerjaan awal Konsultan dan BAST (15 November 2026) memakai aturan yang lebih ketat: branch `feat/konsultan-bast`, satu file task satu commit, dan agent dilarang menjalankan E2E sama sekali. BAST semula punya file task `01`–`05` yang dihapus saat dirombak 16 November, termasuk `BastSeeder` (jangan dijalankan). Aturan itu sudah diganti oleh bagian di atas. Prompt untuk menjalankan test yang berlaku sekarang ada di [agent-briefing.md](../riwayat/agent-briefing.md) §4 template D.

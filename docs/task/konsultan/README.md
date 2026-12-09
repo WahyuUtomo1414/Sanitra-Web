@@ -1,6 +1,6 @@
 # Task — Project Konsultan
 
-**Acuan bisnis:** [bisnis-type/konsultan.md](../../bisnis-type/konsultan.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md)
+**Acuan bisnis:** [bisnis-type/konsultan.md](../../riwayat/bisnis-type/konsultan.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md)
 
 Paket ini membawa alur project Konsultan dari kondisi kode saat ini ke SRS v2.0, ditambah fitur kendala project. Kerjakan berurutan; tiap file bergantung pada file sebelumnya.
 
@@ -28,7 +28,7 @@ Pembagian role di atas mengikuti keputusan 15 November 2026 (role Admin dan PPIC
 
 ## Keputusan yang sudah diambil
 
-Semua keputusan ada di [bisnis-type/konsultan.md §5](../../bisnis-type/konsultan.md). Jangan mengambil keputusan bisnis baru; bila ada yang belum tercakup, berhenti dan tanyakan.
+Semua keputusan ada di [bisnis-type/konsultan.md §5](../../riwayat/bisnis-type/konsultan.md). Jangan mengambil keputusan bisnis baru; bila ada yang belum tercakup, berhenti dan tanyakan.
 
 ## Di luar paket ini
 

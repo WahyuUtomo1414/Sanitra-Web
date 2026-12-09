@@ -2,7 +2,7 @@
 
 **Tujuan:** menutup alur project Konsultan dan kendala project dengan test Playwright. E2E adalah satu-satunya jalur test otomatis di project ini.
 
-**Acuan:** [testing/playwright-strategy.md](../../testing/playwright-strategy.md), [testing/resource-testing-strategy.md](../../testing/resource-testing-strategy.md), [testing/business-flow-strategy.md](../../testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md).
+**Acuan:** [testing/playwright-strategy.md](../../riwayat/testing/playwright-strategy.md), [testing/resource-testing-strategy.md](../../riwayat/testing/resource-testing-strategy.md), [testing/business-flow-strategy.md](../../riwayat/testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md).
 
 > **Status per 21 November 2026:** bagian 1–3 sudah ditulis, bagian 4 belum pernah dijalankan, jadi selector di spec Konsultan dan `quotation-to-so` belum terverifikasi. Bagian 4 hanya dikerjakan setelah pemilik project memerintahkan. Jangan pernah menjalankan `php artisan test` atau `phpunit`.
 >

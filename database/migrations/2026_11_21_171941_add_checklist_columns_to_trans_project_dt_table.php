@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Kolom checklist tahap Konstruksi (paket A). Centang disimpan sebagai status tahap `completed`;
-     * tidak ada kolom `is_checked` (keputusan teknis no. 2 di docs/bisnis-type/konstruksi.md §6).
+     * tidak ada kolom `is_checked` (keputusan teknis no. 2 di docs/riwayat/bisnis-type/konstruksi.md §6).
      */
     public function up(): void
     {

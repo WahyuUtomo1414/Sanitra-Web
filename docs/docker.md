@@ -4,7 +4,7 @@
 
 Panduan menjalankan Sanitra di server milik klien (Proxmox) dengan Docker Compose, untuk dua lingkungan:
 **staging** dan **production**, dibedakan dengan subdomain. Hosting biasa (Hostinger) tetap memakai
-[deployment.md](deployment.md).
+[deployment.md](panduan/deployment.md).
 
 ## 1. Arsitektur
 
@@ -158,7 +158,7 @@ docker compose exec app php artisan db:seed --class=SanitraMasterSeeder --force
   **tidak boleh** dijalankan. Setelah login pertama, ganti password akun seed bawaan.
 - Perintah `migrate:fresh`, `migrate:refresh`, `db:wipe` tidak dipakai di server mana pun.
 
-Cek akhir: buka subdomain, login, lalu `docker compose exec app php artisan schedule:list` (5 jadwal).
+Cek akhir: buka subdomain, login, lalu `docker compose exec app php artisan schedule:list` (6 jadwal).
 
 ## 7. Deploy pembaruan
 
@@ -214,7 +214,7 @@ Uji restore minimal sekali sebelum go-live.
 | Restart | `docker compose restart app nginx` |
 | Mode perawatan | `docker compose exec app php artisan down` / `up` |
 
-Error aplikasi juga tercatat di menu **Error Log** panel (lihat [error-log.md](error-log.md)).
+Error aplikasi juga tercatat di menu **Log Error** panel (lihat [log-dan-jadwal.md](teknis/log-dan-jadwal.md)).
 
 ## 10. Uji di laptop
 

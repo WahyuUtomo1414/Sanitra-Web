@@ -2,7 +2,7 @@
 
 **Tujuan:** mengatur hak akses project sesuai matriks SRS v2.0 bagian 3.14, dan memastikan notifikasi serta dashboard mengikuti alur baru.
 
-**Acuan:** [permision.md](../../permision.md), [implementation/notification.md](../../implementation/notification.md), `database/seeders/RoleSeeder.php`.
+**Acuan:** [permision.md](../../riwayat/permision.md), [implementation/notification.md](../../riwayat/implementation/notification.md), `database/seeders/RoleSeeder.php`.
 
 ## Pembaruan 15 November 2026 — role Admin dan PPIC
 

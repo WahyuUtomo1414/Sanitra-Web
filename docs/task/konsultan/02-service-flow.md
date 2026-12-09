@@ -2,7 +2,7 @@
 
 **Tujuan:** menaruh seluruh aturan bisnis project di `app/Services/Project/`. Halaman Filament di task 03 hanya memanggil service ini.
 
-**Acuan:** aturan K-01 sampai K-22 di [bisnis-type/konsultan.md §3](../../bisnis-type/konsultan.md). Pola service: [filament-lifecycle-hook.md](../../filament-lifecycle-hook.md). Contoh nyata: `app/Services/SalesOrder/CloseOrderService.php`.
+**Acuan:** aturan K-01 sampai K-22 di [bisnis-type/konsultan.md §3](../../riwayat/bisnis-type/konsultan.md). Pola service: [filament-lifecycle-hook.md](../../riwayat/filament-lifecycle-hook.md). Contoh nyata: `app/Services/SalesOrder/CloseOrderService.php`.
 
 ## Konvensi wajib
 
@@ -142,4 +142,4 @@ Nama role ada di `App\Enums\RoleName`.
 
 ## Selesai bila
 
-Seluruh alur di [bisnis-type/konsultan.md §1](../../bisnis-type/konsultan.md) dan alur kendala dapat dijalankan hanya dengan memanggil service.
+Seluruh alur di [bisnis-type/konsultan.md §1](../../riwayat/bisnis-type/konsultan.md) dan alur kendala dapat dijalankan hanya dengan memanggil service.

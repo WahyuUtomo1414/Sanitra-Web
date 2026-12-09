@@ -4,7 +4,7 @@
 
 **Tujuan:** halaman kustom Kurva S (grafik + tabel per minggu) dan export PDF, sesuai SRS 3.7.4. Bergantung pada planning final (paket B).
 
-**Acuan:** rumus di [bisnis-type/konstruksi.md §4](../../bisnis-type/konstruksi.md), [implementation/printout-pdf.md](../../implementation/printout-pdf.md) (layout PDF bersama), widget chart yang sudah ada (`app/Filament/Widgets/FinanceRevenueChartWidget.php`).
+**Acuan:** rumus di [bisnis-type/konstruksi.md §4](../../riwayat/bisnis-type/konstruksi.md), [implementation/printout-pdf.md](../../riwayat/implementation/printout-pdf.md) (layout PDF bersama), widget chart yang sudah ada (`app/Filament/Widgets/FinanceRevenueChartWidget.php`).
 
 ## 0. Pilihan teknologi (diputuskan 21 November 2026)
 
@@ -17,7 +17,7 @@
 
 **Catatan pengerjaan (21 November 2026):** warna garis menyimpang dari §2.1 karena warna `primary` panel Sanitra juga hijau (#166534) sehingga tidak bisa dibedakan dari `success`. Rencana memakai abu (slate) putus-putus, realisasi hijau tegas, di web dan PDF. Garis vertikal minggu berjalan tidak dibuat (butuh plugin annotation); sebagai gantinya label sumbu X minggu berjalan diberi `▲` (web) atau `(kini)` (PDF). Periode kendala di grafik web memakai dataset batang transparan (Chart.js bawaan, tanpa plugin).
 
-Server staging dan production tanpa Node.js; semua pilihan di atas tetap jalan di sana. Lihat [deployment.md](../../deployment.md).
+Server staging dan production tanpa Node.js; semua pilihan di atas tetap jalan di sana. Lihat [deployment.md](../../riwayat/deployment.md).
 
 ## 1. Perhitungan
 

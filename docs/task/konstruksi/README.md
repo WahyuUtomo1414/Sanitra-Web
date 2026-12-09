@@ -1,6 +1,6 @@
 # Task — Project Konstruksi
 
-**Acuan bisnis:** [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md) · **Pola yang ditiru:** paket [konsultan/](../konsultan/README.md)
+**Acuan bisnis:** [bisnis-type/konstruksi.md](../../riwayat/bisnis-type/konstruksi.md) · **Aturan umum:** [task/README.md](../README.md) · **Kedudukan SRS:** [srs.md](../../srs.md) · **Pola yang ditiru:** paket [konsultan/](../konsultan/README.md)
 
 **Status:** Paket A dikerjakan di branch `feat/kontruksi`. Paket B dan C termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag. Spec E2E Konstruksi (alur dasar, Planning, Kurva S) lulus 22 November 2026, dua run penuh berturut-turut hijau.
 
@@ -10,7 +10,7 @@ Paket ini menambah tipe project Konstruksi di atas kode Konsultan. Hampir semua 
 
 **Yang dikerjakan: paket A (alur dasar), B (Planning), dan C (Kurva S)**, yaitu semua bagian bertanda **[A]**, **[B]**, dan **[C]** di file 00–06.
 
-**Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.** Keputusan sebelumnya ("tidak jadi", lalu "di balik flag") sudah tidak berlaku; flag `App\Support\Features` dihapus. Lihat [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) §1.
+**Paket B (Planning) dan C (Kurva S) termasuk kontrak (Penawaran Tambahan SQ/2026/11/0001 ditandatangani dan DP dibayar), dikerjakan 21 November 2026 di branch `feat/kontruksi-planning`, aktif untuk semua project Konstruksi tanpa feature flag.** Keputusan sebelumnya ("tidak jadi", lalu "di balik flag") sudah tidak berlaku; flag `App\Support\Features` dihapus. Lihat [bisnis-type/konstruksi.md](../../riwayat/bisnis-type/konstruksi.md) §1.
 
 | No | File | Isi | Dikerjakan |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Jangan dikerjakan paralel dengan paket lain (file bersama: `StatusSeeder`, `Stat
 
 ## Keputusan
 
-Keputusan dan pertanyaan terbuka ada di [bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) §6 dan §7. Pertanyaan no. 8 (simpan perubahan tahap ke master workflow) menunggu jawaban; jangan dikerjakan sebelum diputuskan. Bila menemukan hal yang belum tercakup, berhenti dan tanyakan.
+Keputusan dan pertanyaan terbuka ada di [bisnis-type/konstruksi.md](../../riwayat/bisnis-type/konstruksi.md) §6 dan §7. Pertanyaan no. 8 (simpan perubahan tahap ke master workflow) menunggu jawaban; jangan dikerjakan sebelum diputuskan. Bila menemukan hal yang belum tercakup, berhenti dan tanyakan.
 
 ## Di luar paket ini
 

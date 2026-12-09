@@ -28,7 +28,7 @@ Beberapa tipe boleh berbagi satu alur dengan workflow berbeda. Full/Half Service
 
 ## 2. Master workflow Konstruksi [A]
 
-- [x] `database/seeders/ProjectSeeder.php`: tambah tipe `'Konstruksi'` dengan `category = konstruksi` dan 11 tahap dari [bisnis-type/konstruksi.md §3.1](../../bisnis-type/konstruksi.md), termasuk detail pekerjaan. Bobot ini disetujui sebagai nilai awal (21 November 2026); Sanitra mengubahnya lewat menu Master Workflow.
+- [x] `database/seeders/ProjectSeeder.php`: tambah tipe `'Konstruksi'` dengan `category = konstruksi` dan 11 tahap dari [bisnis-type/konstruksi.md §3.1](../../riwayat/bisnis-type/konstruksi.md), termasuk detail pekerjaan. Bobot ini disetujui sebagai nilai awal (21 November 2026); Sanitra mengubahnya lewat menu Master Workflow.
 - [x] Pastikan tipe Konsultan juga diisi `category = konsultan` oleh seeder.
 - [x] `'Kontraktor'` tetap di `OBSOLETE_TYPES` (nama lama); jangan dihidupkan lagi.
 - [x] Total bobot 11 tahap = 100 (verifikasi dengan membaca ulang array).

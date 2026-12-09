@@ -2,7 +2,7 @@
 
 **Tujuan:** menulis aturan bisnis Konstruksi di service, memakai ulang mesin Konsultan. Tidak ada aturan bisnis di halaman Filament.
 
-**Acuan:** [bisnis-type/konstruksi.md §5](../../bisnis-type/konstruksi.md) (KS-xx), pola `app/Services/Project/*` dan `ProjectMutation`.
+**Acuan:** [bisnis-type/konstruksi.md §5](../../riwayat/bisnis-type/konstruksi.md) (KS-xx), pola `app/Services/Project/*` dan `ProjectMutation`.
 
 **Pola wajib** (sama dengan Konsultan): satu use case satu service di `app/Services/Project/`, entry `execute()`, `DB::transaction` → `ProjectMutation::lockProject()` → guard → mutasi → recalc → log → `CheckTermReadyToBillService` → `CompleteProjectService`. Pelanggaran aturan = `DomainException` berpesan bahasa Indonesia; kesalahan input = `ValidationException::withMessages()`.
 

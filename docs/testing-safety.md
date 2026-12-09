@@ -18,7 +18,7 @@
 
 Penting dipahami supaya mitigasinya tidak salah sasaran: **yang menghancurkan data bukan PHPUnit, melainkan `bootstrap/cache/config.php`.** PHPUnit hanya kendaraannya (`LazilyRefreshDatabase` → `migrate:fresh`).
 
-Buktinya ada di repo ini sendiri: **6 November 2026 akar masalah yang sama kambuh di Playwright/E2E**, bukan di `php artisan test`. Config cache basi bikin request HTTP dari browser menulis ke MySQL `sanitra` asli, dan beberapa record `E2E%` sempat terbentuk di sana sebelum ketahuan (rekap lengkap: `docs/work/2026-11-06.md`, `docs/testing/playwright-strategy.md` §2.1).
+Buktinya ada di repo ini sendiri: **6 November 2026 akar masalah yang sama kambuh di Playwright/E2E**, bukan di `php artisan test`. Config cache basi bikin request HTTP dari browser menulis ke MySQL `sanitra` asli, dan beberapa record `E2E%` sempat terbentuk di sana sebelum ketahuan (rekap lengkap: `docs/riwayat/work/2026-11-06.md`, `docs/riwayat/testing/playwright-strategy.md` §2.1).
 
 Kesimpulan yang harus dipegang:
 
@@ -59,7 +59,7 @@ Prosedur preflight PHPUnit lama (cek koneksi lewat `tinker` lalu `php artisan te
 3. Pastikan tidak ada proses lain di port 8011 (`lsof -i :8011`). `reuseExistingServer: false` mencegah suite menumpang server asing, tapi port bentrok bikin `webServer` gagal start dengan pesan yang menyesatkan.
 4. Baru jalankan `npm run test:e2e`.
 
-Setelah run, jangan percaya "passed" begitu saja kalau itu kali pertama test tersebut lulus — verifikasi `storage/logs/laravel.log` tidak menyebut `Connection: mysql`. Teknik diagnosis lengkap ada di `docs/testing/playwright-strategy.md` §2.1.
+Setelah run, jangan percaya "passed" begitu saja kalau itu kali pertama test tersebut lulus — verifikasi `storage/logs/laravel.log` tidak menyebut `Connection: mysql`. Teknik diagnosis lengkap ada di `docs/riwayat/testing/playwright-strategy.md` §2.1.
 
 ## 4. Safeguard yang sudah terpasang
 
@@ -93,7 +93,7 @@ Karena E2E sekarang satu-satunya jalur testing (§1.2), **script inilah satu-sat
 3. `export DB_DATABASE="$(mktemp /private/tmp/sanitra-e2e-XXXXXX)"` — database SQLite baru tiap run, di luar project.
 4. **Isolation check** (baris `php -r '…'` sebelum `migrate`) — memastikan `app()->environment() === 'testing'`, `config('database.default') === 'sqlite'`, dan path SQLite benar-benar sama dengan `DB_DATABASE`. Gagal → exit 1 **sebelum** satu perintah `migrate` pun jalan.
 
-Ditambah `--no-reload` pada `php artisan serve`, yang bukan soal performa: tanpanya Laravel menghapus semua env var di atas dari proses yang benar-benar menangani HTTP request (lihat §1.1 dan `docs/work/2026-11-06.md` poin 2). **Menghapus `--no-reload` = mengembalikan kondisi insiden 6 November.**
+Ditambah `--no-reload` pada `php artisan serve`, yang bukan soal performa: tanpanya Laravel menghapus semua env var di atas dari proses yang benar-benar menangani HTTP request (lihat §1.1 dan `docs/riwayat/work/2026-11-06.md` poin 2). **Menghapus `--no-reload` = mengembalikan kondisi insiden 6 November.**
 
 Kalau isolation check gagal, jangan diakali — laporkan ke pengguna sesuai §6.
 

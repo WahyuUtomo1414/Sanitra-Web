@@ -4,11 +4,11 @@
 
 > **Agent hanya membuat file migration dan seeder. Jangan jalankan `php artisan migrate` atau `db:seed`.** Pemilik project yang menjalankannya.
 
-**Acuan:** [bisnis-type/konsultan.md §2 dan §4](../../bisnis-type/konsultan.md).
+**Acuan:** [bisnis-type/konsultan.md §2 dan §4](../../riwayat/bisnis-type/konsultan.md).
 
 > **Pembaruan 15 November 2026:** kolom `work_detail` di `ms_project_workflow` dan `trans_project_dt` diubah dari `text` menjadi `json` berisi daftar poin (array string) langsung di dua migration asli (`021931` dan `021932`). Migration konversi sekali pakai untuk database lokal yang sudah terlanjur `text` sudah dijalankan lalu dihapus. Alasannya: tipe Konstruksi nanti memakai detail berbentuk checklist. Model memakai cast `array`; form memakai `App\Filament\Forms\Components\PointListTextarea` (satu baris = satu poin). Uraian `text` di bawah disimpan sebagai riwayat.
 >
-> **Dicek 21 November 2026:** kedua migration berisi `$table->json('work_detail')` dan `php artisan migrate:status` menunjukkan semua migration 15 November berstatus `Ran`. Catatan "Migration baru belum dijalankan" di [work/2026-11-15.md](../../work/2026-11-15.md) adalah kondisi saat catatan itu ditulis.
+> **Dicek 21 November 2026:** kedua migration berisi `$table->json('work_detail')` dan `php artisan migrate:status` menunjukkan semua migration 15 November berstatus `Ran`. Catatan "Migration baru belum dijalankan" di [work/2026-11-15.md](../../riwayat/work/2026-11-15.md) adalah kondisi saat catatan itu ditulis.
 
 ## 1. Sudah sesuai (jangan diubah)
 

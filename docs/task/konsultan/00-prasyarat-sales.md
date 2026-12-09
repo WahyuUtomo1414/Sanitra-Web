@@ -1,8 +1,8 @@
 # Task 00 — Prasyarat Modul Sales
 
-**Tujuan:** menghapus DP wajib dari alur sales (aturan S-01 sampai S-03 di [bisnis-type/konsultan.md §3](../../bisnis-type/konsultan.md)). Berlaku untuk semua tipe project.
+**Tujuan:** menghapus DP wajib dari alur sales (aturan S-01 sampai S-03 di [bisnis-type/konsultan.md §3](../../riwayat/bisnis-type/konsultan.md)). Berlaku untuk semua tipe project.
 
-**Keputusan yang dipakai:** nomor 1, 2, 3 di [bisnis-type/konsultan.md §5](../../bisnis-type/konsultan.md). Ringkasnya: threshold 0 tetap boleh tetapi tidak wajib; threshold antartermin tidak boleh sama; Sales Order `draft` dipindahkan ke `open`.
+**Keputusan yang dipakai:** nomor 1, 2, 3 di [bisnis-type/konsultan.md §5](../../riwayat/bisnis-type/konsultan.md). Ringkasnya: threshold 0 tetap boleh tetapi tidak wajib; threshold antartermin tidak boleh sama; Sales Order `draft` dipindahkan ke `open`.
 
 ## 1. Status Sales Order
 

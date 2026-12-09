@@ -5,7 +5,7 @@ namespace App\Services\Project\SCurve;
 use Carbon\CarbonImmutable;
 
 /**
- * Perhitungan Kurva S murni tanpa database, mengikuti bisnis-type/konstruksi.md §4.
+ * Perhitungan Kurva S murni tanpa database, mengikuti docs/modul/konstruksi.md.
  *
  * - Minggu ke-n: start + 7(n−1) sampai start + 7n − 1, dipotong di akhir rentang.
  * - Rentang diperpanjang sampai max(selesai project, checked_at terakhir, hari ini bila berjalan).

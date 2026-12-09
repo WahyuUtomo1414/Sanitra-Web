@@ -68,7 +68,7 @@ Pembanding: **UML-K** = `Sanitra_UML_Konsultan.pdf`, **UML-KS** = `Sanitra_UML_K
 
 | No | Temuan | Lokasi | Dampak |
 | --- | --- | --- | --- |
-| T-01 | `docs/database.md` basi: masih menyebut tabel Planning dan Support Service belum ada dan `percentage` masih integer | `docs/database.md` paragraf pembuka | Pembaca bisa salah mengira skema |
+| T-01 | **Sudah diganti 9 Desember** dengan [database.md](../teknis/database.md); yang lama ada di `docs/riwayat`. Semula: `docs/database.md` basi: masih menyebut tabel Planning dan Support Service belum ada dan `percentage` masih integer | `docs/database.md` paragraf pembuka | Pembaca bisa salah mengira skema |
 | T-02 | Kolom `parent_id` tidak punya relasi Eloquent (`parent`/`children`) di `MsProjectWorkflow`, `TransProjectPlanningDt`, `TransProjectDt`; pohon dibangun manual lewat `StageTree` | `app/Models` | Bukan bug; hanya dicatat karena diagram menggambar relasinya dari FK |
 | T-03 | `created_by`, `updated_by`, `deleted_by` hanya ber-index, tanpa FK ke `users` | `app/Traits/*TableColumns.php` | Bukan bug; integritas dijaga aplikasi |
 | T-04 | **Sudah diperbaiki 5 Desember (`93a8fce`): Tutup SO ikut mengakhiri kontrak Aktif.** Semula: SO Support Service yang ditutup manual membuat project Dibatalkan, tetapi kontrak tetap Aktif. Penjadwal 00:10 tetap mengubah periode berikutnya menjadi Berjalan dan termin menjadi Siap Ditagih (email ke Finance), padahal invoice ditolak karena SO tidak Berjalan | `CloseOrderService` tidak menyentuh kontrak; `ActivateServicePeriodsService` hanya memeriksa status kontrak | Termin "Siap Ditagih" palsu dan email ke Finance |

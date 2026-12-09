@@ -2,7 +2,7 @@
 
 **Berlaku sejak:** 16 November 2026. Dokumen ini menggantikan seluruh rancangan BAST sebelumnya (butir, template, dan lima file task `01`–`05`), yang sudah dihapus dari kode dan database.
 
-**Acuan:** contoh `Contoh BAST.docx` dari Sanitra · **Kedudukan SRS:** [srs.md](../../srs.md) · **Printout:** [implementation/printout-pdf.md](../../implementation/printout-pdf.md)
+**Acuan:** contoh `Contoh BAST.docx` dari Sanitra · **Kedudukan SRS:** [srs.md](../../srs.md) · **Printout:** [implementation/printout-pdf.md](../../riwayat/implementation/printout-pdf.md)
 
 ## 1. Kenapa dirombak
 

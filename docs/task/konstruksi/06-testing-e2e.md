@@ -2,7 +2,7 @@
 
 **Tujuan:** menutup alur Konstruksi dengan Playwright. E2E satu-satunya jalur test otomatis.
 
-**Acuan:** [testing/playwright-strategy.md](../../testing/playwright-strategy.md), [testing/business-flow-strategy.md](../../testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md), pola `tests/e2e/flows/konsultan-project.spec.ts` dan `project-helpers.ts`.
+**Acuan:** [testing/playwright-strategy.md](../../riwayat/testing/playwright-strategy.md), [testing/business-flow-strategy.md](../../riwayat/testing/business-flow-strategy.md), [testing-safety.md](../../testing-safety.md), pola `tests/e2e/flows/konsultan-project.spec.ts` dan `project-helpers.ts`.
 
 > **Bagian 1–4 ditulis lebih dulu. Bagian 5 (menjalankan test) hanya setelah pemilik project memerintahkan.** Jangan pernah menjalankan `php artisan test` atau `phpunit`.
 
@@ -46,7 +46,7 @@ Dijalankan di project browser Teknis; PPIC, Finance, super_admin lewat `rolePage
 
 Gunakan tanggal di masa lalu agar hasil deterministik (tidak bergantung hari test dijalankan).
 
-- [x] Project dengan periode 4 minggu yang sudah lewat seluruhnya; planning dua tahap sesuai contoh [bisnis-type/konstruksi.md §4](../../bisnis-type/konstruksi.md) (tahap lain dihapus dari planning, bobot 40 dan 60).
+- [x] Project dengan periode 4 minggu yang sudah lewat seluruhnya; planning dua tahap sesuai contoh [bisnis-type/konstruksi.md §4](../../riwayat/bisnis-type/konstruksi.md) (tahap lain dihapus dari planning, bobot 40 dan 60).
 - [x] Centang tahap A dengan tanggal di minggu ke-2.
 - [x] Halaman Kurva S: karena project masih berjalan, rentang diperpanjang sampai minggu hari ini (keputusan bawaan pertanyaan terbuka no. 3); assert hanya M1–M4. Tabel M1–M4 rencana kumulatif `20,00 / 60,00 / 80,00 / 100,00`; realisasi `0,00 / 40,00 / 40,00 / 40,00`; deviasi M2 `−20,00`.
 - [x] Grafik ter-render (canvas terlihat). Isi grafik tidak di-assert.

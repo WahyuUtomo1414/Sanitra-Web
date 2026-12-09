@@ -13,7 +13,7 @@ Skema termin di quotation hampir selalu sama dari project ke project. Saat ini t
 | 1 | Template **disalin** ke termin quotation, bukan ditautkan. | Mengubah template tidak boleh mengubah quotation atau SO yang sudah ada. Setelah disalin, termin tetap bisa diedit manual. |
 | 2 | Hanya kolom yang dipakai sistem: nama termin, persentase, threshold progres, penanda retensi, catatan. | Pemicu termin di Sanitra hanya progres project (`CheckTermReadyToBillService`). |
 | 3 | Tidak ada `amount_type` (Fixed), `trigger_type` (Due Days, Manual), `threshold_type`, `anchor_event`, `is_penalty`, `default_penalty_scheme`. | Logikanya belum ada di aplikasi. "Immediate" sudah tercakup oleh threshold 0%. Bila nanti butuh pemicu "X hari setelah BAST", tambah kolom `trigger_type` bernilai bawaan `progress` agar data lama tetap benar. |
-| 4 | `is_retention` hanya **penanda**. Termin retensi wajib threshold 100%. | Pada Konstruksi progres tertahan di 90% selama masa pemeliharaan, sehingga retensi baru Siap Ditagih setelah BAST II ([bisnis-type/konstruksi.md](../../bisnis-type/konstruksi.md) §3.1). |
+| 4 | `is_retention` hanya **penanda**. Termin retensi wajib threshold 100%. | Pada Konstruksi progres tertahan di 90% selama masa pemeliharaan, sehingga retensi baru Siap Ditagih setelah BAST II ([bisnis-type/konstruksi.md](../../riwayat/bisnis-type/konstruksi.md) §3.1). |
 | 5 | Template punya **kategori** (Konsultan/Konstruksi) yang boleh kosong. Kosong = berlaku untuk semua. | Tombol Pakai Template hanya menampilkan template yang cocok dengan alur kerja tipe project quotation. |
 | 6 | Support Service tidak memakai template ini. | Penagihannya bulanan per periode kontrak, bukan progres. Dibahas saat paket Support Service dibuat. |
 
