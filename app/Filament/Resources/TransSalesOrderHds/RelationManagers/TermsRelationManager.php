@@ -64,6 +64,9 @@ class TermsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('term_name')
+            // Support Service minimal 12 termin bulanan: satu tahun tampil dalam satu halaman.
+            ->paginated([12, 24, 'all'])
+            ->defaultPaginationPageOption(12)
             ->columns([
                 TextColumn::make('sequence')->label('Urutan')->sortable(),
                 TextColumn::make('term_name')->label('Termin')->searchable(),
