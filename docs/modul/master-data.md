@@ -42,6 +42,11 @@ Master tidak memakai alur status. Yang ada hanya `active` (aktif atau nonaktif) 
 - Nama Klien, Item, Kategori Item, dan Tipe Project tidak boleh dobel di antara data yang belum dihapus.
 - Kode dibuat otomatis, misalnya `CLI0001`, oleh `GenerateCodeService`.
 
+### Perusahaan
+
+- Perusahaan ber-ID 1 adalah perusahaan utama: harus aktif, tanpa induk, dan tidak bisa dihapus. Perusahaan lain otomatis menjadi anaknya (`MsCompanyObserver`).
+- PIC harus karyawan perusahaan itu. Karyawan yang masih menjadi PIC tidak bisa dipindah ke perusahaan lain (`MsEmployeeObserver`).
+
 ### Tipe project
 
 - **Alur kerja terkunci** setelah tipe dipakai quotation atau project, termasuk yang sudah dihapus. Tujuannya supaya project berjalan tidak berganti cara kerja (`MsProjectType::isCategoryLocked()`).

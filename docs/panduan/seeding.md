@@ -6,7 +6,13 @@
 
 `SanitraMasterSeeder` mengisi data master, role, izin, dan akun contoh. `DatabaseSeeder` hanya memanggil seeder ini. **Isinya data contoh untuk development**, bukan data siap pakai di production.
 
-Di database lokal dan server, seeder dijalankan pemilik project:
+Di database lokal dan server, seeder dijalankan pemilik project. Untuk database baru, buat dulu semua izin, karena Super Admin hanya mendapat izin yang sudah ada saat seeder berjalan:
+
+```bash
+php artisan shield:generate --all --option=permissions --panel=dashboard --no-interaction
+```
+
+Lalu isi datanya:
 
 ```bash
 php artisan db:seed --class=SanitraMasterSeeder --no-interaction
