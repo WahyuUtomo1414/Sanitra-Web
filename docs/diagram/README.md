@@ -19,4 +19,4 @@ PDF dibuat dari file Markdown di folder ini dengan Playwright (sudah terpasang d
 node docs/diagram/build-pdf.mjs
 ```
 
-Hasilnya `Berkas/UML/UML Terbaru <tanggal>/Sanitra_Diagram_UML_<tanggal>.pdf` (folder Berkas di samping folder repo). Path lain bisa diberikan sebagai argumen: `node docs/diagram/build-pdf.mjs /path/hasil.pdf`. Script tidak menyentuh database atau server aplikasi.
+Hasilnya `Berkas/UML/UML Terbaru <tanggal>/Sanitra_Diagram_UML_<tanggal>.pdf` (folder Berkas di samping folder repo). Path lain bisa diberikan sebagai argumen: `node docs/diagram/build-pdf.mjs /path/hasil.pdf`. Di PDF, activity diagram dan use case digambar ulang ke gaya UML dokumen lama (swimlane per pelaku dan aktor orang-orangan) oleh `uml-render.mjs`; diagram lain memakai Mermaid apa adanya. Script tidak menyentuh database atau server aplikasi.

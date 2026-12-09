@@ -2,9 +2,9 @@
 // melainkan di folder Berkas proyek (di luar repo): Berkas/UML/UML Terbaru <tanggal>/Sanitra_Diagram_UML_<tanggal>.pdf.
 // Pakai: node docs/diagram/build-pdf.mjs [path-output.pdf]
 //
-// Tampilan PDF sengaja tidak sama persis dengan Markdown: tiap bab dibuka ringkasan bahasa biasa, kotak diagram diberi
-// warna per role (dibaca dari label "[Marketing]", "[Finance]", ...), status tampil sebagai badge, dan rujukan teknis
-// (path file, HEAD, sumber) dipindah ke kotak "Rujukan teknis" di akhir bab.
+// Tampilan PDF sengaja tidak sama persis dengan Markdown: tiap bab dibuka ringkasan bahasa biasa; activity diagram dan
+// use case digambar ulang ke gaya UML dokumen lama (swimlane per pelaku, aktor orang-orangan; lihat uml-render.mjs);
+// status tampil sebagai badge; rujukan teknis (path file, HEAD, sumber) dipindah ke kotak "Rujukan teknis" di akhir bab.
 // Butuh Playwright (devDependency repo) dan koneksi internet untuk memuat marked dan Mermaid dari CDN.
 // Nomor halaman di daftar isi diisi lewat cetak dua kali dan pembaca teks PDF bawaan macOS (osascript); di sistem
 // lain daftar isi tampil tanpa nomor halaman. Tidak menyentuh database atau server aplikasi.
@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { renderActivity, renderUseCase } from './uml-render.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const today = new Date().toLocaleDateString('sv-SE');
@@ -30,12 +31,16 @@ const chapters = [
     {
         file: 'use-case.md',
         title: 'Hak Akses per Role (Use Case)',
+        uml: { label: 'Use Case Diagram', render: renderUseCase },
+        reading: '<ul><li>Digambar dengan notasi UML: <b>aktor</b> berupa orang-orangan di luar kotak sistem, <b>use case</b> berupa elips di dalam kotak sistem.</li><li>Garis lurus = aktor menjalankan use case itu. Panah putus-putus <b>«include»</b> = langkah yang selalu ikut dijalankan sistem (elips abu-abu putus-putus).</li><li>Penjadwal (cron Laravel) dan Klien digambar di sisi kanan sebagai aktor pendukung.</li><li>Semua role juga bisa masuk aplikasi, membuka Dashboard sesuai izinnya, mengubah Profil Saya, dan melihat Activity Log miliknya sendiri; ini tidak diulang di tiap diagram.</li><li>Hanya akun yang terhubung ke karyawan aktif yang bisa masuk (Super Admin dikecualikan). Teknis hanya melihat data perusahaannya sendiri.</li><li>Nama izin ditulis <code>Aksi:Model</code> seperti di Filament Shield, misalnya <code>UpdateStageStatus:TransProjectHd</code>.</li></ul>',
         summary: 'Siapa boleh melakukan apa. Setiap role punya diagram sendiri; garis putus-putus menunjukkan langkah yang otomatis dijalankan sistem. Bab ditutup matriks izin yang diambil langsung dari pengaturan role di aplikasi.',
     },
     {
         file: 'activity.md',
         title: 'Alur Kerja (Activity Diagram)',
-        summary: 'Urutan kerja dari quotation sampai lunas, lalu alur khusus Konsultan, Konstruksi, Support Service, dan BAST. Warna kotak menunjukkan siapa yang mengerjakan langkah itu; belah ketupat adalah titik keputusan.',
+        uml: { label: 'Activity Diagram', render: renderActivity },
+        reading: '<ul><li>Setiap pelaku punya <b>kolom (swimlane)</b>: Marketing, Finance, PPIC, Teknis, Operator, Supervisor, Klien, dan <b>Sistem / Penjadwal</b> (otomatis saat aksi disimpan atau cron harian). Garis warna di judul kolom mengikuti warna role.</li><li>Kotak = langkah; <b>belah ketupat kuning</b> = keputusan dengan cabang berlabel; kotak biru tua = titik masuk/keluar alur; kotak bergaris ganda = alur lain yang dirujuk (mis. §1b).</li><li>Titik hitam = mulai; titik berlingkar = selesai. <b>Garis cokelat</b> = kembali ke langkah sebelumnya (loop).</li><li>Teks miring di atas kotak menyebut pelaku yang lebih spesifik, misalnya <i>Penjadwal 00:10</i>.</li><li>Pesan penolakan dalam tanda kutip adalah pesan asli aplikasi.</li></ul>',
+        summary: 'Urutan kerja dari quotation sampai lunas, lalu alur khusus Konsultan, Konstruksi, Support Service, dan BAST. Setiap pelaku punya kolom sendiri (swimlane), jadi terlihat siapa mengerjakan langkah apa dan di mana pekerjaan berpindah tangan; belah ketupat kuning adalah titik keputusan.',
     },
     {
         file: 'state.md',
@@ -52,7 +57,23 @@ const chapters = [
         title: 'Selisih Dokumen Lama vs Aplikasi',
         summary: 'Perbedaan antara SRS dan diagram lama dengan aplikasi saat ini, beserta status keputusannya. Kolom Keputusan disediakan untuk diisi pemilik project.',
     },
-].map((chapter, index) => ({ ...chapter, number: index + 1, markdown: readFileSync(join(folder, chapter.file), 'utf8') }));
+].map((chapter, index) => {
+    let markdown = readFileSync(join(folder, chapter.file), 'utf8');
+    if (chapter.uml) {
+        // Activity dan use case digambar ulang ke gaya UML dokumen lama (swimlane, aktor orang-orangan).
+        markdown = markdown.replace(/```mermaid\n([\s\S]*?)```/g, (block, source, offset) => {
+            const before = markdown.slice(0, offset);
+            const h2 = [...before.matchAll(/^##\s+(.+)$/gm)].pop();
+            const h3 = [...before.matchAll(/^###\s+(.+)$/gm)].pop();
+            const sub = h3 && h3.index > (h2?.index ?? -1) ? h3[1] : null;
+            const title = sub ? `<small>${h2?.[1] ?? ''}</small>${sub}` : (h2?.[1] ?? '');
+            const svg = chapter.uml.render(source).replace(/\n\s*\n/g, '\n');
+            return `<div class="figure uml"><div class="uml-bar"><b>SANITRA — UML DOCUMENTATION</b><span>${title}</span><b>${chapter.uml.label}</b></div>${svg}</div>\n`;
+        });
+    }
+    const { uml, ...rest } = chapter;
+    return { ...rest, number: index + 1, markdown };
+});
 
 const generatedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 const commit = (() => {
@@ -127,6 +148,10 @@ function pageHtml(tocPages) {
   .shape.diamond { width: 8mm; height: 8mm; transform: rotate(45deg); margin: 0 4.5mm; }
   .shape.circle { width: 9mm; height: 9mm; border-radius: 50%; margin: 0 4mm; }
   .shape.dash { height: 0; border: none; border-top: 1.6px dashed #64748b; background: none; }
+  .shape.loop { height: 0; border: none; border-top: 1.8px solid #a16207; background: none; }
+  .shape.dot { width: 5mm; height: 5mm; border-radius: 50%; background: #111827; border: none; margin: 0 6mm; }
+  .shape.oval { border-radius: 50%; background: #dbe7fb; border-color: #6f8fc9; }
+  .shape.actor { border: none; background: none; text-align: center; font-size: 15pt; line-height: 7mm; }
 
   /* Bab */
   .chapter { break-before: page; }
@@ -164,6 +189,17 @@ function pageHtml(tocPages) {
   .diagram-block.tall > h2, .diagram-block.tall > h3 { grid-column: 1 / 3; }
   .diagram-block.tall .figure svg, .diagram-block.solo .figure svg { max-height: 136mm; }
   .side-notes { font-size: 9pt; }
+  .figure.uml { padding: 0; background: #fff; border-color: #cbd5e1; overflow: hidden; }
+  .figure.uml svg { display: block; margin: 3mm auto; max-width: calc(100% - 6mm) !important; }
+  .uml-bar { display: flex; justify-content: space-between; align-items: center; background: #24395e; color: #fff; padding: 2.2mm 4mm; font-size: 9pt; text-align: left; }
+  .uml-bar b { font-weight: 700; letter-spacing: .02em; }
+  .uml-bar span { text-align: center; font-weight: 600; }
+  .uml-bar small { display: block; font-weight: 400; font-size: 7pt; opacity: .75; }
+  .diagram-block.uml-block > h2, .diagram-block.uml-block > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; padding: 0; border: 0; }
+  .diagram-block.uml-block .figure.uml svg { max-height: 156mm; }
+  .diagram-block.uml-block.tall { grid-template-columns: 1.3fr 1fr; }
+  .diagram-block.uml-block.tall .figure.uml svg { max-height: 160mm; }
+  .diagram-block.uml-block.portrait .figure.uml svg { max-height: 236mm; }
   @page tall { size: A4 portrait; margin: 13mm 13mm 15mm; }
   .diagram-block.portrait { page: tall; }
   .diagram-block.portrait .figure svg { max-height: 228mm; }
@@ -200,15 +236,17 @@ function pageHtml(tocPages) {
     <div class="chapter-head"><div class="chapter-no"><small>BAGIAN</small><span>0</span></div><h1>Cara Membaca Dokumen Ini</h1></div>
     <div class="guide-grid">
       <div class="card"><h3>Warna = siapa yang mengerjakan</h3>
-        <p style="margin:0 0 2.5mm;font-size:8.8pt;color:#475569">Di activity diagram dan use case, kotak diwarnai sesuai pelakunya. Label di awal kotak, misalnya <code>[Finance]</code>, menyebut role yang sama.</p>
+        <p style="margin:0 0 2.5mm;font-size:8.8pt;color:#475569">Di activity diagram setiap pelaku punya kolom sendiri (swimlane); garis warna di judul kolom dan warna aktor use case mengikuti warna berikut.</p>
         ${roleChips}
       </div>
       <div class="card"><h3>Bentuk</h3>
         <div class="shape-row"><span class="shape"></span>Langkah atau proses</div>
-        <div class="shape-row"><span class="shape diamond"></span>Keputusan / syarat (cabang Ya-Tidak)</div>
-        <div class="shape-row"><span class="shape round"></span>Mulai, selesai, atau use case</div>
-        <div class="shape-row"><span class="shape circle"></span>Aktor (role pengguna atau penjadwal)</div>
-        <div class="shape-row"><span class="shape dash"></span>Langkah yang otomatis ikut dijalankan sistem (include)</div>
+        <div class="shape-row"><span class="shape diamond" style="background:#fdf3c7;border-color:#d6b656"></span>Keputusan / syarat (cabang berlabel)</div>
+        <div class="shape-row"><span class="shape dot"></span>Mulai (titik hitam) dan selesai (titik berlingkar)</div>
+        <div class="shape-row"><span class="shape oval"></span>Use case (elips) di dalam kotak sistem</div>
+        <div class="shape-row"><span class="shape actor"><svg width="22" height="28" viewBox="0 0 22 28"><g stroke="#2563eb" stroke-width="1.6" fill="none"><circle cx="11" cy="5" r="4" fill="#fff"/><path d="M11,9 V19 M4,13 H18 M11,19 L5,27 M11,19 L17,27"/></g></svg></span>Aktor: role pengguna atau penjadwal</div>
+        <div class="shape-row"><span class="shape loop"></span>Garis cokelat: kembali ke langkah sebelumnya</div>
+        <div class="shape-row"><span class="shape dash"></span>«include»: langkah yang otomatis ikut dijalankan sistem</div>
       </div>
       <div class="card"><h3>Status</h3>
         <p style="margin:0 0 2.5mm;font-size:8.8pt;color:#475569">Status ditampilkan sebagai badge dengan kode database di sebelahnya.</p>
@@ -278,6 +316,13 @@ function pageHtml(tocPages) {
           tech.appendChild(paragraph);
         }
       }
+      if (chapter.reading) {
+        const reading = [...section.querySelectorAll('h2')].find((heading) => heading.textContent.trim() === 'Cara membaca');
+        if (reading) {
+          while (reading.nextElementSibling && reading.nextElementSibling.tagName !== 'H2') { reading.nextElementSibling.remove(); }
+          reading.insertAdjacentHTML('afterend', chapter.reading);
+        }
+      }
       const head = document.createElement('div');
       head.innerHTML = '<div class="chapter-head"><div class="chapter-no"><small>BAB</small><span>' + chapter.number + '</span></div><h1>' + chapter.title +
         '<span class="marker"> ZZBAB' + chapter.number + 'ZZ</span></h1></div><div class="summary"><b>Ringkasan</b>' + chapter.summary + '</div>';
@@ -306,6 +351,8 @@ function pageHtml(tocPages) {
       diagram.textContent = colorFlowchart(code.textContent);
       figure.appendChild(diagram);
       code.parentElement.replaceWith(figure);
+    }
+    for (const figure of document.querySelectorAll('.figure')) {
       const block = document.createElement('div');
       block.className = 'diagram-block';
       figure.before(block);
@@ -316,6 +363,7 @@ function pageHtml(tocPages) {
         block.append(heading);
       }
       block.append(figure);
+      if (figure.classList.contains('uml')) { block.classList.add('uml-block'); }
     }
     for (const link of document.querySelectorAll('a')) { link.removeAttribute('href'); }
 
