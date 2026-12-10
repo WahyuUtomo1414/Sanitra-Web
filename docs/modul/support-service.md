@@ -38,7 +38,7 @@ Operator mengisi Lembar Kerja Harian (LKH) dari HP, Supervisor memeriksanya, dan
 | LKH | Dikirim | `verified` Diverifikasi | Supervisor memverifikasi |
 | LKH | Dikirim | `rejected` Ditolak | Supervisor menolak dengan alasan |
 
-Status kontrak `extended` (Diperpanjang) ada di enum, tetapi tidak dipasang oleh kode mana pun.
+Status kontrak `extended` (Diperpanjang) ada di enum, tetapi tidak dipasang oleh kode mana pun. Perpanjangan memakai quotation, Sales Order, project, dan kontrak baru (keputusan 10 Desember 2026); kontrak lama berakhir seperti biasa.
 
 Status bayar periode tidak disimpan. `TransServicePeriod::paymentLabel()` membacanya dari termin dan invoice: Belum Ditagih, Belum Dibayar, atau Lunas.
 
@@ -66,7 +66,7 @@ Pilihan operator dan supervisor di form dibatasi ke perusahaan project. Batas pe
 | Kode | Aturan | Dijaga di |
 | --- | --- | --- |
 | SS-09 | LKH hanya bisa dibuka pada tanggalnya sendiri, tidak mundur atau maju. Hari yang terlewat dibiarkan tanpa LKH. Berlaku juga untuk Super Admin. | `DailyReportGuard::ensureToday()` |
-| SS-10 | Draft yang tanggalnya sudah lewat terkunci. LKH Ditolak tetap bisa diperbaiki di hari lain selama periodenya Berjalan, karena sudah pernah dikirim tepat waktu. | `DailyReportGuard::isFillingClosed()` |
+| SS-10 | Draft yang tanggalnya sudah lewat terkunci, tampil sebagai **Tidak Diisi**, dan dihitung sebagai hari tanpa LKH. Status di database tetap `draft`. LKH Ditolak tetap bisa diperbaiki di hari lain selama periodenya Berjalan, karena sudah pernah dikirim tepat waktu. | `DailyReportGuard::isFillingClosed()` |
 | SS-11 | LKH butuh kontrak Aktif, project Berjalan, periode Berjalan, hari layanan, dan operator yang sedang bertugas. | `StartDailyReportService`, `DailyReportGuard` |
 | SS-12 | Satu LKH per kontrak per tanggal. Bila sudah ada, LKH yang ada yang dibuka. | `StartDailyReportService`, unique di database |
 | SS-13 | Hanya operator yang mengisi LKH itu (atau Super Admin) yang bisa mengubahnya. | `DailyReportGuard::ensureOwner()` |
@@ -149,7 +149,5 @@ Belum tercakup E2E: pengiriman pengingat perpanjangan, karena berjalan lewat per
 
 ## 8. Belum ada
 
-- **Perpanjangan kontrak.** Hanya ada email pengingat. Alurnya belum diputuskan.
-- **Penanda LKH Draft yang lewat hari.** Statusnya tetap Draft walau sudah terkunci.
 - **BAST untuk kontrak layanan.** Sementara tidak dipakai (keputusan 6 Desember 2026), padahal disebut di Penawaran Tambahan.
 - **Konfirmasi pelanggan** soal tagihan selama layanan ditangguhkan. Yang berjalan sekarang adalah keputusan sementara pemilik project.

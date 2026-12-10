@@ -18,7 +18,7 @@ Termin adalah bagian tagihan. Konsultan dan Konstruksi menagih saat progres proj
 | 4 | Finance | Membuat invoice dan mengonfirmasi pembayaran | Termin Sudah Ditagih, lalu Lunas |
 | 5 | Sistem | Project Selesai dan semua termin Lunas | SO Selesai |
 
-**Tutup manual.** Super Admin bisa menutup SO kapan saja selama tidak ada invoice Belum Dibayar. Project yang Berjalan atau Terkendala menjadi Dibatalkan, dan kontrak layanan yang Aktif menjadi Berakhir.
+**Tutup manual.** Super Admin bisa menutup SO kapan saja selama tidak ada invoice Belum Dibayar. Project yang Berjalan atau Terkendala menjadi Dibatalkan, dan kontrak layanan yang Aktif menjadi Berakhir. Status SO mengikuti project: Selesai bila project sudah Selesai, selain itu Dibatalkan.
 
 ## 3. Status
 
@@ -33,7 +33,7 @@ Termin adalah bagian tagihan. Konsultan dan Konstruksi menagih saat progres proj
 | Termin | Sudah Ditagih | `paid` Lunas | Pembayaran dikonfirmasi |
 | Termin | Sudah Ditagih | `ready_to_bill` Siap Ditagih | Invoice dibatalkan |
 
-SO Selesai punya alasan `completed` (Selesai) atau `manual` (Dibatalkan). Pada tutup manual, Super Admin memilih sendiri salah satunya.
+SO Selesai punya alasan `completed` (Selesai) atau `manual` (Dibatalkan). Pada tutup manual alasannya ditentukan dari status project, tidak dipilih (`CloseOrderService::closeReasonFor()`, keputusan 10 Desember 2026).
 
 ## 4. Aturan bisnis
 

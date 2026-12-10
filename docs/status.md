@@ -1,6 +1,6 @@
 # Status dan Pekerjaan Terbuka
 
-**Diperbarui:** 9 Desember 2026.
+**Diperbarui:** 10 Desember 2026.
 
 Ini satu-satunya tempat mencatat status. Hapus baris yang sudah selesai; riwayatnya ada di Git.
 
@@ -20,11 +20,7 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 | --- | --- | --- |
 | BAST sederhana | Penawaran Tambahan no. 6–7 menyebut master butir, template, dan BAST Support Service. Konfirmasi tertulis atas format sederhana belum tercatat | Pelanggan |
 | Tagihan selama layanan ditangguhkan | Aturan yang berjalan adalah keputusan sementara | Pelanggan |
-| Perpanjangan kontrak layanan | Alurnya. Sekarang hanya ada email pengingat; status Diperpanjang belum dipakai | Pemilik project |
-| LKH Draft yang lewat hari | Cukup diberi penanda, atau statusnya diubah otomatis | Pemilik project |
-| Sales Order yang ditutup manual | Labelnya tetap "Selesai", walau alasannya Dibatalkan | Pemilik project |
 | Masa berlaku quotation | Perlu kolom tanggal, atau tetap 30 hari di PDF | Pemilik project |
-| Email ke klien | Dikirim lewat tombol atau otomatis | Pemilik project |
 | Kolom Keputusan di [selisih.md](diagram/selisih.md) | Masih kosong | Pemilik project |
 
 ## 4. Ditunda

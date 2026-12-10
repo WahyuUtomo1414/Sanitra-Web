@@ -87,7 +87,7 @@ flowchart LR
     A3 -. include .-> S2
 ```
 
-- **Tutup SO** hanya saat SO Berjalan dan tidak ada invoice Belum Dibayar. Alasan dipilih "Selesai" atau "Dibatalkan"; project yang masih Berjalan atau Terkendala ikut Dibatalkan.
+- **Tutup SO** hanya saat SO Berjalan dan tidak ada invoice Belum Dibayar. Statusnya mengikuti project: Selesai bila project sudah Selesai, selain itu Dibatalkan; project yang masih Berjalan atau Terkendala ikut Dibatalkan.
 - **Override** wajib alasan. Untuk Konstruksi hanya boleh antara belum selesai dan selesai.
 
 ## 3. Admin

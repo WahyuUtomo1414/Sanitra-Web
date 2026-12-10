@@ -27,7 +27,7 @@ Aturan isi:
 
 ## 2. Email
 
-Semua email bersifat internal dan dikirim ke `ms_employee.email`, bukan `users.email`. Belum ada email ke klien.
+Semua email bersifat internal dan dikirim ke `ms_employee.email`, bukan `users.email`. Aplikasi tidak mengirim email ke klien; Marketing mengirimnya sendiri (keputusan 10 Desember 2026).
 
 | Email | Pemicu | Penerima |
 | --- | --- | --- |

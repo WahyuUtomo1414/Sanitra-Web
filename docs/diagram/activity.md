@@ -212,7 +212,7 @@ Catatan:
 - LKH hanya untuk hari ini. Hari layanan yang terlewat dibiarkan tanpa LKH dan muncul di widget Kepatuhan LKH; Draft yang tanggalnya lewat terkunci, sedangkan LKH Ditolak tetap bisa diperbaiki.
 - Layanan tetap berjalan walau termin belum dibayar; tunggakan ditangani lewat kendala Finance. Kendala lapangan dicatat dan diselesaikan Teknis.
 - Setelah periode berjalan, tanggal dan jenis layanan kontrak tidak bisa diubah. Operator bisa ditambah, diakhiri tugasnya, atau dijadikan operator utama.
-- Perpanjangan kontrak di aplikasi baru sebatas email pengingat. Status kontrak **Diperpanjang** ada di enum, tetapi tidak ada aksi yang memakainya (**belum tersedia**). Lihat [selisih.md](selisih.md).
+- Perpanjangan memakai quotation, Sales Order, dan project baru; aplikasi hanya mengirim email pengingat. Status kontrak **Diperpanjang** ada di enum, tetapi tidak dipakai. Lihat [selisih.md](selisih.md).
 - Project Support Service tidak memakai BAST.
 
 ## 5. BAST (Konsultan dan Konstruksi)

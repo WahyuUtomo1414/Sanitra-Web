@@ -103,4 +103,3 @@ Belum ditemukan spec khusus untuk perhitungan PPN `include` dan `exclude`.
 ## 8. Belum ada
 
 - Tanggal berlaku quotation.
-- Pengiriman quotation ke klien lewat email.
