@@ -31,13 +31,13 @@ class TransSalesPaymentInfolist
                 TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
             ]),
             Section::make('Bukti Pembayaran')->columnSpanFull()->schema([
-                ImageEntry::make('payment_proof')->label('Gambar Bukti')->disk('public')
+                ImageEntry::make('payment_proof')->label('Gambar Bukti')->disk('local')->visibility('private')
                     ->visible(fn (TransSalesPayment $record): bool => $record->payment_proof !== null
                         && ! str_ends_with(strtolower($record->payment_proof), '.pdf')),
                 TextEntry::make('payment_proof')->label('PDF Bukti')
                     ->formatStateUsing(fn (): string => 'Buka bukti pembayaran')
                     ->url(fn (TransSalesPayment $record): ?string => $record->payment_proof
-                        ? Storage::disk('public')->url($record->payment_proof) : null)
+                        ? Storage::disk('local')->temporaryUrl($record->payment_proof, now()->addMinutes(5)) : null)
                     ->openUrlInNewTab()
                     ->visible(fn (TransSalesPayment $record): bool => $record->payment_proof !== null
                         && str_ends_with(strtolower($record->payment_proof), '.pdf')),

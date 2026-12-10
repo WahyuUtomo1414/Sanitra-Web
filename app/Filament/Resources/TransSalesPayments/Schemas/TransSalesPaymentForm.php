@@ -7,6 +7,7 @@ use App\Enums\Status\InvoiceStatus;
 use App\Enums\Status\PaymentStatus;
 use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Models\TransSalesInvoiceHd;
+use App\Services\Payment\RecordPaymentService;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -68,7 +69,7 @@ class TransSalesPaymentForm
             ->maxLength(50)
             ->visible(fn (Get $get): bool => in_array($get('payment_method'), [PaymentMethod::Transfer->value, PaymentMethod::Giro->value], true));
         $fields[] = FileUpload::make('payment_proof')->label('Bukti Pembayaran')
-            ->disk('public')->directory('payments/proof')
+            ->disk('local')->visibility('private')->directory(RecordPaymentService::PROOF_DIRECTORY)
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
             ->maxSize(5120)->openable()->downloadable();
         $fields[] = Textarea::make('notes')->label('Catatan')->nullable()->columnSpanFull();

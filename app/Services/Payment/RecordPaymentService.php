@@ -20,6 +20,9 @@ use Illuminate\Validation\Rule;
 
 class RecordPaymentService
 {
+    /** Di disk `local`: hanya bisa dibuka lewat tautan sementara dari halaman Pembayaran. */
+    public const PROOF_DIRECTORY = 'payments/proof';
+
     public function __construct(public GenerateCodeService $generateCode) {}
 
     /** @param array{transaction_date: string, amount: int|float|string, payment_method: string, reference_no?: string|null, payment_proof?: string|null, notes?: string|null} $data */
@@ -63,7 +66,7 @@ class RecordPaymentService
 
             $proofPath = $data['payment_proof'] ?? null;
 
-            if ($proofPath !== null && (! str_starts_with($proofPath, 'payments/proof/') || ! Storage::disk('public')->exists($proofPath))) {
+            if ($proofPath !== null && (dirname($proofPath) !== self::PROOF_DIRECTORY || ! Storage::disk('local')->exists($proofPath))) {
                 throw new DomainException('Bukti pembayaran tidak valid.');
             }
 
