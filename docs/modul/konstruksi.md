@@ -93,7 +93,8 @@ Minggu dihitung per 7 hari sejak project mulai, bukan minggu kalender. Deviasi =
 ### Excel planning
 
 - Kolom No memakai bentuk `1` untuk tahap dan `1.1` untuk sub-pekerjaan, dan harus urut.
-- Bobot hanya diisi di tahap. Tanggal teks memakai `YYYY-MM-DD`. Poin pekerjaan dipisah tanda `|`.
+- Bobot hanya diisi di tahap. Tanggal boleh berupa tanggal Excel, `05/12/2026` (tanggal/bulan/tahun), atau `2026-12-05`. Poin pekerjaan dipisah tanda `|`.
+- File unduhan berisi lembar Planning (dibaca import) dan Cara Isi (petunjuk). Sel abu-abu dihitung otomatis, dan sel tanggal menolak tanggal di luar periode project.
 - Import menampilkan pratinjau, lalu **mengganti seluruh isi** planning Draft. Satu kesalahan saja menolak seluruh file.
 - Pada revisi, baris dicocokkan dari nama dan tahap induknya. Baris yang diganti namanya dianggap baris baru.
 
@@ -130,6 +131,5 @@ Planning diubah dengan izin `ManagePlanning:TransProjectHd` (PPIC). Semua yang b
 
 ## 8. Belum ada
 
-- **Template Excel yang lebih mudah dipahami.** Membingungkan saat uji manual 7 Desember; lihat [status.md](../status.md).
 - **Bobot dari nilai pekerjaan (BOQ).** Disebut sebagai arah ke depan di rancangan, belum dikerjakan.
 - **Pembagian rencana manual per minggu** di Kurva S. Di luar ruang lingkup (KS-17).

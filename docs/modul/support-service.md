@@ -145,7 +145,7 @@ Semua spec ada di `tests/e2e/flows/support-service/`, kecuali yang disebut lain.
 
 `tests/simulasi/support-service-setahun.php` mensimulasikan satu tahun layanan di SQLite sementara. **Skrip ini belum mengikuti aturan sekarang:** isinya masih mengharapkan LKH susulan sampai 3 hari ke belakang dan Half Service tepat 3 hari, jadi hasilnya tidak bisa dipakai sebelum disesuaikan dengan SS-04 dan SS-09.
 
-Belum tercakup E2E: pengiriman pengingat perpanjangan, karena berjalan lewat perintah terjadwal.
+Satu kontrak penuh 12 bulan, termasuk perintah terjadwal dan email pengingat perpanjangan, diuji di `flows/real-case/support-service.spec.ts`.
 
 ## 8. Belum ada
 

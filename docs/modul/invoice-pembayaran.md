@@ -72,13 +72,12 @@ Nominal termin sudah mencakup PPN, jadi invoice tidak menambah PPN lagi. PPN Sal
 
 Semua izin `TransSalesInvoiceHd` (`ViewAny`, `View`, `Create`, `Update`, `Void`) dan `TransSalesPayment` (`ViewAny`, `View`, `Create`, `Confirm`, `Reject`) hanya dimiliki Finance dan Super Admin. Pencatat dan pengonfirmasi pembayaran boleh orang yang sama.
 
-Bukti pembayaran opsional: JPG, PNG, atau PDF, maksimal 5 MB, di disk `public` folder `payments/proof`.
+Bukti pembayaran opsional: JPG, PNG, atau PDF, maksimal 5 MB, di disk `local` (privat) folder `payments/proof`. File hanya bisa dibuka lewat tautan sementara 5 menit dari halaman Pembayaran.
 
 ## 6. Jebakan
 
 - **Urutan kunci baris.** Konfirmasi dan pembatalan mengunci SO dulu, baru invoice. Ikuti urutan ini di service baru supaya tidak terjadi deadlock.
 - **Pembatalan selalu mengembalikan termin ke Siap Ditagih**, walau progres sekarang di bawah ambang.
-- **Bukti pembayaran ada di disk publik.** Siapa pun yang tahu URL-nya bisa membuka file. Pemindahan ke disk privat ditunda; lihat [status.md](../status.md).
 - **Batas tanggal pembayaran pernah salah acuan**, yaitu ke tanggal SO, bukan invoice (`216d462`).
 
 ## 7. Test
@@ -88,6 +87,7 @@ Bukti pembayaran opsional: JPG, PNG, atau PDF, maksimal 5 MB, di disk `public` f
 | `konsultan/alur-positif.spec.ts` | Dua termin dalam satu invoice |
 | `konsultan/alur-project.spec.ts` | Invoice, pembayaran, pembatalan, kunci tahap |
 | `konsultan/alur-negatif.spec.ts` | Pembayaran ditolak, invoice saat project Terkendala |
+| `konsultan/bukti-pembayaran.spec.ts` | Bukti tampil untuk Finance, tertutup tanpa tautan sementara |
 | `umum/invoice-due-date-presets.spec.ts` | Pilihan cepat jatuh tempo |
 | `support-service/periode-tagihan.spec.ts` | Tagihan bulanan |
 

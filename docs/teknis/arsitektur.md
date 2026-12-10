@@ -4,7 +4,7 @@
 
 ## 1. Ringkasan
 
-Aplikasi Laravel 13 dengan panel Filament 5 di `/dashboard`, PHP 8.4, dan MySQL. Tidak ada API publik dan tidak ada framework frontend terpisah. Aplikasi berjalan tanpa queue worker: email dikirim langsung setelah data tersimpan.
+Aplikasi Laravel 13 dengan panel Filament 5 di `/dashboard`, PHP 8.4, dan MySQL. Tidak ada API publik dan tidak ada framework frontend terpisah. Aplikasi berjalan tanpa queue worker: email dari halaman dikirim setelah halaman merespons (`defer()`).
 
 ## 2. Lapisan
 

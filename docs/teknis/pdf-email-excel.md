@@ -36,7 +36,7 @@ Semua email bersifat internal dan dikirim ke `ms_employee.email`, bukan `users.e
 | Invoice jatuh tempo | Jadwal harian 07:00: jatuh tempo dalam 3 hari atau sudah lewat | Finance |
 | Perpanjangan kontrak | Jadwal harian 07:00: 3 bulan sebelum berakhir, sekali per kontrak | Marketing |
 
-Email dikirim langsung, tanpa antrean. Kegagalan dicatat ke log dan tidak membatalkan transaksi.
+Email dari halaman dikirim setelah halaman merespons (`defer()`), jadi pengguna tidak menunggu dan server tidak perlu queue worker. Email dari perintah terjadwal dan tombol Test Email dikirim langsung. Kegagalan dicatat ke log dan tidak membatalkan transaksi.
 
 Class-nya ada di `app/Notifications` dan `app/Mail` (turunan `SanitraMail`), tampilannya di `resources/views/emails`.
 

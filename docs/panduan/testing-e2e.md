@@ -88,6 +88,7 @@ Pola tampilan yang sering dibutuhkan:
 - **`--no-reload` di `start-server.sh` wajib.** Tanpanya, pengaturan SQLite tidak sampai ke proses yang melayani halaman.
 - **Login dibatasi 5 kali per menit per alamat IP.** Ini bisa mengganggu bila login diulang di banyak test.
 - **Jam palsu hanya ada di real case.** `app/Support/Testing/E2eClock.php` aktif bila `APP_ENV=testing` dan `SANITRA_E2E_CLOCK_FILE` terisi. Majukan jam hanya ke masa depan, karena cookie login dari masa lalu langsung kedaluwarsa. Jam browser tidak ikut berubah, jadi pilih tanggal lengkap dengan `chooseFullDate`.
+- **Email real case ditampung `flows/real-case/mailbox.ts`** di 127.0.0.1 port 8025. Tidak ada email yang keluar dari laptop.
 
 ## 6. Yang tidak dicakup
 
