@@ -82,7 +82,7 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
 
       // Negatif: judul kolom diubah.
       await expectRejected(ppic, await openImport(ppic, xlsxPayload(editXlsx(original, info.outputPath('judul.xlsx'), { A1: 'Nomor' }))),
-        ['Judul kolom harus: No, Nama, Bobot, Mulai, Selesai, Poin, Catatan.']);
+        ['Judul kolom harus: No, Nama, Bobot, Mulai, Selesai, Poin Pekerjaan, Catatan.']);
 
       // Negatif: hanya judul kolom, tanpa tahap.
       await expectRejected(ppic, await openImport(ppic, xlsxPayload(writeXlsx(info.outputPath('kosong.xlsx'), [['No', 'Nama', 'Bobot', 'Mulai', 'Selesai', 'Poin', 'Catatan']]))),
@@ -95,7 +95,7 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
         [`D${ROW.stage4}`]: '2020-01-01',
         [`D${ROW.stage5}`]: iso(addDays(period.start, 10)),
         [`E${ROW.stage5}`]: iso(addDays(period.start, 2)),
-        [`D${ROW.stage6}`]: '05/12/2026',
+        [`D${ROW.stage6}`]: '31/02/2026',
         [`A${ROW.sub72}`]: '7.5',
         [`B${ROW.stage10}`]: '',
       });
@@ -104,7 +104,7 @@ test.describe('Planning Konstruksi: import Excel (negatif)', () => {
         `Baris ${ROW.sub11} (1.1): Bobot sub-pekerjaan dikosongkan (dihitung otomatis dari tahap).`,
         `Baris ${ROW.stage4} (4): Mulai di luar periode project.`,
         `Baris ${ROW.stage5} (5): Selesai sebelum Mulai.`,
-        `Baris ${ROW.stage6} (6): Mulai harus tanggal YYYY-MM-DD.`,
+        `Baris ${ROW.stage6} (6): Mulai harus tanggal, contoh 05/12/2026 (tanggal/bulan/tahun).`,
         `Baris ${ROW.sub72} (7.5): No tidak urut: seharusnya 7.2.`,
         `Baris ${ROW.stage10} (10): Nama wajib diisi.`,
         /Total bobot tahap \d+%, harus 100%\./,

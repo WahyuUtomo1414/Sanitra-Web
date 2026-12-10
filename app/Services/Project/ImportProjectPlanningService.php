@@ -153,15 +153,24 @@ class ImportProjectPlanningService
             return null;
         }
 
-        try {
-            return is_numeric($value)
-                ? CarbonImmutable::instance(ExcelDate::excelToDateTimeObject((float) $value))->toDateString()
-                : CarbonImmutable::createFromFormat('!Y-m-d', trim((string) $value))->toDateString();
-        } catch (Throwable) {
-            $errors[] = sprintf('%s harus tanggal YYYY-MM-DD.', $label);
-
-            return null;
+        if (is_numeric($value)) {
+            return CarbonImmutable::instance(ExcelDate::excelToDateTimeObject((float) $value))->toDateString();
         }
+
+        // Tanggal yang diketik sebagai teks: 05/12/2026, 5-12-2026, atau 2026-12-05.
+        if (preg_match('#^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$#', trim((string) $value), $parts) === 1) {
+            [, $day, $month, $year] = array_map('intval', $parts);
+        } elseif (preg_match('#^(\d{4})-(\d{1,2})-(\d{1,2})$#', trim((string) $value), $parts) === 1) {
+            [, $year, $month, $day] = array_map('intval', $parts);
+        }
+
+        if (isset($year, $month, $day) && checkdate($month, $day, $year)) {
+            return sprintf('%04d-%02d-%02d', $year, $month, $day);
+        }
+
+        $errors[] = sprintf('%s harus tanggal, contoh 05/12/2026 (tanggal/bulan/tahun).', $label);
+
+        return null;
     }
 
     /**

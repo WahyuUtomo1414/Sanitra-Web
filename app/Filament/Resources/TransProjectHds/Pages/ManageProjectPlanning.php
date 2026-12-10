@@ -507,7 +507,7 @@ class ManageProjectPlanning extends Page implements HasTable
                     ->authorize('ManagePlanning:TransProjectHd')
                     ->visible(fn (): bool => $this->canManage())
                     ->modalHeading('Import planning dari Excel')
-                    ->modalDescription('Pakai format dari Unduh Excel: No (1 = tahap, 1.1 = sub-pekerjaan), Nama, Bobot (hanya tahap), Mulai, Selesai (YYYY-MM-DD), Poin (dipisah |), Catatan. File divalidasi dan ditampilkan dulu sebelum disimpan.')
+                    ->modalDescription('Unduh Excel dulu, isi kolom Mulai dan Selesai, lalu unggah di sini. Penjelasan tiap kolom ada di lembar Cara Isi. File diperiksa dan ditampilkan dulu sebelum disimpan.')
                     ->schema([
                         FileUpload::make('file')->label('File .xlsx')->required()->disk('local')->directory('tmp/planning-import')
                             ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(5120)

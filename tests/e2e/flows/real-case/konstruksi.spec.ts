@@ -74,7 +74,8 @@ test('Konstruksi: IPAL 4 bulan dengan keterlambatan, revisi planning, BAST I dan
       const cells: Record<string, string> = {};
       SEEDED_TREE.forEach(([number], index) => {
         if (SCHEDULE[number]) {
-          cells[`D${index + 2}`] = isoDay(clock.day(SCHEDULE[number][0]));
+          // Mulai diketik tanggal/bulan/tahun, Selesai tahun-bulan-tanggal: keduanya diterima.
+          cells[`D${index + 2}`] = isoDay(clock.day(SCHEDULE[number][0])).split('-').reverse().join('/');
           cells[`E${index + 2}`] = isoDay(clock.day(SCHEDULE[number][1]));
         }
       });

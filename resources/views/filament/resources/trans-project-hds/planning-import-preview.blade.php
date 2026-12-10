@@ -2,6 +2,7 @@
 @php
     $rows = $import['rows'] ?? [];
     $errors = $import['errors'] ?? [];
+    $date = fn (?string $value): string => $value === null ? '—' : \Illuminate\Support\Carbon::parse($value)->translatedFormat('d M Y');
 @endphp
 <div class="space-y-3 text-sm">
     @if ($errors !== [])
@@ -26,7 +27,7 @@
                 <thead class="sticky top-0 bg-gray-50 dark:bg-gray-900">
                     <tr class="text-start">
                         <th class="p-2 text-start">Baris</th><th class="p-2 text-start">No</th><th class="p-2 text-start">Nama</th>
-                        <th class="p-2 text-end">Bobot</th><th class="p-2 text-start">Mulai</th><th class="p-2 text-start">Selesai</th><th class="p-2 text-start">Poin</th>
+                        <th class="p-2 text-end">Bobot</th><th class="p-2 text-start">Mulai</th><th class="p-2 text-start">Selesai</th><th class="p-2 text-start">Poin Pekerjaan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,8 +42,8 @@
                                 @endif
                             </td>
                             <td class="p-2 text-end">{{ $row['isSub'] ? 'otomatis' : ($row['weight'] !== null ? $row['weight'].'%' : '—') }}</td>
-                            <td class="p-2">{{ $row['start'] ?? '—' }}</td>
-                            <td class="p-2">{{ $row['end'] ?? '—' }}</td>
+                            <td class="p-2">{{ $date($row['start']) }}</td>
+                            <td class="p-2">{{ $date($row['end']) }}</td>
                             <td class="p-2">{{ count($row['points']) ?: '—' }}</td>
                         </tr>
                     @endforeach

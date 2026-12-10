@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { writeXlsx, xlsxPayload } from '../../fixtures/xlsx';
 import { selectOption } from '../../resources/master-resource';
 import { approvedOrder, openTab, rolePage } from '../helpers/project-helpers';
 import { visibleDialog } from '../helpers/quotation-helpers';
@@ -67,6 +68,44 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       await submitDialog(ppic, modal, 'Salin dan ganti');
       await expect(ppic.getByText('20 baris planning disalin.').last()).toBeVisible();
       await expect(planningRow(ppic, '3.1')).toContainText('Galian manual');
+    } finally {
+      await Promise.all([marketing, ppic].map((role) => role.context().close()));
+    }
+  });
+
+  test('sub-pekerjaan ke-10 tetap bernomor 1.10 setelah diunduh dan diimport ulang', async ({ browser }, info) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+    const importFile = async (path: string) => {
+      await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
+      await ppic.getByRole('menuitem', { name: 'Import Excel', exact: true }).click();
+      const upload = visibleDialog(ppic);
+      await expect(upload.locator('.filepond--drop-label')).toBeVisible();
+      await upload.locator('input[type="file"]').setInputFiles(xlsxPayload(path));
+      await expect(upload.locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 20_000 });
+      await submitDialog(ppic, upload, 'Periksa file');
+      const preview = visibleDialog(ppic);
+      await expect(preview.getByText('File valid: 1 tahap, 10 sub-pekerjaan, total bobot 100%.', { exact: false })).toBeVisible();
+      await submitDialog(ppic, preview, 'Simpan, ganti isi planning');
+      await expect(planningRow(ppic, '1.10')).toContainText('Pekerjaan 10');
+    };
+
+    try {
+      await createPlanningProject(ppic, (await approvedOrder(marketing, CONSTRUCTION_ORDER)).url);
+      await importFile(writeXlsx(info.outputPath('sepuluh-sub.xlsx'), [
+        ['No', 'Nama', 'Bobot', 'Mulai', 'Selesai', 'Poin', 'Catatan'],
+        ['1', 'Persiapan', '100', null, null, null, null],
+        ...Array.from({ length: 10 }, (_, index) => [`1.${index + 1}`, `Pekerjaan ${index + 1}`, null, null, null, null, null]),
+      ]));
+
+      await ppic.reload();
+      await ppic.getByRole('button', { name: 'Excel & Salin' }).click();
+      const downloading = ppic.waitForEvent('download');
+      await ppic.getByRole('menuitem', { name: 'Unduh Excel', exact: true }).click();
+      const file = info.outputPath('unduhan.xlsx');
+      await (await downloading).saveAs(file);
+      await ppic.keyboard.press('Escape');
+      await importFile(file);
     } finally {
       await Promise.all([marketing, ppic].map((role) => role.context().close()));
     }
