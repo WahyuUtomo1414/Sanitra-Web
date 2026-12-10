@@ -13,6 +13,7 @@ use App\Observers\MsCompanyObserver;
 use App\Observers\MsEmployeeObserver;
 use App\Observers\TransProjectDtObserver;
 use App\Support\Testing\E2eClock;
+use DateTimeInterface;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -22,6 +23,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -52,6 +55,14 @@ class AppServiceProvider extends ServiceProvider
                 Log::warning('Lazy loading: '.$key);
             }
         });
+
+        // Tautan sementara file privat menaruh nama file di query (/berkas?path=...). CDN Hostinger mengubah alamat yang
+        // berakhiran .png, .jpg, dan .jpeg, sehingga gambar lewat /storage/{path} bawaan Laravel menjadi 404.
+        Storage::disk('local')->buildTemporaryUrlsUsing(
+            fn (string $path, DateTimeInterface $expiration): string => URL::to(
+                URL::temporarySignedRoute('private-file', $expiration, ['path' => $path], absolute: false),
+            ),
+        );
 
         MsCompany::observe(MsCompanyObserver::class);
         MsEmployee::observe(MsEmployeeObserver::class);

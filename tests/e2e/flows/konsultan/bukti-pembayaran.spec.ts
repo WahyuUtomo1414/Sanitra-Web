@@ -37,15 +37,19 @@ test.describe('Bukti pembayaran', () => {
 
         const url = proof.mimeType === 'application/pdf'
           ? await finance.getByRole('link', { name: 'Buka bukti pembayaran' }).getAttribute('href')
-          : await finance.locator('img[src*="payments/proof"]').getAttribute('src');
+          : await finance.locator('img[src*="/berkas?"]').getAttribute('src');
         const signed = new URL(url ?? '', E2E_BASE_URL);
         expect(signed.searchParams.has('signature')).toBe(true);
+        // CDN hosting mengubah alamat berakhiran .png/.jpg, jadi nama file harus di query, bukan di path.
+        expect(signed.pathname).toBe('/berkas');
         const opened = await finance.request.get(signed.href);
         expect(opened.status()).toBe(200);
         expect((await opened.body()).equals(proof.buffer)).toBe(true);
 
         // Alamat file tanpa tanda tangan, atau dengan masa berlaku yang diubah, ditolak.
-        expect((await guest.get(signed.pathname)).status()).toBe(403);
+        const path = signed.searchParams.get('path') ?? '';
+        expect((await guest.get('/berkas', { params: { path } })).status()).toBe(403);
+        expect((await guest.get('/storage/' + path)).status()).toBe(403);
         signed.searchParams.set('expires', '4102444800');
         expect((await guest.get(signed.href)).status()).toBe(403);
       } finally {

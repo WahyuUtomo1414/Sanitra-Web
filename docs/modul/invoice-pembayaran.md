@@ -78,6 +78,7 @@ Bukti pembayaran opsional: JPG, PNG, atau PDF, maksimal 5 MB, di disk `local` (p
 
 - **Urutan kunci baris.** Konfirmasi dan pembatalan mengunci SO dulu, baru invoice. Ikuti urutan ini di service baru supaya tidak terjadi deadlock.
 - **Pembatalan selalu mengembalikan termin ke Siap Ditagih**, walau progres sekarang di bawah ambang.
+- **Gambar privat lewat `/berkas?path=...`**, bukan `/storage/...`. CDN Hostinger mengubah alamat berakhiran `.png`, `.jpg`, dan `.jpeg`, sehingga gambar menjadi 404 di staging walau lolos di laptop. Berlaku untuk semua file di disk `local`.
 - **Batas tanggal pembayaran pernah salah acuan**, yaitu ke tanggal SO, bukan invoice (`216d462`).
 
 ## 7. Test
