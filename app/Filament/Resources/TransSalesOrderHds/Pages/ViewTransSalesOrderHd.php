@@ -18,7 +18,6 @@ use App\Services\SalesOrder\CloseOrderService;
 use DomainException;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -149,19 +148,17 @@ class ViewTransSalesOrderHd extends ViewRecord
                 ->outlined()
                 ->visible(fn (): bool => $this->canClose())
                 ->schema([
-                    Select::make('close_reason')
-                        ->label('Alasan Penutupan')
-                        ->options(collect(OrderCloseReason::cases())->mapWithKeys(fn (OrderCloseReason $r): array => [$r->value => $r->label()]))
-                        ->required(),
                     Textarea::make('close_notes')->label('Catatan Penutupan')->nullable()->rows(3),
                 ])
                 ->modalHeading('Tutup Sales Order')
-                ->modalDescription('Pastikan tidak ada invoice yang belum dibayar. Project yang sedang berjalan akan dibatalkan.')
+                ->modalDescription(fn (): string => CloseOrderService::closeReasonFor($this->record) === OrderCloseReason::Completed
+                    ? 'Project sudah Selesai, jadi Sales Order ditutup dengan status Selesai. Pastikan tidak ada invoice yang belum dibayar.'
+                    : 'Sales Order akan berstatus Dibatalkan. Project yang belum selesai ikut Dibatalkan. Pastikan tidak ada invoice yang belum dibayar.')
                 ->action(function (array $data): void {
                     abort_unless($this->canClose(), 403);
 
                     try {
-                        app(CloseOrderService::class)->execute($this->record, $data['close_reason'], $data['close_notes'] ?? null);
+                        app(CloseOrderService::class)->execute($this->record, $data['close_notes'] ?? null);
                     } catch (DomainException $e) {
                         Notification::make()->title($e->getMessage())->danger()->send();
 

@@ -16,9 +16,20 @@ use Illuminate\Support\Facades\DB;
 
 class CloseOrderService
 {
-    public function execute(TransSalesOrderHd $order, string $closeReason, ?string $closeNotes = null): TransSalesOrderHd
+    /**
+     * Status penutupan mengikuti project (keputusan pemilik project, 10 Desember 2026): Selesai hanya bila project
+     * sudah Selesai; project yang belum selesai, atau SO tanpa project, berarti Dibatalkan.
+     */
+    public static function closeReasonFor(TransSalesOrderHd $order): OrderCloseReason
     {
-        return DB::transaction(function () use ($order, $closeReason, $closeNotes): TransSalesOrderHd {
+        return $order->project?->status?->code === ProjectStatus::Completed->value
+            ? OrderCloseReason::Completed
+            : OrderCloseReason::Manual;
+    }
+
+    public function execute(TransSalesOrderHd $order, ?string $closeNotes = null): TransSalesOrderHd
+    {
+        return DB::transaction(function () use ($order, $closeNotes): TransSalesOrderHd {
             $order = TransSalesOrderHd::query()->with('status')->lockForUpdate()->findOrFail($order->id);
 
             if ($order->status?->code !== OrderStatus::Open->value) {
@@ -35,12 +46,9 @@ class CloseOrderService
                 throw new DomainException('Selesaikan semua invoice yang belum dibayar sebelum menutup Sales Order.');
             }
 
-            $closeReasonEnum = OrderCloseReason::tryFrom($closeReason);
-            if ($closeReasonEnum === null) {
-                throw new DomainException('Alasan penutupan tidak valid.');
-            }
-
             $project = $order->project()->with('status')->lockForUpdate()->first();
+            $closeReason = self::closeReasonFor($order->setRelation('project', $project));
+
             if ($project !== null && in_array($project->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true)) {
                 $project->update([
                     'status_id' => MsStatus::query()
@@ -63,7 +71,7 @@ class CloseOrderService
                     ->where('code', OrderStatus::Closed->value)
                     ->where('active', true)
                     ->firstOrFail()->id,
-                'close_reason' => $closeReasonEnum->value,
+                'close_reason' => $closeReason->value,
                 'close_notes' => $closeNotes !== null ? trim($closeNotes) : null,
             ]);
 

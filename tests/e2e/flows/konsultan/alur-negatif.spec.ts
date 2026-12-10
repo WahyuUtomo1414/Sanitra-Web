@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { selectOption, selectField } from '../../resources/master-resource';
+import { selectField } from '../../resources/master-resource';
 import {
   confirmPayment, createInvoice, expectTerm, infolistEntry, recordPayment, submitModal, updateStage,
 } from '../helpers/konsultan-helpers';
@@ -69,7 +69,6 @@ test.describe('Alur Konsultan — kasus negatif', () => {
       // SO tidak bisa ditutup selama ada invoice Belum Dibayar.
       await owner.goto(order.url);
       await owner.getByRole('button', { name: 'Tutup SO' }).click();
-      await selectOption(owner, 'Alasan Penutupan', 'Dibatalkan');
       await submitModal(owner);
       await expect(owner.getByText('Selesaikan semua invoice yang belum dibayar sebelum menutup Sales Order.')).toBeVisible();
       await owner.goto(order.url);

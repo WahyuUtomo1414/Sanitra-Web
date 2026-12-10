@@ -90,7 +90,6 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       // Super admin menutup SO tanpa invoice Belum Dibayar → project Dibatalkan.
       await owner.goto(order.url);
       await owner.getByRole('button', { name: 'Tutup SO' }).click();
-      await selectOption(owner, 'Alasan Penutupan', 'Dibatalkan');
       await visibleDialog(owner).getByRole('textbox', { name: 'Catatan Penutupan' }).fill('Pekerjaan dibatalkan klien.');
       await submitModal(owner);
       await expect(owner.getByText('Dibatalkan', { exact: true }).first()).toBeVisible();

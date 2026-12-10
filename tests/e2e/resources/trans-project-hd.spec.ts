@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { approvedOrder, createProject, fillProject, openSeededKonsultanType, openTab, rolePage, rowWith } from '../flows/helpers/project-helpers';
 import { submitCreate, visibleDialog } from '../flows/helpers/quotation-helpers';
 
-import { selectOption, selectField } from './master-resource';
+import { selectField } from './master-resource';
 
 const projectIndex = '/dashboard/projects';
 
@@ -84,7 +84,6 @@ test('Create menyalin workflow dan membatasi pilihan SO serta tanggal', async ({
     const closedOrder = await approvedOrder(marketing);
     await page.goto(closedOrder.url);
     await page.getByRole('button', { name: 'Tutup SO' }).click();
-    await selectOption(page, 'Alasan Penutupan', 'Dibatalkan');
     await visibleDialog(page).locator('button[type="submit"]').click();
     await expect(page.getByText('Dibatalkan', { exact: true }).first()).toBeVisible();
     await ppic.goto(projectIndex + '/create');

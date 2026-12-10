@@ -11,8 +11,8 @@ import {
 // Real case Konsultan, sekitar 2 bulan: pengurusan izin lingkungan Rp 166.500.000 (termasuk PPN 11%).
 test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai', async ({ browser, request }) => {
   const clock = new ScenarioClock(request, 5);
-  const roles = await openRoles(browser, ['marketing', 'ppic', 'teknis', 'finance']);
-  const { marketing, ppic, teknis, finance } = roles;
+  const roles = await openRoles(browser, ['marketing', 'ppic', 'teknis', 'finance', 'superAdmin']);
+  const { marketing, ppic, teknis, finance, superAdmin: owner } = roles;
   const finish = async (stages: string[]) => {
     for (const stage of stages) {
       await teknis.goto(project);
@@ -117,6 +117,11 @@ test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai'
       await signedBast(teknis, project, 'Selesai / Penyerahan Akhir', EMPLOYEES.teknisKonsultan);
 
       await expectStatus(finance, order, 'Status Order', 'Berjalan');
+      // Tutup manual mengikuti project: project sudah Selesai, jadi SO akan Selesai, bukan Dibatalkan (tidak dilanjutkan).
+      await owner.goto(order);
+      await owner.getByRole('button', { name: 'Tutup SO' }).click();
+      await expect(visibleDialog(owner).getByText('Sales Order ditutup dengan status Selesai', { exact: false })).toBeVisible();
+
       const invoice = await createInvoice(finance, order, 'Pelunasan');
       await expect(infolistEntry(finance, 'Total Invoice')).toHaveText(rupiah(33_300_000));
       await payInvoice(finance, invoice);

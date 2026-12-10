@@ -457,7 +457,7 @@ final class SimulasiSupportService
             $this->expectFail('N22', 'Batalkan invoice yang punya pembayaran menunggu verifikasi', 'Tolak pembayaran', fn () => app(VoidInvoiceService::class)
                 ->execute($invoice, 'Coba'));
             $this->expectFail('N24', 'Tutup SO yang masih punya invoice belum dibayar', 'belum dibayar', fn () => app(CloseOrderService::class)
-                ->execute($a->project->order()->first(), 'manual', 'Coba'));
+                ->execute($a->project->order()->first(), 'Coba'));
             app(ConfirmPaymentService::class)->execute($payment);
             $this->expectFail('N23', 'Batalkan invoice yang sudah lunas', 'Belum Dibayar', fn () => app(VoidInvoiceService::class)->execute($invoice->refresh(), 'Coba'));
         }
