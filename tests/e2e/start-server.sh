@@ -37,6 +37,8 @@ if [[ "${E2E_REAL_CASE:-}" == "1" ]]; then
     export SANITRA_E2E_CLOCK_FILE="$(mktemp /private/tmp/sanitra-e2e-clock-XXXXXX)"
     export SESSION_LIFETIME=1051200
     export SANITRA_VAT_RATE=0.11
+    # Email ditampung server SMTP milik test di 127.0.0.1 (flows/real-case/mailbox.ts), tidak pernah keluar dari laptop.
+    export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=8025 MAIL_SCHEME=smtp MAIL_URL=null MAIL_USERNAME=null MAIL_PASSWORD=null
 fi
 
 php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if ($app->environment() !== "testing" || config("database.default") !== "sqlite" || config("database.connections.sqlite.database") !== getenv("DB_DATABASE")) { fwrite(STDERR, "E2E database isolation check failed.\n"); exit(1); }'

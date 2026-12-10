@@ -58,11 +58,7 @@ class CheckTermReadyToBillService
             }
 
             if ($readyTerms !== []) {
-                DB::afterCommit(function () use ($readyTerms): void {
-                    foreach ($readyTerms as $term) {
-                        $this->notifyTermReadyToBill->execute($term);
-                    }
-                });
+                DB::afterCommit(fn () => $this->notifyTermReadyToBill->executeAfterResponse($readyTerms));
             }
 
             return count($readyTerms);

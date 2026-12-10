@@ -3,6 +3,7 @@ import { EMPLOYEES, PROJECT_TYPES } from '../../fixtures/master-data';
 import { confirmPayment, createInvoice, expectTerm, infolistEntry, payInvoice, recordPayment, updateStage } from '../helpers/konsultan-helpers';
 import { openTab, rowWith } from '../helpers/project-helpers';
 import { confirmAction, sendQuotation, visibleDialog } from '../helpers/quotation-helpers';
+import { Mailbox } from './mailbox';
 import {
   ScenarioClock, createRealProject, createRealQuotation, expectStatus, expectTotals, openIssue, openRoles, rejectPayment, resolveIssue,
   rupiah, sendAndApprove, signedBast,
@@ -11,6 +12,8 @@ import {
 // Real case Konsultan, sekitar 2 bulan: pengurusan izin lingkungan Rp 166.500.000 (termasuk PPN 11%).
 test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai', async ({ browser, request }) => {
   const clock = new ScenarioClock(request, 5);
+  const mailbox = new Mailbox();
+  await mailbox.open();
   const roles = await openRoles(browser, ['marketing', 'ppic', 'teknis', 'finance', 'superAdmin']);
   const { marketing, ppic, teknis, finance, superAdmin: owner } = roles;
   const finish = async (stages: string[]) => {
@@ -69,6 +72,8 @@ test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai'
       project = await createRealProject(ppic, order, {
         name: `Izin Lingkungan Graha Medika ${Date.now()}`, pic: EMPLOYEES.teknisKonsultan, start: clock.day(2), end: clock.day(62),
       });
+      await mailbox.expectMail(/Project Baru Dibuat — PRO/);
+      await mailbox.expectMail(/Termin Siap Ditagih — Uang Muka/);
       await expectTerm(finance, order, 'Uang Muka', 'Siap Ditagih');
       const invoice = await createInvoice(finance, order, 'Uang Muka');
       await expect(infolistEntry(finance, 'Total Invoice')).toHaveText(rupiah(49_950_000));
@@ -106,6 +111,7 @@ test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai'
       // Jatuh tempo bawaan 14 hari; pengingat mulai 3 hari sebelumnya.
       await clock.goToDay(45);
       expect((await clock.runDaily())['invoice:due-reminders']).toContain('untuk 1 invoice');
+      await mailbox.expectMail(/Pengingat Jatuh Tempo — 1 invoice belum lunas \(0 lewat jatuh tempo\)/);
       await payInvoice(finance, invoice);
       expect((await clock.runDaily())['invoice:due-reminders']).toContain('untuk 0 invoice');
     });
@@ -134,6 +140,7 @@ test('Konsultan: izin lingkungan dari penawaran yang direvisi sampai SO selesai'
     });
   } finally {
     await clock.reset();
+    await mailbox.close();
     await roles.close();
   }
 });

@@ -12,8 +12,27 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 class NotifyTermReadyToBillService
 {
+    /**
+     * Dari halaman, email dikirim setelah halaman merespons sehingga pengguna tidak menunggu server email. Memakai
+     * defer() karena server tidak menjalankan queue worker. Dari perintah konsol (cron) email langsung dikirim.
+     *
+     * @param  list<TransSalesTerm>  $terms
+     */
+    public function executeAfterResponse(array $terms): void
+    {
+        $send = function () use ($terms): void {
+            foreach ($terms as $term) {
+                $this->execute($term);
+            }
+        };
+
+        app()->runningInConsole() ? $send() : defer($send, always: true);
+    }
+
     public function execute(TransSalesTerm $term): void
     {
         $term->loadMissing('order');

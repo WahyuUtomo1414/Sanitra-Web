@@ -5,6 +5,7 @@ import { createInvoice, expectTerm, infolistEntry, payInvoice, type InvoiceRef }
 import { openTab } from '../helpers/project-helpers';
 import { visibleDialog } from '../helpers/quotation-helpers';
 import { MONTHS, createContract, periodRow } from '../helpers/service-helpers';
+import { Mailbox } from './mailbox';
 import {
   PHOTO, SIGNED_PDF, ScenarioClock, createRealProject, createRealQuotation, expectStatus, expectTotals, openIssue, openRoles, resolveIssue,
   sendAndApprove,
@@ -19,12 +20,16 @@ const ARREARS = 'Tunggakan tagihan bulan ke-6';
 
 test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanjangan, sampai SO selesai', async ({ browser, request }) => {
   const clock = new ScenarioClock(request, 1);
+  const mailbox = new Mailbox();
+  await mailbox.open();
   const roles = await openRoles(browser, ['marketing', 'ppic', 'teknisSupportService', 'finance', 'operator', 'supervisor']);
   const { marketing, ppic, teknisSupportService: teknis, finance, operator, supervisor } = roles;
   const location = `IPAL Mal Serpong ${Date.now()}`;
   /** Tanggal `day` pada bulan ke-`month` kontrak (1 = bulan pertama). */
   const date = (month: number, day: number) => new Date(clock.start.getFullYear(), clock.start.getMonth() + month - 1, day);
+  const client = `PT Mal Serpong Real Case ${Date.now()}`;
   let order = '';
+  let orderCode = '';
   let project = '';
   let contract = '';
   let billed = 0;
@@ -79,7 +84,7 @@ test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanj
     await test.step('Bulan 1: kontrak dibuat, tagihan pertama lunas', async () => {
       await clock.goTo(date(1, 1));
       const quotation = await createRealQuotation(marketing, {
-        client: `PT Mal Serpong Real Case ${Date.now()}`,
+        client,
         projectType: PROJECT_TYPES.supportService,
         items: [{ name: 'Maintenance dan Monitoring IPAL 1 Tahun', unit: 'Paket', qty: 1, price: 240_000_000 }],
         terms: [],
@@ -92,6 +97,7 @@ test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanj
       await dialog.getByRole('button', { name: 'Pakai Template', exact: true }).click();
       await expect(marketing.getByText('Template Support Service 12 bulan dipakai (12 termin).')).toBeVisible();
       order = await sendAndApprove(marketing, quotation);
+      orderCode = (await infolistEntry(marketing, 'Nomor Sales Order').innerText()).trim();
       await expectTotals(marketing, { subtotal: 240_000_000, vat: 26_400_000, total: TOTAL });
 
       project = await createRealProject(ppic, order, {
@@ -145,11 +151,14 @@ test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanj
     for (let month = 2; month <= 12; month++) {
       await test.step(`Bulan ${month}: Penjadwal membuka periode, tagihan, LKH, dan tutup bulan ${month - 1}`, async () => {
         await clock.goTo(date(month, 1));
+        mailbox.clear();
         const daily = await clock.runDaily();
         expect(daily['service:activate-periods']).toMatch(/^[1-9]\d* periode/);
+        await mailbox.expectMail(new RegExp(`Termin Siap Ditagih — Bulan ke-${month} / ${orderCode}`));
         // Pengingat dikirim 3 bulan sebelum kontrak berakhir, jadi terkirim saat bulan ke-10 dimulai.
         if (month === 10) {
           expect(daily['service:renewal-reminders']).toMatch(/untuk [1-9]\d* kontrak/);
+          await mailbox.expectMail(new RegExp(`Pengingat Perpanjangan Kontrak — .* / ${client}`));
         }
         await closePeriod(month - 1);
         const invoice = await bill(month);
@@ -190,6 +199,7 @@ test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanj
     });
   } finally {
     await clock.reset();
+    await mailbox.close();
     await roles.close();
   }
 });

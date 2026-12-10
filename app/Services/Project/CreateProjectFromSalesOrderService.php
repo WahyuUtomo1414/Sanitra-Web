@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 class CreateProjectFromSalesOrderService
 {
     public function __construct(
@@ -106,7 +108,8 @@ class CreateProjectFromSalesOrderService
                 $this->checkTerms->execute($order, 0);
             }
 
-            DB::afterCommit(fn () => $this->notifyProjectCreated($project));
+            // Email dikirim setelah halaman merespons, lihat NotifyTermReadyToBillService::executeAfterResponse().
+            DB::afterCommit(fn () => defer(fn () => $this->notifyProjectCreated($project), always: true));
 
             return $project;
         });
