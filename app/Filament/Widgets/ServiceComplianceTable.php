@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Teknis dan Supervisor (SRS 3.8 Pantau Kepatuhan Jadwal, 3.13): per kontrak Support Service aktif, hari layanan
- * sampai kemarin yang belum punya LKH, LKH Draft yang belum dikirim, dan LKH yang menunggu verifikasi.
+ * sampai kemarin yang tidak diisi (termasuk Draft yang tidak dikirim), LKH Draft hari ini, dan LKH yang menunggu verifikasi.
  */
 class ServiceComplianceTable extends TableWidget
 {
@@ -36,12 +36,12 @@ class ServiceComplianceTable extends TableWidget
     {
         return $table
             ->heading('Kepatuhan LKH Support Service')
-            ->description('Hari layanan sampai kemarin yang belum ada LKH-nya, dan LKH yang belum selesai diproses.')
+            ->description('Hari layanan sampai kemarin yang LKH-nya tidak diisi atau tidak dikirim, dan LKH yang belum selesai diproses.')
             ->query(fn (): Builder => ProjectCompanyScope::apply(TransServiceContract::query(), 'project')
                 ->whereRelation('status', 'code', ServiceContractStatus::Active->value)
                 ->with(['project.client', 'project.status'])
                 ->withCount([
-                    'dailyReports as draft_count' => fn (Builder $query) => $query->whereRelation('status', 'code', ServiceDailyStatus::Draft->value),
+                    'dailyReports as draft_count' => fn (Builder $query) => $query->filled()->whereRelation('status', 'code', ServiceDailyStatus::Draft->value),
                     'dailyReports as submitted_count' => fn (Builder $query) => $query->whereRelation('status', 'code', ServiceDailyStatus::Submitted->value),
                 ]))
             ->defaultSort('code')
@@ -67,7 +67,7 @@ class ServiceComplianceTable extends TableWidget
                         'Ditangguhkan' => 'gray',
                         default => 'danger',
                     }),
-                TextColumn::make('draft_count')->label('Draft belum dikirim')->badge()
+                TextColumn::make('draft_count')->label('Draft hari ini')->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
                 TextColumn::make('submitted_count')->label('Menunggu verifikasi')->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'info' : 'gray'),

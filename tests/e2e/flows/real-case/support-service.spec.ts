@@ -125,6 +125,23 @@ test('Support Service: kontrak 12 bulan dengan LKH, tunggakan, pengingat perpanj
       await expect(supervisor.getByRole('link', { name: 'blower.png' })).toBeVisible();
     });
 
+    await test.step('Bulan 1: LKH dibuka tetapi tidak dikirim, besoknya dihitung Tidak Diisi', async () => {
+      await clock.goTo(date(1, 4));
+      await operator.goto('/dashboard');
+      await todayCard().getByRole('link', { name: 'Isi LKH' }).click();
+      await operator.getByRole('button', { name: 'Isi LKH', exact: true }).click();
+      await expect(operator.locator('.lkh-badge')).toHaveText('Draft');
+      const draft = operator.url();
+
+      await clock.goTo(date(1, 5));
+      await operator.goto(draft);
+      await expect(operator.locator('.lkh-badge')).toHaveText('Tidak Diisi');
+      await expect(operator.getByRole('button', { name: 'Kirim', exact: true })).toHaveCount(0);
+      // LKH bulan ini hanya tanggal 2; tanggal 1 dan 3 tidak dibuka, tanggal 4 tidak dikirim.
+      await teknis.goto('/dashboard');
+      await expect(teknis.locator('tr.fi-ta-row').filter({ hasText: location })).toContainText('3 hari');
+    });
+
     for (let month = 2; month <= 12; month++) {
       await test.step(`Bulan ${month}: Penjadwal membuka periode, tagihan, LKH, dan tutup bulan ${month - 1}`, async () => {
         await clock.goTo(date(month, 1));

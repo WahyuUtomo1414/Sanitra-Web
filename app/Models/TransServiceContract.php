@@ -148,7 +148,7 @@ class TransServiceContract extends Model
             return collect();
         }
 
-        $reported = $this->dailyReports()
+        $reported = $this->dailyReports()->filled()
             ->whereDate('report_date', '>=', $periods->min('start_date'))
             ->whereDate('report_date', '<=', $until)
             ->pluck('report_date')

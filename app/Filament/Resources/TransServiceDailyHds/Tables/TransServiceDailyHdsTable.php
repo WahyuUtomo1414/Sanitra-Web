@@ -26,8 +26,8 @@ class TransServiceDailyHdsTable
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
                         ->whereHas('contract', fn (Builder $contract): Builder => $contract->where('location', 'like', "%{$search}%"))),
                 TextColumn::make('status.code')->label('Status')->badge()
-                    ->formatStateUsing(fn (string $state): string => ServiceDailyStatus::from($state)->label())
-                    ->color(fn (string $state): string => ServiceDailyStatus::from($state)->color()),
+                    ->formatStateUsing(fn (TransServiceDailyHd $record): string => $record->statusLabel())
+                    ->color(fn (TransServiceDailyHd $record): string => $record->statusColor()),
                 TextColumn::make('contract.project.client.name')->label('Klien')->limit(30)->wrap()->visibleFrom('xl'),
                 TextColumn::make('operator.name')->label('Operator')->searchable()->wrap()->visibleFrom('lg'),
                 TextColumn::make('issues')->label('Kurang/Rusak')->visibleFrom('md')
@@ -41,9 +41,12 @@ class TransServiceDailyHdsTable
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')
-                    ->options(collect(ServiceDailyStatus::cases())->mapWithKeys(fn (ServiceDailyStatus $status): array => [$status->value => $status->label()])->all())
-                    ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null) ? $query
-                        : $query->whereHas('status', fn (Builder $status) => $status->where('code', $data['value']))),
+                    ->options(collect(ServiceDailyStatus::cases())->mapWithKeys(fn (ServiceDailyStatus $status): array => [$status->value => $status->label()])->put('unfilled', TransServiceDailyHd::UNFILLED_LABEL)->all())
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        null, '' => $query,
+                        'unfilled' => $query->unfilled(),
+                        default => $query->filled()->whereRelation('status', 'code', $data['value']),
+                    }),
                 SelectFilter::make('contract_id')->label('Kontrak')
                     ->options(fn (): array => TransServiceContract::query()->orderByDesc('id')->pluck('code', 'id')->all()),
             ])

@@ -27,8 +27,8 @@ class TransServiceDailyHdInfolist
                     TextEntry::make('report_date')->label('Hari / Tanggal')
                         ->formatStateUsing(fn (TransServiceDailyHd $record): string => $record->report_date->locale('id')->translatedFormat('l, d F Y')),
                     TextEntry::make('status.code')->label('Status')->badge()
-                        ->formatStateUsing(fn (string $state): string => ServiceDailyStatus::from($state)->label())
-                        ->color(fn (string $state): string => ServiceDailyStatus::from($state)->color()),
+                        ->formatStateUsing(fn (TransServiceDailyHd $record): string => $record->statusLabel())
+                        ->color(fn (TransServiceDailyHd $record): string => $record->statusColor()),
                     TextEntry::make('contract.code')->label('Kontrak')
                         ->url(fn (TransServiceDailyHd $record): string => TransServiceContractResource::getUrl('view', ['record' => $record->contract_id])),
                     TextEntry::make('contract.project.client.name')->label('Klien'),

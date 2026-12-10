@@ -74,10 +74,10 @@ class TransServicePeriod extends Model
         return $this->start_date->locale('id')->translatedFormat('F Y');
     }
 
-    /** Jumlah LKH yang belum diverifikasi (Draft, Dikirim, Ditolak). LKH ini tidak masuk Laporan Pemeliharaan. */
+    /** Jumlah LKH yang belum diverifikasi (Dikirim, Ditolak, Draft hari ini), tanpa hari yang tidak diisi. LKH ini tidak masuk Laporan Pemeliharaan. */
     public function unverifiedDailyReportCount(): int
     {
-        return $this->dailyReports()->whereHas('status', fn ($query) => $query
+        return $this->dailyReports()->filled()->whereHas('status', fn ($query) => $query
             ->where('type', ServiceDailyStatus::type()->value)
             ->where('code', '!=', ServiceDailyStatus::Verified->value))->count();
     }

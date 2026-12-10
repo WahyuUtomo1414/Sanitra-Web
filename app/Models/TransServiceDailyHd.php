@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\Status\ServiceDailyStatus;
+use App\Services\ServiceContract\DailyReportGuard;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TransServiceDailyHd extends Model
 {
     use AuditedBySoftDelete, LogsMasterActivity, SoftDeletes;
+
+    public const UNFILLED_LABEL = 'Tidak Diisi';
 
     protected $table = 'trans_service_daily_hd';
 
@@ -76,5 +80,29 @@ class TransServiceDailyHd extends Model
     public function statusEnum(): ?ServiceDailyStatus
     {
         return ServiceDailyStatus::tryFrom((string) $this->status?->code);
+    }
+
+    /** Draft yang tidak dikirim sampai harinya lewat dianggap tidak diisi (keputusan pemilik project, 10 Desember 2026). */
+    public function scopeUnfilled(Builder $query): Builder
+    {
+        return $query->whereDate('report_date', '<', today())
+            ->whereRelation('status', 'code', ServiceDailyStatus::Draft->value);
+    }
+
+    public function scopeFilled(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query): Builder => $query
+            ->whereDate('report_date', '>=', today())
+            ->orWhereRelation('status', 'code', '!=', ServiceDailyStatus::Draft->value));
+    }
+
+    public function statusLabel(): string
+    {
+        return DailyReportGuard::isFillingClosed($this) ? self::UNFILLED_LABEL : ($this->statusEnum()?->label() ?? '-');
+    }
+
+    public function statusColor(): string
+    {
+        return DailyReportGuard::isFillingClosed($this) ? 'danger' : ($this->statusEnum()?->color() ?? 'gray');
     }
 }

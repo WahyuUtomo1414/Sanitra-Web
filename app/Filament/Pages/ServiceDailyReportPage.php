@@ -423,6 +423,6 @@ class ServiceDailyReportPage extends Page
 
     public function statusLabel(): string
     {
-        return $this->report()?->statusEnum()?->label() ?? ServiceDailyStatus::Draft->label();
+        return $this->report()?->statusLabel() ?? ServiceDailyStatus::Draft->label();
     }
 }
