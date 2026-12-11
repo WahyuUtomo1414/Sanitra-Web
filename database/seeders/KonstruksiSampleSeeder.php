@@ -62,6 +62,9 @@ class KonstruksiSampleSeeder extends Seeder
 {
     private const MARKER = 'Data dummy demo Konstruksi';
 
+    /** Akun Teknis yang mencentang tahap dan membuka kendala. */
+    protected string $teknisEmail = 'teknis@gmail.com';
+
     public function run(): void
     {
         if (TransSalesQuotationHd::query()->where('notes', 'like', self::MARKER.'%')->exists()) {
@@ -266,7 +269,7 @@ class KonstruksiSampleSeeder extends Seeder
      * @param  list<array{0: string, 1: int, 2: string}>  $items
      * @param  array{created: string, sent: string, approved: string}  $dates
      */
-    private function approvedOrder(string $client, string $template, array $items, array $dates, string $notes): TransSalesOrderHd
+    protected function approvedOrder(string $client, string $template, array $items, array $dates, string $notes): TransSalesOrderHd
     {
         $this->at($dates['created'].' 09:00', 'marketing@gmail.com');
         $type = MsProjectType::query()->where('name', ProjectSeeder::KONSTRUKSI)->firstOrFail();
@@ -311,7 +314,7 @@ class KonstruksiSampleSeeder extends Seeder
     /**
      * @param  array{pic: string, project_name: string, start_date: string, end_date: string, notes: string}  $data
      */
-    private function project(TransSalesOrderHd $order, string $date, array $data): TransProjectHd
+    protected function project(TransSalesOrderHd $order, string $date, array $data): TransProjectHd
     {
         $this->at($date.' 09:00', 'ppic@gmail.com');
 
@@ -330,7 +333,7 @@ class KonstruksiSampleSeeder extends Seeder
      * @param  array<string, array<string, array{0: string, 1: string, 2: list<string>}>>  $extraSubStages  tahap → sub → [mulai, selesai, poin]
      * @param  array<string, array{0: string, 1: string}>  $schedule  "Tahap" atau "Tahap > Sub" → [mulai, selesai]
      */
-    private function planning(TransProjectHd $project, string $date, array $extraSubStages, array $schedule, string $notes): void
+    protected function planning(TransProjectHd $project, string $date, array $extraSubStages, array $schedule, string $notes): void
     {
         $this->at($date.' 10:00', 'ppic@gmail.com');
         $save = app(SaveProjectPlanningService::class);
@@ -376,15 +379,15 @@ class KonstruksiSampleSeeder extends Seeder
      *
      * @param  list<array{0: string, 1: string, 2: ?string}>  $checks
      */
-    private function check(TransProjectHd $project, array $checks): void
+    protected function check(TransProjectHd $project, array $checks): void
     {
         foreach ($checks as [$name, $date, $notes]) {
-            $this->at($date.' 16:00', 'teknis@gmail.com');
+            $this->at($date.' 16:00', $this->teknisEmail);
             app(CheckConstructionStageService::class)->execute($this->stage($project, $name), $date, $notes);
         }
     }
 
-    private function stage(TransProjectHd $project, string $name): TransProjectDt
+    protected function stage(TransProjectHd $project, string $name): TransProjectDt
     {
         return $project->stages()->where('work_name', $name)->firstOrFail();
     }
@@ -392,7 +395,7 @@ class KonstruksiSampleSeeder extends Seeder
     /**
      * Finance menagih satu termin (14 hari jatuh tempo), mencatat transfer, lalu mengonfirmasinya.
      */
-    private function payTerm(TransSalesOrderHd $order, string $termName, string $invoiced, string $paid): void
+    protected function payTerm(TransSalesOrderHd $order, string $termName, string $invoiced, string $paid): void
     {
         $this->at($invoiced.' 11:00', 'finance@gmail.com');
         $term = TransSalesTerm::query()->where('order_hd_id', $order->id)->where('term_name', $termName)->firstOrFail();
@@ -418,7 +421,7 @@ class KonstruksiSampleSeeder extends Seeder
     /**
      * BAST untuk tahap level 1 (BAST I / BAST II), lalu dokumen bertanda tangan diunggah keesokan harinya.
      */
-    private function bast(TransProjectHd $project, string $stageName, string $date, string $signedDate, string $report): void
+    protected function bast(TransProjectHd $project, string $stageName, string $date, string $signedDate, string $report): void
     {
         $this->at($date.' 15:00', 'ppic@gmail.com');
         $stage = $project->stages()->whereNull('parent_id')->where('work_name', $stageName)->firstOrFail();
@@ -445,7 +448,7 @@ class KonstruksiSampleSeeder extends Seeder
     }
 
     /** Majukan jam aplikasi dan login sebagai pengguna yang melakukan langkah itu. */
-    private function at(string $dateTime, string $email): void
+    protected function at(string $dateTime, string $email): void
     {
         Carbon::setTestNow(Carbon::parse($dateTime, config('app.timezone')));
         Auth::setUser(User::query()->where('email', $email)->firstOrFail());
