@@ -22,6 +22,8 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | [termin/](termin/README.md) | Template Termin (master skema termin) dan Pakai Template di quotation |
 | [support-service/](support-service/README.md) | Kontrak layanan IPAL, Lembar Kerja Harian, Laporan Pemeliharaan per periode |
 | [konstruksi-bertingkat/](konstruksi-bertingkat/README.md) | Tahap Konstruksi 2 level (tahap dan sub-pekerjaan), progres per sub-pekerjaan, Gantt, kemudahan input planning. Dirancang 29 November 2026, branch `feat/konstruksi-tahap-bertingkat` |
+| [portal-client/](portal-client/README.md) | Panel `/portal` untuk klien Konsultan dan Konstruksi: lihat progres, Gantt, Kurva S, BAST. Dirancang 12 Desember 2026, belum dikerjakan |
+| [migrasi-data-lama/](migrasi-data-lama/README.md) | Import project lama yang masih berjalan dari Excel (satu file satu project) lewat tabel penampung dan validasi. Dirancang 12 Desember 2026, belum dikerjakan |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Paket-paket ini mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 

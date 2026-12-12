@@ -1,0 +1,97 @@
+# Portal Client (monitoring progres untuk klien)
+
+Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Belum dikerjakan.** Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
+
+## 1. Latar belakang
+
+Klien Konsultan dan Konstruksi ingin memantau progres pekerjaannya sendiri, terutama Gantt dan Kurva S, tanpa menunggu laporan dari Sanitra. Portal ini hanya untuk melihat: klien tidak bisa mengubah apa pun.
+
+## 2. Keputusan
+
+| No | Keputusan | Alasan |
+| --- | --- | --- |
+| P1 | Panel Filament baru `client` di alamat `/portal`, terpisah dari panel internal `/dashboard`. | Menu, widget, dan resource internal tidak ikut terlihat walaupun ada izin yang terlewat. Login dan tampilannya juga bisa dibuat sederhana untuk klien. |
+| P2 | Login tetap wajib, dengan role baru `Client`. | Data project dan nilai kontrak bukan data publik. |
+| P3 | Hanya project **Konsultan** dan **Konstruksi**. Support Service tidak masuk. | Permintaan klien hanya untuk monitoring progres. LKH dan Laporan Pemeliharaan untuk klien bisa jadi penawaran terpisah. |
+| P4 | Akun dibuat oleh **Marketing atau PPIC** (Admin dan Super Admin juga boleh) dari relation manager **Akun Portal** di halaman Klien. | Dua role ini yang paling dekat dengan klien dan project. |
+| P5 | Akun hanya bisa dibuat bila klien punya **SO berstatus Open atau project Konsultan/Konstruksi yang sedang berjalan**. | Portal baru berguna setelah pekerjaan berjalan. |
+| P6 | Satu klien boleh punya beberapa akun. Setiap akun melihat **semua project milik kliennya** dan hanya itu. | Keputusan 12 Desember. |
+| P7 | Project yang sudah **Selesai tetap terlihat** untuk sementara. | Keputusan 12 Desember; bisa dibatasi nanti, misalnya hanya 6 bulan setelah selesai. |
+| P8 | Tidak ada email ke klien. Password diberikan langsung oleh Marketing/PPIC dan klien bisa menggantinya sendiri di portal. | Sejalan dengan keputusan 10 Desember: aplikasi tidak mengirim email ke klien. |
+
+## 3. Perubahan data
+
+### 3.1 `users`
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| `client_id` | FK `ms_client`, nullable, index | Terisi hanya untuk akun portal. Akun internal tetap memakai `employee_id`. Satu user tidak boleh punya keduanya. |
+| `active` | boolean, bawaan `true` | Untuk menonaktifkan akun portal tanpa menghapusnya. Akun internal tetap dinonaktifkan lewat karyawan. |
+
+Enum `RoleName` mendapat `Client = 'Client'`. Role ini tidak diberi permission apa pun di panel `dashboard`.
+
+### 3.2 Aturan masuk panel (`User::canAccessPanel`)
+
+| Panel | Boleh masuk bila |
+| --- | --- |
+| `dashboard` | Aturan sekarang **dan** `client_id` kosong. Akun portal ditolak walaupun tahu alamatnya. |
+| `client` | `client_id` terisi, `active` = true, role `Client`, dan klien masih aktif di master. |
+
+Aturan saat ini yang menolak user tanpa karyawan harus diubah hati-hati: pengecualian hanya untuk panel `client`. Di semua tempat yang membaca `auth()->user()->employee`, pastikan akun portal tidak pernah lewat di sana.
+
+## 4. Isi portal
+
+Semua query di panel `client` difilter `client_id = user.client_id` dan kategori project Konsultan/Konstruksi, lewat satu scope yang dipakai di semua halaman. Akses ke ID project milik klien lain lewat URL harus menghasilkan 404.
+
+| Halaman | Isi |
+| --- | --- |
+| Beranda | Kartu per project: nama, kode, tipe, status, progres (%), tanggal mulai dan selesai, penanda terlambat untuk Konstruksi. |
+| Daftar Project | Tabel project klien, bisa dicari dan difilter status. Tanpa aksi selain Lihat. |
+| Detail Project, Konsultan | Info project dan daftar tahap: nama, bobot, status, tanggal selesai. |
+| Detail Project, Konstruksi | Info project, **Gantt**, **Kurva S** (rencana vs realisasi), dan daftar tahap dengan sub-pekerjaan. Memakai `BuildStageGanttService` dan `BuildProjectSCurveService` yang sudah ada, jadi angkanya sama dengan yang dilihat tim internal. Tombol unduh PDF Kurva S memakai `ProjectSCurvePdfDataService`. |
+| Dokumen | BAST berstatus **Signed** milik project itu, bisa diunduh lewat tautan bertanda tangan `/berkas?path=` yang sudah ada. |
+| Profil | Ganti nama dan password. |
+
+**Tidak ditampilkan:** kendala (sering berisi catatan internal), log monitoring, catatan internal project, nama PIC internal selain nama tampilan, dan semua data keuangan, kecuali keputusan pertanyaan Q1 di bawah berkata lain.
+
+Tampilan harus enak dibuka di HP: kartu bertumpuk, Gantt bisa digeser ke samping.
+
+## 5. Relation manager Akun Portal (panel dashboard)
+
+Di `MsClientResource`, tab baru **Akun Portal**:
+
+- Kolom: nama, email, aktif, tanggal dibuat.
+- Aksi:
+  - **Buat Akun**: nama, email, password awal. Ditolak dengan pesan jelas bila syarat P5 tidak terpenuhi.
+  - **Reset Password**: Marketing/PPIC mengisi password baru.
+  - **Nonaktifkan / Aktifkan**.
+- Hak akses: permission Shield untuk Marketing, PPIC, Admin, Super Admin. Aturannya di service `App\Services\Client\CreateClientPortalUserService`, bukan di halaman.
+- Log aktivitas mencatat pembuatan, reset, dan perubahan status akun.
+
+## 6. Test E2E (Playwright)
+
+1. Marketing membuat akun portal untuk klien yang punya project berjalan; ditolak untuk klien tanpa SO/project.
+2. Akun portal login di `/portal`, melihat project kliennya, membuka Gantt dan Kurva S Konstruksi.
+3. Akun portal **tidak bisa** masuk `/dashboard`.
+4. Akun portal **tidak bisa** membuka project klien lain lewat URL (404) dan tidak melihat project Support Service.
+5. Akun yang dinonaktifkan langsung ditolak, termasuk sesi yang masih terbuka.
+6. Akun internal tidak bisa masuk `/portal`.
+
+## 7. Perkiraan kerja
+
+| Bagian | Hari |
+| --- | --- |
+| Migration `users`, role, aturan masuk panel, scope data | 1 |
+| Panel `client`: login, beranda, daftar dan detail project | 1,5 |
+| Gantt, Kurva S, dan unduhan dokumen di portal | 1 |
+| Relation manager Akun Portal dan service-nya | 0,5 |
+| Test E2E keamanan dan alur, perbaikan | 1 |
+| **Total** | **5 hari kerja** |
+
+## 8. Pertanyaan terbuka
+
+| No | Pertanyaan | Usulan |
+| --- | --- | --- |
+| Q1 | Apakah klien boleh melihat termin, invoice, dan status bayar? | Tidak di tahap ini. Bisa ditambah nanti sebagai tab terpisah. |
+| Q2 | Apakah nama dan foto PIC/teknisi Sanitra boleh terlihat klien? | Hanya nama PIC project. |
+| Q3 | Perlukah portal berbahasa Inggris untuk klien tertentu? | Tidak, Bahasa Indonesia saja. |
