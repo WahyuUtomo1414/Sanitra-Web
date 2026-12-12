@@ -18,6 +18,7 @@ Klien Konsultan dan Konstruksi ingin memantau progres pekerjaannya sendiri, teru
 | P6 | Satu klien boleh punya beberapa akun. Setiap akun melihat **semua project milik kliennya** dan hanya itu. | Keputusan 12 Desember. |
 | P7 | Project yang sudah **Selesai tetap terlihat** untuk sementara. | Keputusan 12 Desember; bisa dibatasi nanti, misalnya hanya 6 bulan setelah selesai. |
 | P8 | Tidak ada email ke klien. Password diberikan langsung oleh Marketing/PPIC dan klien bisa menggantinya sendiri di portal. | Sejalan dengan keputusan 10 Desember: aplikasi tidak mengirim email ke klien. |
+| P9 | UAT Portal Client **digabung dalam satu file UAT** bersama Migrasi Data Lama dan modul yang sudah ada. | Keputusan 12 Desember. |
 
 ## 3. Perubahan data
 

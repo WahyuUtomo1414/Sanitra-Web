@@ -28,6 +28,8 @@ Acuan pola: Sales Import Keysoft (keyone-online, `requirmend_dev/sales import`).
 | M8 | Satu file diposting dalam **satu transaksi database**. Gagal di tengah = seluruh project batal, status file menjadi Gagal dengan pesannya. | Tidak ada project setengah jadi. |
 | M9 | Selama posting tidak ada email, notifikasi, atau pengecekan termin siap tagih. Status termin, invoice, pembayaran, dan BAST diambil dari Excel. | Ini data sejarah, bukan kejadian baru. |
 | M10 | Lampiran (bukti transfer, BAST bertanda tangan, foto kendala) **tidak** ikut Excel. Diunggah manual lewat halaman biasa setelah import. | Excel hanya untuk data. |
+| M11 | Master **Klien (beserta kontak), Item, dan Satuan** ikut di file project, di sheet paling depan. Kode yang belum ada dibuat baru; kode yang sudah ada dipakai apa adanya. Karyawan, rekening, perusahaan, dan tipe project **hanya dirujuk** dan harus sudah ada. | Keputusan 12 Desember: klien cukup mengisi satu file per project. Karyawan terhubung ke akun login dan role, sedangkan rekening, perusahaan, dan tipe project jumlahnya sedikit, jadi diisi manual sekali. |
+| M12 | UAT fitur ini **digabung dalam satu file UAT** bersama Portal Client dan modul yang sudah ada, tidak dibuat file terpisah. | Keputusan 12 Desember. |
 
 ## 3. Tabel penampung
 
@@ -68,10 +70,13 @@ Tidak ada tabel penampung per sheet; isi sheet disimpan di `payload`.
 
 Template dibuat oleh PHP (tombol **Unduh Template** per kategori), supaya nama sheet dan kolom selalu sama dengan validasi. Setiap template punya sheet **Petunjuk**, dan dropdown untuk kolom berpilihan (status, metode bayar, jenis PPN).
 
-Data master dirujuk dengan **kode master**: klien, perusahaan, tipe project, karyawan, item, satuan, dan rekening. Master harus sudah ada; pakai Import Master Data yang sudah ada lebih dulu.
+Data master dirujuk dengan **kode master**. Klien, Item, dan Satuan boleh dibuat dari sheet master di file yang sama (M11). Karyawan, perusahaan, tipe project, dan rekening harus sudah ada di aplikasi.
 
 | Sheet | Baris | Kolom utama |
 | --- | --- | --- |
+| Master Klien | 0 atau lebih | Kode klien, nama, alamat, telepon, email, kode karyawan PIC (opsional), keterangan. Kontak (nama, jabatan, telepon, email, kontak utama Y/T) di sheet **Master Kontak** dengan kode klien sebagai rujukan |
+| Master Item | 0 atau lebih | Kode item, nama, kode kategori item (harus sudah ada), kategori project, keterangan |
+| Master Satuan | 0 atau lebih | Kode satuan, nama, jenis satuan, keterangan |
 | Project | 1 | Kategori, kode PRO, tanggal, kode tipe project, kode klien, kode perusahaan, kode karyawan PIC, nama project, tanggal mulai dan selesai, status project, catatan |
 | Quotation | 1 | Kode QUO, tanggal, cara bayar, jenis PPN, subtotal, total diskon, PPN, grand total, status (Approved), catatan |
 | Item | banyak | No urut, kode item, kode satuan, qty, harga satuan, diskon, total, catatan. Dipakai untuk item quotation sekaligus salinan item SO. |
@@ -122,8 +127,12 @@ File yang terkunci lebih dari 10 menit dianggap macet. Karena posting dalam satu
 - satu file hanya satu project.
 
 **Master:**
-- setiap kode master ada dan aktif;
-- tipe project sesuai kategori.
+- kode karyawan, perusahaan, tipe project, dan rekening ada dan aktif;
+- tipe project sesuai kategori;
+- kode klien, item, dan satuan yang dirujuk ada di aplikasi **atau** di sheet master file itu;
+- baris sheet master dengan kode yang **sudah ada** di aplikasi tidak mengubah data lama; bila nama berbeda, tampil sebagai peringatan (bukan error);
+- kode master baru yang sama di beberapa file dalam satu batch harus isinya identik; bila berbeda, semua file itu ditolak dengan pesan yang menunjuk file lainnya;
+- nama klien baru yang mirip nama klien yang sudah ada (kode berbeda) tampil sebagai peringatan, supaya tidak terbentuk klien ganda.
 
 **Nomor dokumen (M6):**
 - format sama dengan nomor sistem (`QUO/yy/mm/nnnn`, dll.);
@@ -152,6 +161,7 @@ File yang terkunci lebih dari 10 menit dianggap macet. Karena posting dalam satu
 ## 7. Yang dibuat saat posting
 
 Urutannya di dalam satu transaksi:
+0. Master baru (Klien, Kontak, Item, Satuan) yang kodenya belum ada. Kode master baru memakai kode dari Excel, bukan `GenerateCodeService`. Bila posting file gagal, master baru dari file itu ikut batal. Bila file lain di batch sudah membuat kode yang sama lebih dulu, master itu dipakai, tidak dibuat ulang.
 1. Quotation dan itemnya.
 2. Termin.
 3. SO, salinan item, dan `order_hd_id` di termin.
@@ -189,13 +199,14 @@ File contoh disimpan di `tests/e2e/fixtures/`.
 | Tabel penampung, model, setting | 0,5 |
 | Template Excel dibuat PHP (2 kategori, petunjuk, dropdown) | 1,5 |
 | Pembaca sheet ke penampung | 1 |
+| Sheet master Klien, Kontak, Item, Satuan dan aturan kodenya (M11) | 1,5 |
 | Validasi (§6) dan pesan error per baris | 3 |
 | Halaman import: unggah, pratinjau, runner `wire:poll`, kunci | 2 |
 | Posting ke tabel utama per kategori | 2,5 |
 | Batalkan Impor | 1 |
 | Test E2E, file contoh, perbaikan | 2 |
 | Uji coba dengan contoh data asli klien | 1 |
-| **Total** | **14,5 hari kerja (±3 minggu)** |
+| **Total** | **16 hari kerja** (perkiraan aman internal; di penawaran ±1,5 minggu dengan bantuan AI) |
 
 Belum termasuk merapikan data lama milik klien. Data yang ditolak validasi diperbaiki oleh klien atau tim Sanitra di Excel-nya.
 
