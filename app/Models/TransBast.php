@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\BastKind;
 use App\Traits\AuditedBySoftDelete;
 use App\Traits\LogsMasterActivity;
 use Database\Factories\TransBastFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +30,12 @@ class TransBast extends Model
             'period_start' => 'date',
             'period_end' => 'date',
         ];
+    }
+
+    /** Jenis BAST dihitung dari template: tanpa template berarti Langsung. Dibaca sebagai `$bast->kind`. */
+    protected function kind(): Attribute
+    {
+        return Attribute::get(fn (): BastKind => BastKind::of($this->template_id));
     }
 
     public function reference(): MorphTo

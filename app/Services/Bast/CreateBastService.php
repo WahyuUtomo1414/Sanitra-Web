@@ -3,6 +3,7 @@
 namespace App\Services\Bast;
 
 use App\Enums\AutoCodePrefix;
+use App\Enums\BastKind;
 use App\Enums\Status\BastStatus;
 use App\Enums\Status\ProjectStatus;
 use App\Models\MsBastTemplate;
@@ -13,6 +14,7 @@ use App\Services\Shared\GenerateCodeService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CreateBastService
@@ -32,13 +34,16 @@ class CreateBastService
 
         $details = BastDocument::validate($data);
         $reference = Validator::make($data, [
+            'kind' => ['nullable', Rule::enum(BastKind::class)],
             'project_dt_id' => ['required', 'integer'],
-            'template_id' => ['required', 'integer'],
+            'template_id' => [Rule::requiredIf(($data['kind'] ?? null) !== BastKind::Direct->value), 'nullable', 'integer'],
         ], [
             'project_dt_id.required' => 'Tahap pekerjaan wajib dipilih.',
             'template_id.required' => 'Template BAST wajib dipilih.',
         ])->validate();
-        $templateId = (int) $reference['template_id'];
+        // Tanpa jenis dianggap Dengan Pemeriksaan (perilaku SRS v2.0).
+        $kind = BastKind::tryFrom((string) ($reference['kind'] ?? '')) ?? BastKind::Inspection;
+        $templateId = $kind === BastKind::Inspection ? (int) $reference['template_id'] : null;
         $stageId = (int) $reference['project_dt_id'];
 
         return DB::transaction(function () use ($project, $details, $templateId, $stageId): TransBast {
@@ -53,15 +58,15 @@ class CreateBastService
                 throw ValidationException::withMessages(['project_dt_id' => 'Tahap tidak termasuk project ini.']);
             }
 
-            $template = MsBastTemplate::query()->usableFor($project->project_type_id)->find($templateId);
+            $template = $templateId === null ? null : MsBastTemplate::query()->usableFor($project->project_type_id)->find($templateId);
 
-            if ($template === null) {
+            if ($templateId !== null && $template === null) {
                 throw ValidationException::withMessages(['template_id' => 'Template BAST tidak aktif atau tidak berlaku untuk tipe project ini.']);
             }
 
-            $templateItems = $template->details()->where('active', true)->with('bastItem')->get();
+            $templateItems = $template?->details()->where('active', true)->with('bastItem')->get() ?? collect();
 
-            if ($templateItems->isEmpty()) {
+            if ($template !== null && $templateItems->isEmpty()) {
                 throw ValidationException::withMessages(['template_id' => 'Template BAST belum memiliki butir.']);
             }
 
@@ -73,13 +78,13 @@ class CreateBastService
                 ...$details,
                 'code' => $this->generateCode->next(AutoCodePrefix::TransBast),
                 'project_dt_id' => $stageId,
-                'template_id' => $template->id,
-                'document_title' => $template->document_title,
+                'template_id' => $template?->id,
+                'document_title' => $template?->document_title,
                 'client_id' => $project->client_id,
                 'status_id' => BastDocument::statusId(BastStatus::Draft),
             ]);
 
-            // Butir disalin, jadi perubahan template sesudahnya tidak mengubah dokumen yang sudah ada.
+            // BAST Langsung tidak punya butir sehingga langsung Lengkap. Butir disalin, jadi perubahan template sesudahnya tidak mengubah dokumen yang sudah ada.
             $templateItems->values()->each(fn (MsBastTemplateDt $templateItem, int $index) => $bast->items()->create([
                 'bast_item_id' => $templateItem->bast_item_id,
                 'sequence' => $index + 1,
