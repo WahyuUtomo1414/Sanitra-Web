@@ -48,9 +48,9 @@ class TransBastInfolist
             Section::make('Butir Pemeriksaan')->columnSpanFull()
                 ->visible(fn (TransBast $record): bool => $record->items()->exists())
                 ->schema([
-                    RepeatableEntry::make('items')->hiddenLabel()->columns(['default' => 1, 'md' => 3])
+                    RepeatableEntry::make('items')->label('Butir Pemeriksaan')->hiddenLabel()->columns(['default' => 1, 'md' => 3])
                         ->schema([
-                            TextEntry::make('question')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
+                            TextEntry::make('question')->label('Butir')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
                                 ->formatStateUsing(fn (string $state, TransBastDt $record): string => $record->sequence.'. '.$state.($record->is_required ? ' *' : '')),
                             TextEntry::make('answer')->label('Jawaban')->badge()->placeholder('Belum diisi')
                                 ->formatStateUsing(fn (BastAnswer $state): string => $state->label())
