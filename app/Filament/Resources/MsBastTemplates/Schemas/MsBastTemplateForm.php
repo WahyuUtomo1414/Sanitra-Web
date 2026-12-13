@@ -45,8 +45,11 @@ class MsBastTemplateForm
                         ->maxLength(128),
                     Select::make('project_type_id')
                         ->label('Tipe Project')
-                        ->options(fn () => MsProjectType::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
-                        ->placeholder('Semua tipe project'),
+                        ->options(fn (?int $state) => MsProjectType::query()
+                            ->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $state))
+                            ->orderBy('name')->pluck('name', 'id'))
+                        ->helperText('Satu tipe boleh punya beberapa template.')
+                        ->required(),
                     TextInput::make('document_title')
                         ->label('Judul Dokumen')
                         ->helperText('Tercetak di bagian atas PDF.')
@@ -66,14 +69,14 @@ class MsBastTemplateForm
                 ]),
 
             Section::make('Butir Pemeriksaan')
-                ->description('Pilih butir yang sudah ada, atau klik + untuk menambah butir baru. Seret untuk mengubah urutan.')
+                ->description('Pilih butir yang sudah ada, atau klik + untuk menambah butir baru. Ubah urutan dengan tombol panah atau seret.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
                         ->hiddenLabel()
                         ->relationship('details')
                         ->orderColumn('sequence')
-                        ->reorderable()
+                        ->reorderableWithButtons()
                         ->cloneable(false)
                         ->addActionLabel('Tambah Butir')
                         ->minItems(1)

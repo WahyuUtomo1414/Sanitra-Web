@@ -36,14 +36,13 @@ class MsBastTemplate extends Model
     }
 
     /**
-     * Template aktif yang berlaku untuk tipe project: tanpa tipe (semua tipe) atau tipe yang sama.
+     * Template aktif milik tipe project ini. Template tanpa tipe (data lama) tidak ditawarkan.
      *
      * @param  Builder<self>  $query
      */
     public function scopeUsableFor(Builder $query, ?int $projectTypeId): void
     {
-        $query->where('active', true)
-            ->where(fn (Builder $query) => $query->whereNull('project_type_id')->orWhere('project_type_id', $projectTypeId));
+        $query->where('active', true)->where('project_type_id', $projectTypeId);
     }
 
     /** @return array<string, list<string>> */
