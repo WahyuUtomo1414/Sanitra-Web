@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransBasts\Schemas;
 
 use App\Enums\BastAnswer;
+use App\Enums\BastKind;
 use App\Enums\ProjectCategory;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Forms\Components\TransactionDatePicker;
@@ -17,18 +18,17 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Alignment;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 
 class TransBastForm
@@ -37,6 +37,11 @@ class TransBastForm
     {
         return $schema->components([
             Section::make('Referensi')->visibleOn('create')->columnSpanFull()->columns(2)->schema([
+                ToggleButtons::make('kind')->label('Jenis BAST')->required()->live()->inline()->columnSpanFull()
+                    ->options(BastKind::options())
+                    ->icons([BastKind::Inspection->value => Heroicon::OutlinedClipboardDocumentCheck, BastKind::Direct->value => Heroicon::OutlinedDocumentCheck])
+                    ->default(BastKind::Inspection->value)
+                    ->helperText(fn (Get $get): string => BastKind::tryFrom((string) $get('kind'))?->description() ?? ''),
                 Select::make('project_id')->label('Project')->searchable()->live()->required()
                     ->default(fn (): ?int => request()->integer('project') ?: null)
                     ->getSearchResultsUsing(fn (string $search): array => self::projects()
@@ -62,7 +67,8 @@ class TransBastForm
                         ->orderBy('sequence')->pluck('work_name', 'id')->all())
                     ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
                     ->columnSpanFull(),
-                Select::make('template_id')->label('Template BAST')->required()->columnSpanFull()
+                Select::make('template_id')->label('Template BAST')->columnSpanFull()
+                    ->visible(fn (Get $get): bool => self::isInspection($get))->required(fn (Get $get): bool => self::isInspection($get))
                     ->helperText('Butir pemeriksaan template disalin ke BAST ini, lalu diisi Ya/Tidak setelah disimpan.')
                     ->options(fn (Get $get): array => MsBastTemplate::query()
                         ->usableFor(self::projects()->find($get('project_id'))?->project_type_id)
@@ -91,35 +97,28 @@ class TransBastForm
                 ->visible(fn (string $operation, ?TransBast $record): bool => $operation === 'edit' && ($record?->items()->exists() ?? false))
                 ->description('Butir bertanda * wajib dijawab. BAST menjadi Lengkap dan PDF dapat dicetak setelah semua butir wajib terjawab.')
                 ->schema([
+                    // Satu kartu per butir supaya nyaman diisi dari HP di lokasi serah terima.
                     Repeater::make('items')->label('Butir Pemeriksaan')->hiddenLabel()
                         ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
-                        ->table([
-                            TableColumn::make('No')->width('56px')->alignment(Alignment::Center),
-                            TableColumn::make('Butir Pemeriksaan'),
-                            TableColumn::make('Jawaban')->width('170px'),
-                            TableColumn::make('Catatan')->width('28%'),
-                            TableColumn::make('Foto')->width('180px'),
-                        ])
+                        ->columns(['default' => 1, 'md' => 2])
                         ->schema([
-                            // Hanya untuk tampilan; UpdateBastService hanya membaca id, answer, notes, photo_path.
-                            TextEntry::make('sequence_label')->hiddenLabel()->alignment(Alignment::Center)->state(fn (Get $get): mixed => $get('sequence')),
-                            TextEntry::make('question_label')->hiddenLabel()
-                                ->state(fn (Get $get): string => $get('question').($get('is_required') ? ' *' : '')),
-                            ToggleButtons::make('answer')->label('Jawaban')->hiddenLabel()->inline()
+                            // UpdateBastService hanya membaca id, answer, notes, photo_path.
+                            Hidden::make('id'),
+                            ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
+                                ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
+                            // Pertanyaan di dalam kartu (bukan judul item) supaya teks panjang turun baris di HP.
+                            // Nama beda dari Hidden 'question' agar tidak saling menimpa.
+                            TextEntry::make('question_label')->label('Butir')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
+                                ->state(fn (Get $get): string => $get('sequence').'. '.$get('question').($get('is_required') ? ' *' : '')),
+                            ToggleButtons::make('answer')->label('Jawaban')->inline()
                                 ->options(BastAnswer::options())
+                                ->icons([BastAnswer::Ya->value => Heroicon::OutlinedCheck, BastAnswer::Tidak->value => Heroicon::OutlinedXMark])
                                 ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
-                            TextInput::make('notes')->label('Catatan')->hiddenLabel()->placeholder('Opsional')->maxLength(65535),
-                            Group::make([
-                                Hidden::make('id'),
-                                ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
-                                    ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
-                                FileUpload::make('photo_path')->hiddenLabel()->image()
-                                    ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
-                                    ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
-                                    ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
-                                TextEntry::make('no_photo')->hiddenLabel()->state('—')
-                                    ->visible(fn (Get $get): bool => ! $get('allow_photo')),
-                            ]),
+                            TextInput::make('notes')->label('Catatan')->placeholder('Opsional')->maxLength(65535),
+                            FileUpload::make('photo_path')->label('Foto')->image()->columnSpanFull()
+                                ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
+                                ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
+                                ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
                         ]),
                 ]),
             Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
@@ -143,6 +142,11 @@ class TransBastForm
         $id = request()->integer('project');
 
         return $id > 0 ? self::projects()->with('client')->find($id) : null;
+    }
+
+    private static function isInspection(Get $get): bool
+    {
+        return BastKind::tryFrom((string) $get('kind')) !== BastKind::Direct;
     }
 
     private static function projects(): Builder

@@ -282,18 +282,21 @@
         color: #ffffff !important;
     }
 
-    /* Primary button — hijau segar senada active menu */
-    .fi-btn.fi-color-primary:not(.fi-outlined),
-    .fi-ac .fi-btn.fi-color-primary:not(.fi-outlined),
-    .fi-modal .fi-btn.fi-color-primary:not(.fi-outlined) {
+    /* Primary button — hijau segar senada active menu. Tombol pilihan (ToggleButtons) berupa label:
+       hanya yang terpilih dihijaukan, supaya pilihan lain tetap terlihat belum dipilih. */
+    .fi-btn.fi-color-primary:not(.fi-outlined):not(label),
+    .fi-ac .fi-btn.fi-color-primary:not(.fi-outlined):not(label),
+    .fi-modal .fi-btn.fi-color-primary:not(.fi-outlined):not(label),
+    input:checked + label.fi-btn.fi-color-primary:not(.fi-outlined) {
         background: var(--sanitra-primary-600) !important;
         border-color: var(--sanitra-primary-600) !important;
         color: #ffffff !important;
     }
 
-    .fi-btn.fi-color-primary:not(.fi-outlined):hover,
-    .fi-ac .fi-btn.fi-color-primary:not(.fi-outlined):hover,
-    .fi-modal .fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    .fi-btn.fi-color-primary:not(.fi-outlined):not(label):hover,
+    .fi-ac .fi-btn.fi-color-primary:not(.fi-outlined):not(label):hover,
+    .fi-modal .fi-btn.fi-color-primary:not(.fi-outlined):not(label):hover,
+    input:checked + label.fi-btn.fi-color-primary:not(.fi-outlined):hover {
         background: var(--sanitra-primary-700) !important;
         border-color: var(--sanitra-primary-700) !important;
         color: #ffffff !important;

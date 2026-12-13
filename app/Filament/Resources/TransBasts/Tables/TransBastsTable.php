@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransBasts\Tables;
 
+use App\Enums\BastKind;
 use App\Enums\Status\BastStatus;
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Models\TransBast;
@@ -23,6 +24,7 @@ class TransBastsTable
             TextColumn::make('transaction_date')->label('Tanggal')->date('d M Y')->sortable(),
             TextColumn::make('reference.code')->label('Project')
                 ->formatStateUsing(fn (string $state, TransBast $record): string => $state.' · '.$record->reference?->project_name),
+            TextColumn::make('kind')->label('Jenis')->badge(),
             TextColumn::make('work_name')->label('Nama Pekerjaan')->searchable()->limit(50),
             TextColumn::make('client.name')->label('Klien')->searchable(),
             TextColumn::make('status.code')->label('Status')->badge()
@@ -31,6 +33,12 @@ class TransBastsTable
         ])->filters([
             SelectFilter::make('status_id')->label('Status')->relationship('status', 'name',
                 modifyQueryUsing: fn (Builder $query) => $query->where('type', BastStatus::type()->value)),
+            SelectFilter::make('kind')->label('Jenis')->options(BastKind::options())
+                ->query(fn (Builder $query, array $data): Builder => match (BastKind::tryFrom((string) ($data['value'] ?? ''))) {
+                    BastKind::Inspection => $query->whereNotNull('template_id'),
+                    BastKind::Direct => $query->whereNull('template_id'),
+                    null => $query,
+                }),
             Filter::make('transaction_date')->label('Rentang Tanggal')->schema([
                 DatePicker::make('from')->label('Dari'),
                 DatePicker::make('until')->label('Sampai'),

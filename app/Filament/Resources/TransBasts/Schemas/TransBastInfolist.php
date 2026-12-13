@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransBasts\Schemas;
 
 use App\Enums\BastAnswer;
+use App\Enums\BastKind;
 use App\Enums\Status\BastStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransBast;
@@ -13,7 +14,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Alignment;
+use Filament\Support\Enums\FontWeight;
 use Illuminate\Support\Facades\Storage;
 
 class TransBastInfolist
@@ -26,6 +27,7 @@ class TransBastInfolist
                 TextEntry::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => BastStatus::from($state)->label())
                     ->color(fn (string $state): string => BastStatus::from($state)->color()),
+                TextEntry::make('kind')->label('Jenis BAST')->badge(),
                 TextEntry::make('transaction_date')->label('Tanggal')->date('d M Y'),
                 TextEntry::make('place')->label('Tempat'),
                 TextEntry::make('reference.code')->label('Project')
@@ -35,7 +37,8 @@ class TransBastInfolist
                             ? TransProjectHdResource::getUrl('view', ['record' => $record->reference])
                             : null),
                 TextEntry::make('stage.work_name')->label('Tahap Pekerjaan')->placeholder('Seluruh project'),
-                TextEntry::make('template.name')->label('Template')->placeholder('Tanpa template'),
+                TextEntry::make('template.name')->label('Template')->placeholder('Tanpa template')
+                    ->visible(fn (TransBast $record): bool => $record->kind === BastKind::Inspection),
                 TextEntry::make('document_title')->label('Judul Dokumen')->placeholder('Berita Acara Serah Terima Pekerjaan'),
                 TextEntry::make('work_name')->label('Nama Pekerjaan')->columnSpanFull(),
                 TextEntry::make('period_start')->label('Periode Mulai')->date('d M Y')->placeholder('—'),
@@ -45,23 +48,15 @@ class TransBastInfolist
             Section::make('Butir Pemeriksaan')->columnSpanFull()
                 ->visible(fn (TransBast $record): bool => $record->items()->exists())
                 ->schema([
-                    RepeatableEntry::make('items')->hiddenLabel()
-                        ->table([
-                            RepeatableEntry\TableColumn::make('No')->width('56px')->alignment(Alignment::Center),
-                            RepeatableEntry\TableColumn::make('Butir Pemeriksaan'),
-                            RepeatableEntry\TableColumn::make('Jawaban')->width('120px'),
-                            RepeatableEntry\TableColumn::make('Catatan')->width('28%'),
-                            RepeatableEntry\TableColumn::make('Foto')->width('110px'),
-                        ])
+                    RepeatableEntry::make('items')->hiddenLabel()->columns(['default' => 1, 'md' => 3])
                         ->schema([
-                            TextEntry::make('sequence')->alignment(Alignment::Center),
-                            TextEntry::make('question')
-                                ->formatStateUsing(fn (string $state, TransBastDt $record): string => $state.($record->is_required ? ' *' : '')),
-                            TextEntry::make('answer')->badge()->placeholder('Belum diisi')
+                            TextEntry::make('question')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
+                                ->formatStateUsing(fn (string $state, TransBastDt $record): string => $record->sequence.'. '.$state.($record->is_required ? ' *' : '')),
+                            TextEntry::make('answer')->label('Jawaban')->badge()->placeholder('Belum diisi')
                                 ->formatStateUsing(fn (BastAnswer $state): string => $state->label())
                                 ->color(fn (BastAnswer $state): string => $state === BastAnswer::Ya ? 'success' : 'danger'),
-                            TextEntry::make('notes')->placeholder('-'),
-                            TextEntry::make('photo_path')->placeholder('-')
+                            TextEntry::make('notes')->label('Catatan')->placeholder('-'),
+                            TextEntry::make('photo_path')->label('Foto')->placeholder('-')
                                 ->formatStateUsing(fn (): string => 'Lihat foto')
                                 ->url(fn (TransBastDt $record): ?string => filled($record->photo_path)
                                     && dirname($record->photo_path) === BastDocument::photoDirectory($record->bast)

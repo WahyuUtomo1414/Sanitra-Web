@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransBasts\Pages;
 
+use App\Enums\BastKind;
 use App\Filament\Resources\TransBasts\TransBastResource;
 use App\Models\TransBast;
 use App\Models\TransProjectHd;
@@ -34,7 +35,9 @@ class CreateTransBast extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        // Langsung ke halaman Ubah supaya butir pemeriksaan bisa segera diisi.
-        return static::getResource()::getUrl(TransBastResource::canEdit($this->record) ? 'edit' : 'view', ['record' => $this->record]);
+        // Dengan Pemeriksaan ke halaman Ubah supaya butir bisa segera diisi; BAST Langsung sudah Lengkap.
+        $fillItems = $this->record->kind === BastKind::Inspection && TransBastResource::canEdit($this->record);
+
+        return static::getResource()::getUrl($fillItems ? 'edit' : 'view', ['record' => $this->record]);
     }
 }
