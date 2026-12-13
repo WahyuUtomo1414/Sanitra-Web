@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\AutoCodePrefix;
 use App\Models\CodeSequence;
 use App\Models\MsBankAccount;
+use App\Models\MsBastItem;
 use App\Models\MsClient;
 use App\Models\MsCompany;
 use App\Models\MsEmployee;
@@ -45,6 +46,7 @@ class SanitraMasterSeeder extends Seeder
                     StatusSeeder::class,
                     TermSeeder::class,
                     ServiceChecklistSeeder::class,
+                    BastSeeder::class,
                 ]);
             });
         } finally {
@@ -67,6 +69,7 @@ class SanitraMasterSeeder extends Seeder
             AutoCodePrefix::MsItem->value => MsItem::class,
             AutoCodePrefix::MsBankAccount->value => MsBankAccount::class,
             AutoCodePrefix::MsTerm->value => MsTermHd::class,
+            AutoCodePrefix::MsBastItem->value => MsBastItem::class,
         ] as $prefix => $modelClass) {
             $highestNumber = 0;
 
