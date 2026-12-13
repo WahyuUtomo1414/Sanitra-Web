@@ -15,12 +15,13 @@ Tabel `trans_bast` tetap dipakai, jadi BAST yang sudah ada tidak berubah. Rancan
 
 ## 2. Alur
 
-1. Admin menyusun **Template BAST** (Master Data): judul dokumen, tipe project (opsional), dan daftar butir dalam bentuk tabel (urutan bisa diseret, tanda wajib per baris).
+1. Admin menyusun **Template BAST** (Master Data): judul dokumen, **tipe project (wajib)**, dan daftar butir dalam bentuk tabel (urutan diubah dengan tombol panah naik/turun atau diseret, tanda wajib per baris). Satu tipe project boleh punya beberapa template.
 2. Butir tidak punya menu sendiri. Di tiap baris, butir **dipilih** dari yang sudah ada, **ditambah** lewat tombol + (langsung tersimpan, kode otomatis), atau **diubah** lewat tombol pensil. Satu butir bisa dipakai di banyak template.
-3. Teknis membuat BAST: pilih project, tahap (opsional), dan **template**. Butir template **disalin** ke dokumen. Setelah disimpan, sistem langsung membuka halaman Ubah.
-4. Teknis mengisi jawaban **Ya/Tidak**, catatan, dan foto (bila butir mengizinkan foto). Simpan → status dihitung ulang.
-5. Bila semua butir wajib terjawab, status menjadi **Lengkap** dan PDF dapat diunduh.
-6. Teknis mencetak PDF, meminta tanda tangan kedua pihak, lalu **Unggah Dokumen Bertanda Tangan** → status **Ditandatangani** dan terkunci.
+3. Teknis membuat BAST: pilih project, **tahap pekerjaan (wajib)**, dan **template** (hanya template milik tipe project itu). Butir template **disalin** ke dokumen. Setelah disimpan, sistem langsung membuka halaman Ubah.
+4. Bila diisi di lapangan, Teknis mencetak **Form Isian** (halaman Lihat BAST) atau **Form Kosong** (halaman Lihat Template): kotak Ya/Tidak dan catatan kosong untuk diisi tangan, tanpa foto.
+5. Teknis mengisi jawaban **Ya/Tidak**, catatan, dan foto (bila butir mengizinkan foto) di tabel butir halaman Ubah. Simpan → status dihitung ulang.
+6. Bila semua butir wajib terjawab, status menjadi **Lengkap** dan PDF dapat diunduh.
+7. Teknis mencetak PDF, meminta tanda tangan kedua pihak, lalu **Unggah Dokumen Bertanda Tangan** → status **Ditandatangani** dan terkunci.
 
 ## 3. Status
 
@@ -37,7 +38,7 @@ Status dihitung sistem setiap kali BAST disimpan (`RecalculateBastStatusService`
 | Tabel | Isi |
 | --- | --- |
 | `ms_bast_item` | `code` (otomatis `BI0001`), `question`, `description`, `allow_photo`, kolom master |
-| `ms_bast_template` | `code` (manual, unik), `name`, `project_type_id` (kosong = semua tipe), `document_title`, `description`, kolom master |
+| `ms_bast_template` | `code` (manual, unik), `name`, `project_type_id` (wajib di form; template lama tanpa tipe tidak ditawarkan), `document_title`, `description`, kolom master |
 | `ms_bast_template_dt` | `template_id`, `bast_item_id`, `sequence`, `is_required`, kolom master |
 | `trans_bast` | Kolom lama + `template_id` (nullable) dan `document_title` (salinan judul template) |
 | `trans_bast_dt` | `bast_id`, `bast_item_id`, `sequence`, salinan `question`, `is_required`, `allow_photo`; isian `answer` (`ya`/`tidak`), `notes`, `photo_path` |
@@ -49,15 +50,15 @@ Migration: `2026_12_13_142007_create_ms_bast_template_table`, `2026_12_13_142009
 | Kode | Aturan |
 | --- | --- |
 | B-01 | BAST tidak dapat dibuat untuk project yang Dibatalkan atau project Support Service. |
-| B-02 | Tahap yang dipilih harus milik project itu. |
+| B-02 | Tahap pekerjaan wajib dipilih, harus milik project itu, dan merupakan tahap besar (bukan sub-pekerjaan). |
 | B-03 | Klien selalu diambil dari project. |
 | B-04 | Pihak yang menyerahkan harus karyawan aktif. |
 | B-05 | Periode selesai tidak boleh sebelum periode mulai. |
-| B-06 | Template wajib dipilih saat membuat BAST. Template harus aktif, punya butir, dan berlaku untuk tipe project. |
+| B-06 | Template wajib dipilih saat membuat BAST. Template harus aktif, punya butir, dan bertipe sama dengan project. |
 | B-07 | Butir template disalin ke dokumen; perubahan template sesudahnya tidak mengubah BAST yang sudah ada. |
 | B-08 | Satu butir hanya sekali dalam satu template. Butir nonaktif tidak dapat dipilih pada template. |
 | B-09 | Foto hanya disimpan untuk butir yang mengizinkan foto, di folder `documents/bast/{id}/items`. |
-| B-10 | PDF dan unggah dokumen bertanda tangan hanya saat Lengkap (PDF juga saat Ditandatangani). |
+| B-10 | PDF dan unggah dokumen bertanda tangan hanya saat Lengkap (PDF juga saat Ditandatangani). Form Isian dapat dicetak kapan saja sebelum Ditandatangani. |
 | B-11 | BAST dapat diubah dan dihapus selama belum Ditandatangani. |
 | B-12 | Satu project boleh memiliki banyak BAST. BAST **tidak** mengubah status project, termin, atau Sales Order. |
 | B-13 | Master butir dan template yang sudah dipakai tidak dapat dihapus. |
@@ -72,8 +73,8 @@ Migration: `2026_12_13_142007_create_ms_bast_template_table`, `2026_12_13_142009
 | Enum | `Status\BastStatus` (Draft, Complete, Signed), `BastAnswer`, `AutoCodePrefix::MsBastItem = 'BI'` |
 | Service | `app/Services/Bast`: `CreateBastService`, `UpdateBastService` (data + isian butir), `RecalculateBastStatusService`, `UploadSignedBastService`, `DeleteBastService`, `BastPdfDataService`, aturan bersama `BastDocument` |
 | Resource | `MsBastTemplates` (slug `bast-templates`, butir dibuat/diubah dari form ini), `TransBasts` (slug `basts`). Butir tidak punya resource. |
-| PDF | `resources/views/pdf/bast.blade.php`: judul dari template, tabel butir (No, Butir, Ya/Tidak, Catatan). Foto tidak dicetak. |
-| Seeder | `BastSeeder` (7 butir, 3 template contoh), dipanggil `SanitraMasterSeeder` |
+| PDF | `resources/views/pdf/bast.blade.php`: judul dari template, tabel butir (No, Butir, kotak Ya, kotak Tidak, Catatan). Mode form isian (`$blank`) untuk form dari BAST dan form kosong dari template. Foto tidak dicetak. |
+| Seeder | `BastSeeder` (7 butir, 3 template contoh: BAST I dan BAST II untuk Konstruksi, BAST Pekerjaan Konsultan untuk Konsultan), dipanggil `SanitraMasterSeeder`. Template contoh yang belum bertipe diisi tipenya saat seeder dijalankan ulang. |
 
 ## 7. Izin
 
