@@ -15,8 +15,8 @@ Tabel `trans_bast` tetap dipakai, jadi BAST yang sudah ada tidak berubah. Rancan
 
 ## 2. Alur
 
-1. Admin menyiapkan **Butir BAST** (Master Data). Contoh: "Seluruh pekerjaan telah selesai sesuai lingkup pekerjaan".
-2. Admin menyusun **Template BAST**: daftar butir, urutan, tanda wajib, judul dokumen, dan tipe project (opsional).
+1. Admin menyusun **Template BAST** (Master Data): judul dokumen, tipe project (opsional), dan daftar butir dalam bentuk tabel (urutan bisa diseret, tanda wajib per baris).
+2. Butir tidak punya menu sendiri. Di tiap baris, butir **dipilih** dari yang sudah ada, **ditambah** lewat tombol + (langsung tersimpan, kode otomatis), atau **diubah** lewat tombol pensil. Satu butir bisa dipakai di banyak template.
 3. Teknis membuat BAST: pilih project, tahap (opsional), dan **template**. Butir template **disalin** ke dokumen. Setelah disimpan, sistem langsung membuka halaman Ubah.
 4. Teknis mengisi jawaban **Ya/Tidak**, catatan, dan foto (bila butir mengizinkan foto). Simpan → status dihitung ulang.
 5. Bila semua butir wajib terjawab, status menjadi **Lengkap** dan PDF dapat diunduh.
@@ -71,7 +71,7 @@ Migration: `2026_12_13_142007_create_ms_bast_template_table`, `2026_12_13_142009
 | Model | `MsBastItem`, `MsBastTemplate` (`details()`, scope `usableFor`), `MsBastTemplateDt`, `TransBast` (`template()`, `items()`), `TransBastDt` |
 | Enum | `Status\BastStatus` (Draft, Complete, Signed), `BastAnswer`, `AutoCodePrefix::MsBastItem = 'BI'` |
 | Service | `app/Services/Bast`: `CreateBastService`, `UpdateBastService` (data + isian butir), `RecalculateBastStatusService`, `UploadSignedBastService`, `DeleteBastService`, `BastPdfDataService`, aturan bersama `BastDocument` |
-| Resource | `MsBastItems` (slug `bast-items`), `MsBastTemplates` (slug `bast-templates`), `TransBasts` (slug `basts`) |
+| Resource | `MsBastTemplates` (slug `bast-templates`, butir dibuat/diubah dari form ini), `TransBasts` (slug `basts`). Butir tidak punya resource. |
 | PDF | `resources/views/pdf/bast.blade.php`: judul dari template, tabel butir (No, Butir, Ya/Tidak, Catatan). Foto tidak dicetak. |
 | Seeder | `BastSeeder` (7 butir, 3 template contoh), dipanggil `SanitraMasterSeeder` |
 
@@ -79,8 +79,8 @@ Migration: `2026_12_13_142007_create_ms_bast_template_table`, `2026_12_13_142009
 
 | Izin | super_admin | Admin | Teknis | PPIC, Marketing, Finance |
 | --- | --- | --- | --- | --- |
-| `MsBastItem`, `MsBastTemplate`: ViewAny, View | ✓ | ✓ | ✓ | – |
-| `MsBastItem`, `MsBastTemplate`: Create, Update, Delete, Restore | ✓ | ✓ | – | – |
+| `MsBastTemplate`: ViewAny, View | ✓ | ✓ | ✓ | – |
+| `MsBastTemplate`: Create, Update, Delete, Restore (termasuk menambah/mengubah butir) | ✓ | ✓ | – | – |
 | `TransBast`: ViewAny, View | ✓ | – | ✓ | ✓ |
 | `TransBast`: Create, Update, Delete, `UploadSigned` | ✓ | – | ✓ | – |
 

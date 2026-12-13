@@ -2,28 +2,38 @@
 
 namespace App\Filament\Resources\MsBastTemplates\Schemas;
 
+use App\Enums\AutoCodePrefix;
 use App\Models\MsBastItem;
 use App\Models\MsProjectType;
+use App\Services\Shared\GenerateCodeService;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Butir BAST tidak punya menu sendiri: butir dipilih dari yang sudah ada, atau dibuat dan diubah langsung
+ * dari form template lewat tombol di samping pilihan butir.
+ */
 class MsBastTemplateForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Informasi Utama')
+            Section::make('Informasi Template')
                 ->description('Perubahan template hanya berlaku untuk BAST yang dibuat setelahnya.')
                 ->columnSpanFull()
-                ->columns(2)
+                ->columns(['default' => 1, 'md' => 3])
                 ->schema([
                     TextInput::make('code')
                         ->label('Kode')
+                        ->placeholder('Contoh: BAST-I')
                         ->required()
                         ->maxLength(50)
                         ->unique(ignoreRecord: true)
@@ -36,30 +46,30 @@ class MsBastTemplateForm
                     Select::make('project_type_id')
                         ->label('Tipe Project')
                         ->options(fn () => MsProjectType::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
-                        ->placeholder('Semua tipe project')
-                        ->helperText('Kosongkan bila template berlaku untuk semua tipe project.'),
+                        ->placeholder('Semua tipe project'),
                     TextInput::make('document_title')
                         ->label('Judul Dokumen')
-                        ->helperText('Judul yang tercetak di PDF.')
+                        ->helperText('Tercetak di bagian atas PDF.')
                         ->default('Berita Acara Serah Terima Pekerjaan')
                         ->required()
-                        ->maxLength(255),
+                        ->maxLength(255)
+                        ->columnSpan(['md' => 2]),
+                    Toggle::make('active')
+                        ->label('Aktif')
+                        ->helperText('Nonaktif: tidak bisa dipilih untuk BAST baru.')
+                        ->default(true)
+                        ->inline(false),
                     Textarea::make('description')
                         ->label('Keterangan')
                         ->rows(2)
                         ->columnSpanFull(),
-                    Toggle::make('active')
-                        ->label('Aktif')
-                        ->helperText('Template nonaktif tidak dapat dipakai untuk BAST baru.')
-                        ->default(true)
-                        ->inline(false),
                 ]),
 
-            Section::make('Daftar Butir')
+            Section::make('Butir Pemeriksaan')
+                ->description('Pilih butir yang sudah ada, atau klik + untuk menambah butir baru. Seret untuk mengubah urutan.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
-                        ->label('Butir')
                         ->hiddenLabel()
                         ->relationship('details')
                         ->orderColumn('sequence')
@@ -68,27 +78,62 @@ class MsBastTemplateForm
                         ->addActionLabel('Tambah Butir')
                         ->minItems(1)
                         ->defaultItems(1)
-                        ->columns(['default' => 1, 'md' => 4])
-                        ->itemLabel(fn (array $state, ?int $index): string => ($index === null ? '' : ($index + 1).'. ')
-                            .(MsBastItem::query()->find($state['bast_item_id'] ?? null)?->question ?? 'Butir baru'))
+                        ->table([
+                            TableColumn::make('Butir')->markAsRequired(),
+                            TableColumn::make('Wajib')->width('90px')->alignment(Alignment::Center),
+                        ])
                         ->schema([
                             Select::make('bast_item_id')
-                                ->label('Butir')
-                                ->options(fn (?int $state) => MsBastItem::query()
-                                    ->where(fn ($query) => $query->where('active', true)->orWhere('id', $state))
-                                    ->orderBy('code')->pluck('question', 'id'))
+                                ->hiddenLabel()
+                                ->relationship('bastItem', 'question',
+                                    modifyQueryUsing: fn (Builder $query, ?int $state): Builder => $query->withoutTrashed()
+                                        ->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $state))
+                                        ->orderBy('code'))
                                 ->searchable()
+                                ->preload()
                                 ->required()
                                 ->distinct()
                                 ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                                 ->validationMessages(['distinct' => 'Satu butir hanya boleh sekali dalam satu template.'])
-                                ->columnSpan(['md' => 3]),
+                                ->createOptionForm(self::itemForm())
+                                ->createOptionModalHeading('Tambah Butir Baru')
+                                ->createOptionUsing(fn (array $data): int => MsBastItem::query()->create([
+                                    ...$data,
+                                    'code' => app(GenerateCodeService::class)->next(AutoCodePrefix::MsBastItem),
+                                    'active' => true,
+                                ])->getKey())
+                                ->editOptionForm(self::itemForm())
+                                ->editOptionModalHeading('Ubah Butir')
+                                ->placeholder('Pilih atau tambah butir'),
                             Toggle::make('is_required')
-                                ->label('Wajib diisi')
-                                ->default(true)
-                                ->inline(false),
+                                ->hiddenLabel()
+                                ->default(true),
                         ]),
                 ]),
         ]);
+    }
+
+    /**
+     * Isian butir untuk modal tambah/ubah. Mengubah teks butir tidak mengubah BAST yang sudah dibuat,
+     * karena teks butir disalin ke BAST saat dibuat.
+     *
+     * @return array<int, Textarea|Toggle>
+     */
+    private static function itemForm(): array
+    {
+        return [
+            Textarea::make('question')
+                ->label('Pertanyaan / Pernyataan')
+                ->placeholder('Contoh: Seluruh pekerjaan telah selesai sesuai lingkup pekerjaan.')
+                ->required()
+                ->maxLength(255)
+                ->rows(2),
+            Textarea::make('description')
+                ->label('Keterangan untuk pengisi')
+                ->helperText('Tidak dicetak.')
+                ->rows(2),
+            Toggle::make('allow_photo')
+                ->label('Boleh unggah foto'),
+        ];
     }
 }
