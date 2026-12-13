@@ -54,7 +54,7 @@ Status dihitung sistem setiap kali BAST disimpan (`RecalculateBastStatusService`
 | `trans_bast` | Kolom lama + `template_id` (nullable) dan `document_title` (salinan judul template) |
 | `trans_bast_dt` | `bast_id`, `bast_item_id`, `sequence`, salinan `question`, `is_required`, `allow_photo`; isian `answer` (`ya`/`tidak`), `notes`, `photo_path` |
 
-Migration: `2026_12_13_142007_create_ms_bast_template_table`, `2026_12_13_142009_create_trans_bast_dt_table`, `2026_12_13_142705_mark_legacy_draft_bast_complete`.
+Migration: `2026_12_13_142007_create_ms_bast_template_table` (master dan FK ke `trans_bast`/`trans_bast_dt`) dan `2026_11_15_081901_create_trans_bast_table` (`trans_bast` dan `trans_bast_dt`). Sejak 14 Des 2026 `create_trans_bast_dt_table` dan `mark_legacy_draft_bast_complete` dilebur atau dihapus; lihat [migration-squash.md](../../teknis/migration-squash.md).
 
 ## 5. Aturan
 
