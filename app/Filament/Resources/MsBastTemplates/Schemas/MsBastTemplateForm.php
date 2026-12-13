@@ -73,6 +73,7 @@ class MsBastTemplateForm
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
+                        ->label('Butir Pemeriksaan')
                         ->hiddenLabel()
                         ->relationship('details')
                         ->orderColumn('sequence')
@@ -87,6 +88,7 @@ class MsBastTemplateForm
                         ])
                         ->schema([
                             Select::make('bast_item_id')
+                                ->label('Butir')
                                 ->hiddenLabel()
                                 ->relationship('bastItem', 'question',
                                     modifyQueryUsing: fn (Builder $query, ?int $state): Builder => $query->withoutTrashed()
@@ -109,6 +111,7 @@ class MsBastTemplateForm
                                 ->editOptionModalHeading('Ubah Butir')
                                 ->placeholder('Pilih atau tambah butir'),
                             Toggle::make('is_required')
+                                ->label('Wajib')
                                 ->hiddenLabel()
                                 ->default(true),
                         ]),

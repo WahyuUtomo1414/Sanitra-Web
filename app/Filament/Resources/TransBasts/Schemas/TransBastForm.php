@@ -91,7 +91,7 @@ class TransBastForm
                 ->visible(fn (string $operation, ?TransBast $record): bool => $operation === 'edit' && ($record?->items()->exists() ?? false))
                 ->description('Butir bertanda * wajib dijawab. BAST menjadi Lengkap dan PDF dapat dicetak setelah semua butir wajib terjawab.')
                 ->schema([
-                    Repeater::make('items')->hiddenLabel()
+                    Repeater::make('items')->label('Butir Pemeriksaan')->hiddenLabel()
                         ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
                         ->table([
                             TableColumn::make('No')->width('56px')->alignment(Alignment::Center),
@@ -105,10 +105,10 @@ class TransBastForm
                             TextEntry::make('sequence_label')->hiddenLabel()->alignment(Alignment::Center)->state(fn (Get $get): mixed => $get('sequence')),
                             TextEntry::make('question_label')->hiddenLabel()
                                 ->state(fn (Get $get): string => $get('question').($get('is_required') ? ' *' : '')),
-                            ToggleButtons::make('answer')->hiddenLabel()->inline()
+                            ToggleButtons::make('answer')->label('Jawaban')->hiddenLabel()->inline()
                                 ->options(BastAnswer::options())
                                 ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
-                            TextInput::make('notes')->hiddenLabel()->placeholder('Opsional')->maxLength(65535),
+                            TextInput::make('notes')->label('Catatan')->hiddenLabel()->placeholder('Opsional')->maxLength(65535),
                             Group::make([
                                 Hidden::make('id'),
                                 ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
