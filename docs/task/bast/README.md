@@ -99,5 +99,15 @@ Butir dan template contoh (`BastSeeder`) butuh pengguna login karena kolom audit
 
 ## 9. Belum dikerjakan
 
-- E2E: spec `flows/konsultan/bast*.spec.ts` dan `flows/konstruksi/bast.spec.ts` masih alur lama (tanpa template). Perlu disesuaikan: pilih template, isi butir, cek Draft → Lengkap → Ditandatangani, foto, serta resource Butir dan Template.
+- E2E foto butir belum diuji (template contoh Konsultan dan BAST I tidak dipakai dengan unggah foto di spec). Real case (`flows/real-case`, config sendiri) sudah disesuaikan tetapi belum dijalankan ulang.
+
+## 10. E2E (lulus 13 Desember 2026, SQLite sementara)
+
+| Spec | Isi |
+| --- | --- |
+| `flows/umum/bast-template.spec.ts` | Tipe project wajib, butir lama/baru lewat +, ubah lewat pensil, butir ganda ditolak, wajib per butir, urutan naik/turun, cetak form kosong, template tanpa butir ditolak, Teknis hanya lihat dan cetak |
+| `flows/konsultan/bast.spec.ts` | Template sesuai tipe, tahap dan template wajib, Draft tanpa PDF tapi bisa cetak form isian, sebagian butir → Draft, semua butir (Ya/Tidak) → Lengkap, PDF, unggah → Ditandatangani dan terkunci |
+| `flows/konsultan/bast-negatif.spec.ts` | B-01, B-02, B-05, B-06 s/d B-10, B-13, akses role |
+| `flows/konstruksi/bast.spec.ts` | Tahap level 1, template BAST I/II saja, butir tidak wajib boleh kosong, progres tahap tidak berubah |
+| `resources/transaksi-smoke.spec.ts` | Daftar BAST ikut smoke transaksi |
 - BAST untuk kontrak Support Service tetap di luar ruang lingkup (Penawaran Tambahan 2).
