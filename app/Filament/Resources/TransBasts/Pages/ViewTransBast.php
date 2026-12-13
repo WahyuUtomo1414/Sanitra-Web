@@ -38,6 +38,19 @@ class ViewTransBast extends ViewRecord
                         str_replace('/', '-', $this->record->code).'.pdf',
                     );
                 }),
+            Action::make('printForm')->label('Cetak Form Isian')->icon('heroicon-o-printer')
+                ->color('gray')->outlined()
+                ->tooltip('Form kosong untuk diisi tangan di lapangan; jawaban lalu dimasukkan lewat Ubah.')
+                ->visible(fn (): bool => $this->record->status?->code !== BastStatus::Signed->value && $this->record->items()->exists())
+                ->action(function (Action $action) {
+                    Gate::authorize('view', $this->record);
+                    $data = $this->runServiceAction($action, fn (): array => app(BastPdfDataService::class)->form($this->record));
+
+                    return response()->streamDownload(
+                        fn () => print (Pdf::loadView('pdf.bast', $data)->setPaper('a4', 'portrait')->output()),
+                        'Form-'.str_replace('/', '-', $this->record->code).'.pdf',
+                    );
+                }),
             Action::make('uploadSigned')->label('Unggah Dokumen Bertanda Tangan')->icon('heroicon-o-arrow-up-tray')
                 ->authorize('UploadSigned:TransBast')
                 ->visible(fn (): bool => $this->record->status?->code === BastStatus::Complete->value)
