@@ -1,0 +1,125 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { selectOption } from '../../resources/master-resource';
+import { submitModal } from './konsultan-helpers';
+import { openTab } from './project-helpers';
+import { submitCreate, visibleDialog } from './quotation-helpers';
+
+// Helper BAST versi SRS (docs/task/bast/README.md): BAST dibuat per tahap pekerjaan dari template bertipe project,
+// butir diisi Ya/Tidak di halaman Ubah, lalu Lengkap → PDF → unggah bertanda tangan → Ditandatangani.
+
+/** Template contoh dari BastSeeder. */
+export const BAST_TEMPLATES = {
+  konsultan: 'BAST Pekerjaan Konsultan',
+  konstruksiI: 'BAST I',
+  konstruksiII: 'BAST II',
+} as const;
+
+/** Butir template BAST Pekerjaan Konsultan, keduanya wajib. */
+export const KONSULTAN_ITEMS = [
+  'Seluruh pekerjaan telah selesai sesuai lingkup pekerjaan.',
+  'Laporan hasil pekerjaan telah diserahkan dan disetujui pemberi kerja.',
+] as const;
+
+export const SIGNED_BAST_PDF = {
+  name: 'bast-ttd.pdf',
+  mimeType: 'application/pdf',
+  buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'),
+};
+
+export type BastInput = {
+  stage?: string;
+  template?: string;
+  workName?: string;
+  handoverBy: string;
+  receiver?: string;
+};
+
+/** Buka form Buat BAST dari tombol di halaman project (tab BAST). */
+export async function openCreateBast(page: Page, projectUrl: string): Promise<void> {
+  await page.goto(projectUrl);
+  await openTab(page, 'BAST');
+  await page.getByRole('tabpanel', { name: 'BAST' }).getByRole('link', { name: 'Buat BAST' }).click();
+  await expect(page).toHaveURL(/\/basts\/create\?project=/);
+}
+
+/** Isi form Buat BAST yang sudah terbuka. Tahap mengisi nama pekerjaan, jadi nama pekerjaan diisi sesudahnya. */
+export async function fillBastForm(page: Page, input: BastInput): Promise<void> {
+  if (input.stage !== undefined) {
+    await selectOption(page, 'Tahap Pekerjaan', input.stage);
+    await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(input.stage);
+  }
+  if (input.template !== undefined) {
+    await selectOption(page, 'Template BAST', input.template);
+  }
+  if (input.workName !== undefined) {
+    await page.getByRole('textbox', { name: 'Nama Pekerjaan' }).fill(input.workName);
+  }
+  await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Pekerjaan diserahterimakan.');
+  await selectOption(page, 'Pihak yang Menyerahkan', input.handoverBy);
+  await page.getByRole('textbox', { name: 'Nama Penerima' }).fill(input.receiver ?? 'Rina Wibawa');
+}
+
+/** Buat BAST lalu kembalikan URL halaman Lihat. Setelah dibuat, aplikasi membuka halaman Ubah untuk mengisi butir. */
+export async function createBast(page: Page, projectUrl: string, input: BastInput): Promise<string> {
+  await openCreateBast(page, projectUrl);
+  await fillBastForm(page, input);
+  await submitCreate(page);
+  await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
+  const view = page.url().replace(/\/edit$/, '');
+  await page.goto(view);
+  await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+  return view;
+}
+
+/** Baris butir di tabel Butir Pemeriksaan halaman Ubah BAST. */
+export function itemRow(page: Page, question: string): Locator {
+  return page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) })
+    .locator('tbody tr').filter({ hasText: question });
+}
+
+/** Jawab butir di halaman Ubah BAST lalu simpan. Butir yang tidak disebut dibiarkan. */
+export async function answerItems(
+  page: Page,
+  bastUrl: string,
+  answers: Record<string, { answer?: 'Ya' | 'Tidak'; notes?: string }>,
+): Promise<void> {
+  await page.goto(bastUrl + '/edit');
+  for (const [question, { answer, notes }] of Object.entries(answers)) {
+    const row = itemRow(page, question);
+    await expect(row).toHaveCount(1);
+    if (answer !== undefined) {
+      await row.getByRole('button', { name: answer, exact: true }).click();
+    }
+    if (notes !== undefined) {
+      await row.getByRole('textbox', { name: 'Catatan' }).fill(notes);
+    }
+  }
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${bastUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+}
+
+/** Jawab Ya untuk semua butir pada daftar, sehingga BAST menjadi Lengkap. */
+export async function completeBast(page: Page, bastUrl: string, questions: readonly string[] = KONSULTAN_ITEMS): Promise<void> {
+  await answerItems(page, bastUrl, Object.fromEntries(questions.map((question) => [question, { answer: 'Ya' as const }])));
+  await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+}
+
+/** Unggah dokumen bertanda tangan dari halaman Lihat BAST yang berstatus Lengkap. */
+export async function uploadSigned(page: Page, bastUrl: string): Promise<void> {
+  await page.goto(bastUrl);
+  await page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' }).click();
+  const dialog = visibleDialog(page);
+  await dialog.locator('input[type="file"]').setInputFiles(SIGNED_BAST_PDF);
+  await expect(dialog.getByText('Pengunggahan selesai').first()).toBeVisible();
+  await submitModal(page);
+  await expect(page.getByText('Dokumen bertanda tangan berhasil diunggah.').first()).toBeVisible();
+  await page.goto(bastUrl);
+  await expect(page.getByText('Ditandatangani', { exact: true }).first()).toBeVisible();
+}
+
+/** Klik tombol unduh dan kembalikan nama file yang ditawarkan. */
+export async function downloadName(page: Page, button: string): Promise<string> {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: button }).click();
+  return (await download).suggestedFilename();
+}

@@ -124,11 +124,15 @@ test.describe('Daftar transaksi — smoke', () => {
 
       await teknis.goto(project);
       await teknis.getByRole('link', { name: 'Buat BAST' }).click();
+      await selectOption(teknis, 'Tahap Pekerjaan', 'Public Hearing');
+      await selectOption(teknis, 'Template BAST', 'BAST Pekerjaan Konsultan');
       await teknis.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Smoke daftar BAST.');
       await selectOption(teknis, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
       await teknis.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
       await submitCreate(teknis);
-      await expect(teknis).toHaveURL(/\/basts\/\d+$/);
+      // BAST baru langsung membuka halaman Ubah untuk mengisi butir.
+      await expect(teknis).toHaveURL(/\/basts\/\d+\/edit$/);
+      await teknis.goto(teknis.url().replace(/\/edit$/, ''));
       const bastCode = await viewCode(teknis);
 
       const codes: Record<string, string> = {

@@ -2,53 +2,42 @@ import { expect, test, type Page } from '@playwright/test';
 import { selectOption, selectField } from '../../resources/master-resource';
 import { expectTerm, infolistEntry, submitModal } from '../helpers/konsultan-helpers';
 import { approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
-import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
+import { visibleDialog } from '../helpers/quotation-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
+import {
+  BAST_TEMPLATES, completeBast, createBast as createBastWith, fillBastForm as fillWith, uploadSigned,
+} from '../helpers/bast-helpers';
 
-// Kasus negatif BAST project Konsultan (aturan B-01 s/d B-10, docs/task/bast/README.md). Ditulis 22 November 2026.
+// Kasus negatif BAST project Konsultan (aturan B-01 s/d B-13, docs/task/bast/README.md). Ditulis 22 November 2026,
+// disesuaikan 13 Desember 2026 untuk BAST per tahap dari template.
 // Sesi `page` = Teknis (pembuat BAST). PPIC, Marketing, Finance, dan super_admin lewat rolePage().
 
-type BastInput = { stage?: string; workName?: string };
+type NegativeInput = { stage?: string; workName?: string };
 
-/** Isi form Buat BAST yang sudah terbuka lalu simpan; mengembalikan URL halaman View BAST. */
-async function createBast(page: Page, projectUrl: string, input: BastInput = {}): Promise<string> {
-  await page.goto(projectUrl);
-  await page.getByRole('link', { name: 'Buat BAST' }).click();
-  await expect(page).toHaveURL(/\/basts\/create\?project=/);
-  await fillBastForm(page, input);
-  await submitCreate(page);
-  await expect(page).toHaveURL(/\/basts\/\d+$/);
-  await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
-  return page.url();
+const DEFAULT_STAGE = 'Public Hearing';
+
+/** BAST Konsultan dengan tahap bawaan Public Hearing dan template Konsultan; mengembalikan URL halaman Lihat. */
+async function createBast(page: Page, projectUrl: string, input: NegativeInput = {}): Promise<string> {
+  return createBastWith(page, projectUrl, bastInput(input));
 }
 
-async function fillBastForm(page: Page, input: BastInput): Promise<void> {
-  if (input.stage !== undefined) {
-    await selectOption(page, 'Tahap Project', input.stage);
-    await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(input.stage);
-  }
-  if (input.workName !== undefined) {
-    await page.getByRole('textbox', { name: 'Nama Pekerjaan' }).fill(input.workName);
-  }
-  await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Pekerjaan diserahterimakan.');
-  await selectOption(page, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
-  await page.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
+async function fillBastForm(page: Page, input: NegativeInput): Promise<void> {
+  await fillWith(page, bastInput(input));
 }
 
-async function uploadSigned(page: Page, bastUrl: string): Promise<void> {
-  await page.goto(bastUrl);
-  await page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' }).click();
-  const dialog = visibleDialog(page);
-  await dialog.locator('input[type="file"]').setInputFiles({
-    name: 'bast-ttd.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'),
-  });
-  await expect(dialog.getByText('Pengunggahan selesai').first()).toBeVisible();
-  await submitModal(page);
-  await expect(page.getByText('Dokumen bertanda tangan berhasil diunggah.').first()).toBeVisible();
-  await page.goto(bastUrl);
-  await expect(page.getByText('Ditandatangani', { exact: true }).first()).toBeVisible();
+function bastInput(input: NegativeInput) {
+  return {
+    stage: input.stage ?? DEFAULT_STAGE,
+    template: BAST_TEMPLATES.konsultan,
+    workName: input.workName,
+    handoverBy: EMPLOYEES.teknisKonsultan,
+  };
+}
+
+/** Jawab semua butir lalu unggah dokumen bertanda tangan. */
+async function signBast(page: Page, bastUrl: string): Promise<void> {
+  await completeBast(page, bastUrl);
+  await uploadSigned(page, bastUrl);
 }
 
 async function expectForbidden(page: Page, url: string): Promise<void> {
@@ -110,18 +99,21 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       // URL langsung ?project= project Dibatalkan: klien tidak terisi dan simpan ditolak, BAST tidak bertambah.
       await page.goto(`/dashboard/basts/create?project=${projectId}`);
       await expect(page.getByRole('textbox', { name: 'Klien' })).toHaveValue('');
-      await fillBastForm(page, { workName: 'Serah terima project batal' });
+      // Template mengikuti tipe project; project Dibatalkan tidak punya pilihan template sama sekali.
+      await expect(selectField(page, 'Template BAST').locator('option')).toHaveCount(1);
+      // Tahap tidak mengisi nama pekerjaan karena project tidak ditemukan; nama pekerjaan diisi manual.
+      await fillWith(page, { ...bastInput({ workName: 'Serah terima project batal' }), stage: undefined, template: undefined });
+      // Tanpa template yang bisa dipilih, browser menahan simpan (template = <select> wajib).
       await page.getByRole('button', { name: 'Buat', exact: true }).click();
-      await expect(page.getByText('BAST tidak dapat dibuat untuk project yang dibatalkan.')
-        .or(page.locator('.fi-fo-field-wrp-error-message')).first()).toBeVisible();
       await expect(page).toHaveURL(/\/basts\/create/);
+      expect(await selectField(page, 'Template BAST').evaluate((select: HTMLSelectElement) => select.validity.valueMissing)).toBe(true);
       const rows = await projectBastRows(page, project);
       await expect(rows).toHaveCount(1);
       await expect(rows.first()).toContainText('Serah terima saat terkendala');
 
-      // BAST lama tetap bisa dilihat dan diunduh.
+      // BAST lama tetap bisa dilihat dan form isiannya tetap bisa dicetak.
       await page.goto(blockedBast);
-      await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Cetak Form Isian' })).toBeVisible();
     } finally {
       await Promise.all([marketing, ppic, owner].map((role) => role.context().close()));
     }
@@ -156,14 +148,14 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       // Form BAST untuk project A: tahap workflow ada, tahap khusus project B tidak.
       await page.goto(projectA);
       await page.getByRole('link', { name: 'Buat BAST' }).click();
-      await selectField(page, 'Tahap Project').click();
+      await selectField(page, 'Tahap Pekerjaan').click();
       await expect(page.getByRole('option', { name: 'Public Hearing', exact: true })).toBeVisible();
       await expect(page.getByRole('option', { name: 'Tahap Khusus B-02', exact: true })).toHaveCount(0);
 
       // Form BAST untuk project B: tahap khusus muncul.
       await page.goto(projectB);
       await page.getByRole('link', { name: 'Buat BAST' }).click();
-      await selectField(page, 'Tahap Project').click();
+      await selectField(page, 'Tahap Pekerjaan').click();
       await expect(page.getByRole('option', { name: 'Tahap Khusus B-02', exact: true })).toBeVisible();
     } finally {
       await Promise.all([marketing, ppic].map((role) => role.context().close()));
@@ -236,8 +228,8 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       await expect(rowWith(page, 'BAST Draft untuk dihapus')).toHaveCount(0);
       expect((await page.goto(draftBast))?.status()).toBe(404);
 
-      // B-07: setelah diunggah bertanda tangan, tombol unggah hilang.
-      await uploadSigned(page, stageBast);
+      // B-07: setelah butir lengkap dan diunggah bertanda tangan, tombol unggah hilang.
+      await signBast(page, stageBast);
       await expect(page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' })).toHaveCount(0);
 
       // B-06: Ditandatangani tidak punya Ubah/Hapus di halaman View, dan URL edit 403.
@@ -276,7 +268,7 @@ test.describe('BAST Konsultan — kasus negatif', () => {
       const project = await createProject(ppic, (await approvedOrder(marketing)).url);
       const draft = await createBast(page, project, { workName: 'BAST daftar Draft' });
       const signed = await createBast(page, project, { workName: 'BAST daftar Ditandatangani' });
-      await uploadSigned(page, signed);
+      await signBast(page, signed);
 
       await page.goto('/dashboard/basts');
       // Pembanding: BAST Draft di daftar yang sama memang punya Ubah.
@@ -290,6 +282,24 @@ test.describe('BAST Konsultan — kasus negatif', () => {
     }
   });
 
+  test('B-13: template yang sudah dipakai BAST tidak bisa dihapus', async ({ page, browser }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+    const owner = await rolePage(browser, 'superAdmin');
+
+    try {
+      const project = await createProject(ppic, (await approvedOrder(marketing)).url);
+      await createBast(page, project, { workName: 'BAST pemakai template' });
+
+      await owner.goto('/dashboard/bast-templates');
+      const row = owner.getByRole('row').filter({ hasText: 'BAST-KONSULTAN' });
+      await expect(row).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Hapus' })).toBeDisabled();
+    } finally {
+      await Promise.all([marketing, ppic, owner].map((role) => role.context().close()));
+    }
+  });
+
   test('akses role: Marketing dan Finance hanya melihat BAST', async ({ page, browser }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await rolePage(browser, 'ppic');
@@ -298,8 +308,9 @@ test.describe('BAST Konsultan — kasus negatif', () => {
     try {
       const project = await createProject(ppic, (await approvedOrder(marketing)).url);
       const bast = await createBast(page, project, { workName: 'BAST cek akses role' });
+      await completeBast(page, bast);
 
-      // Pembanding: Teknis (pembuat) melihat Ubah, Hapus, dan Unggah pada BAST Draft.
+      // Pembanding: Teknis (pembuat) melihat Ubah, Hapus, dan Unggah pada BAST Lengkap.
       await page.goto(bast);
       await expect(page.getByRole('link', { name: 'Ubah', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Hapus', exact: true })).toBeVisible();
@@ -320,9 +331,9 @@ test.describe('BAST Konsultan — kasus negatif', () => {
         await expect(viewer.getByRole('link', { name: 'Buat BAST' })).toHaveCount(0);
       }
 
-      // BAST tetap Draft dan tetap ada setelah percobaan role tanpa izin.
+      // BAST tetap Lengkap dan tetap ada setelah percobaan role tanpa izin.
       await page.goto(bast);
-      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
     } finally {
       await Promise.all([marketing, ppic, finance].map((role) => role.context().close()));
     }

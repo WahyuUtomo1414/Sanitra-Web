@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import type { RoleKey } from '../../fixtures/roles';
 import { selectField, selectOption } from '../../resources/master-resource';
+import { BAST_TEMPLATES, completeBast, fillBastForm, openCreateBast, uploadSigned } from '../helpers/bast-helpers';
 import { addDays, chooseFullDate } from '../helpers/konstruksi-helpers';
 import { infolistEntry, submitModal } from '../helpers/konsultan-helpers';
 import { openTab, rolePage, rowWith } from '../helpers/project-helpers';
@@ -196,24 +197,27 @@ export async function rejectPayment(page: Page, paymentUrl: string, reason: stri
   await expect(page.getByText('Pembayaran ditolak.')).toBeVisible();
 }
 
-/** Teknis membuat BAST dari project lalu mengunggah dokumen bertanda tangan. */
+/**
+ * Teknis membuat BAST dari tahap project dengan template yang sesuai, menjawab Ya semua butir, lalu mengunggah dokumen
+ * bertanda tangan. Tahap BAST I/BAST II memakai template bernama sama; tahap lain memakai template Konsultan.
+ */
 export async function signedBast(page: Page, projectUrl: string, stage: string, submittedBy: string): Promise<void> {
-  await page.goto(projectUrl);
-  await openTab(page, 'BAST');
-  await page.getByRole('link', { name: 'Buat BAST' }).first().click();
-  await expect(page).toHaveURL(/\/basts\/create\?project=/);
-  await selectOption(page, 'Tahap Project', stage);
-  await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(stage);
+  const template = stage === 'BAST I' || stage === 'BAST II' ? stage : BAST_TEMPLATES.konsultan;
+  await openCreateBast(page, projectUrl);
+  await fillBastForm(page, { stage, template, handoverBy: submittedBy });
   await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill(`Pekerjaan ${stage} diterima dengan baik.`);
-  await selectOption(page, 'Pihak yang Menyerahkan', submittedBy);
-  await page.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
   await page.getByRole('textbox', { name: 'Jabatan Penerima' }).fill('Manajer Fasilitas');
   await submitCreate(page);
-  await expect(page).toHaveURL(/\/basts\/\d+$/);
-  await page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' }).click();
-  const dialog = visibleDialog(page);
-  await dialog.locator('input[type="file"]').setInputFiles(SIGNED_PDF);
-  await expect(dialog.getByText('Pengunggahan selesai').first()).toBeVisible();
-  await submitModal(page);
-  await expect(page.getByText('Dokumen bertanda tangan berhasil diunggah.').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
+  const bast = page.url().replace(/\/edit$/, '');
+  const questions = await itemsOf(page);
+  await completeBast(page, bast, questions);
+  await uploadSigned(page, bast);
+}
+
+/** Teks semua butir pada tabel butir halaman Ubah BAST. */
+async function itemsOf(page: Page): Promise<string[]> {
+  const cells = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) })
+    .locator('tbody tr td:nth-child(2)');
+  return (await cells.allInnerTexts()).map((text) => text.replace(/\s*\*\s*$/, '').trim());
 }

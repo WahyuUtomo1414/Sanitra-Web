@@ -1,15 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { ROLES } from '../../fixtures/roles';
-import { selectOption } from '../../resources/master-resource';
+import { selectField, selectOption } from '../../resources/master-resource';
 import { E2E_BASE_URL, approvedOrder, createProject, openTab, rolePage, rowWith } from '../helpers/project-helpers';
-import { submitCreate, visibleDialog } from '../helpers/quotation-helpers';
+import { submitCreate } from '../helpers/quotation-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
+import {
+  BAST_TEMPLATES, KONSULTAN_ITEMS, answerItems, downloadName, itemRow, openCreateBast, uploadSigned,
+} from '../helpers/bast-helpers';
 
-// BAST project Konsultan. Dijalankan dan lulus 18 dan 22 November 2026 (SQLite sementara, project chromium-teknis).
-// BAST Konstruksi ada di flows/konstruksi/bast.spec.ts.
+// BAST project Konsultan versi SRS (docs/task/bast/README.md): tahap dan template wajib, butir Ya/Tidak, Draft →
+// Lengkap → Ditandatangani. BAST Konstruksi ada di flows/konstruksi/bast.spec.ts, master template di
+// flows/umum/bast-template.spec.ts. Ditulis ulang 13 Desember 2026.
 test.describe('BAST Konsultan', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
-  test.describe.configure({ timeout: 180_000 });
+  test.describe.configure({ timeout: 240_000 });
 
   test('akses menu mengikuti role', async ({ browser, page }) => {
     await page.goto('/dashboard/basts');
@@ -25,7 +29,7 @@ test.describe('BAST Konsultan', () => {
     }
   });
 
-  test('buat dari project, cetak, unggah bertanda tangan, lalu terkunci', async ({ browser, page }) => {
+  test('buat dari template, isi butir, Lengkap, cetak, unggah bertanda tangan, lalu terkunci', async ({ browser, page }) => {
     const marketing = await rolePage(browser, 'marketing');
     const ppic = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: ROLES.ppic.storageStatePath })
       .then((context) => context.newPage());
@@ -34,51 +38,76 @@ test.describe('BAST Konsultan', () => {
       const order = await approvedOrder(marketing);
       const project = await createProject(ppic, order.url);
 
-      // Tombol Buat BAST di tab membuka form BAST untuk project ini (bukan modal).
-      await page.goto(project);
-      await openTab(page, 'BAST');
-      await page.getByRole('tabpanel', { name: 'BAST' }).getByRole('link', { name: 'Buat BAST' }).click();
-      await expect(page).toHaveURL(/\/basts\/create\?project=/);
+      // Form terbuka dari tab BAST project, klien dan nama pekerjaan terisi dari project.
+      await openCreateBast(page, project);
       await expect(page.getByRole('textbox', { name: 'Klien' })).toHaveValue(/^Klien E2E Quotation/);
       await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(/^Project E2E /);
       await expect(page.getByRole('textbox', { name: 'Tempat' })).toHaveValue('Tangerang Selatan');
 
-      // Memilih tahap mengganti nama pekerjaan dengan nama tahap.
-      await selectOption(page, 'Tahap Project', 'Public Hearing');
-      await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue('Public Hearing');
+      // Template hanya milik tipe project Konsultan; template Konstruksi tidak ditawarkan.
+      // (Spec master template boleh menambah template Konsultan lain, jadi yang dicek hanya ada/tidaknya.)
+      const templateOptions = (await selectField(page, 'Template BAST').locator('option').allInnerTexts()).map((option) => option.trim());
+      expect(templateOptions).toContain(BAST_TEMPLATES.konsultan);
+      expect(templateOptions).not.toContain(BAST_TEMPLATES.konstruksiI);
+      expect(templateOptions).not.toContain(BAST_TEMPLATES.konstruksiII);
 
+      // Tahap dan template wajib: simpan tanpa keduanya ditolak.
       await page.getByRole('textbox', { name: 'Laporan Pekerjaan' }).fill('Pekerjaan selesai sesuai lingkup.');
       await selectOption(page, 'Pihak yang Menyerahkan', EMPLOYEES.teknisKonsultan);
       await page.getByRole('textbox', { name: 'Nama Penerima' }).fill('Rina Wibawa');
       await page.getByRole('textbox', { name: 'Jabatan Penerima' }).fill('Manajer Proyek');
+      // Template = <select> biasa: browser menahan simpan selama kosong.
+      await page.getByRole('button', { name: 'Buat', exact: true }).click();
+      await expect(page).toHaveURL(/\/basts\/create/);
+      expect(await selectField(page, 'Template BAST').evaluate((select: HTMLSelectElement) => select.validity.valueMissing)).toBe(true);
+
+      // Template terpilih tapi tahap kosong: ditolak server dengan pesan di kolom tahap.
+      await selectOption(page, 'Template BAST', BAST_TEMPLATES.konsultan);
+      await page.getByRole('button', { name: 'Buat', exact: true }).click();
+      const stageField = page.locator('.fi-fo-field').filter({ has: page.locator('label', { hasText: 'Tahap Pekerjaan' }) });
+      await expect(stageField.locator('.fi-fo-field-wrp-error-message')).toBeVisible();
+      await expect(page).toHaveURL(/\/basts\/create/);
+
+      // Tahap mengisi nama pekerjaan.
+      await selectOption(page, 'Tahap Pekerjaan', 'Public Hearing');
+      await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue('Public Hearing');
       await submitCreate(page);
-      await expect(page).toHaveURL(/\/basts\/\d+$/);
-      const bast = page.url();
-      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
 
-      const download = page.waitForEvent('download');
-      await page.getByRole('button', { name: 'Download PDF' }).click();
-      expect((await download).suggestedFilename()).toMatch(/^BAST-.*\.pdf$/);
+      // Setelah dibuat langsung ke halaman Ubah dengan butir template dalam bentuk tabel.
+      await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
+      const bast = page.url().replace(/\/edit$/, '');
+      for (const question of KONSULTAN_ITEMS) {
+        await expect(itemRow(page, question)).toContainText('*');
+      }
 
-      await page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' }).click();
-      const dialog = visibleDialog(page);
-      await dialog.locator('input[type="file"]').setInputFiles({
-        name: 'bast-ttd.pdf',
-        mimeType: 'application/pdf',
-        buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'),
-      });
-      await expect(dialog.getByText('Pengunggahan selesai').first()).toBeVisible();
-      const submit = dialog.locator('button[type="submit"]');
-      await expect(submit).toBeEnabled();
-      await submit.click();
-      await expect(page.getByText('Dokumen bertanda tangan berhasil diunggah.').first()).toBeVisible();
-
+      // Draft: belum ada PDF final dan unggah, tapi form isian manual bisa dicetak.
       await page.goto(bast);
-      await expect(page.getByText('Ditandatangani', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Download PDF' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' })).toHaveCount(0);
+      expect(await downloadName(page, 'Cetak Form Isian')).toMatch(/^Form-BAST-.*\.pdf$/);
+
+      // Satu butir wajib terjawab: masih Draft.
+      await answerItems(page, bast, { [KONSULTAN_ITEMS[0]]: { answer: 'Ya' } });
+      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Download PDF' })).toHaveCount(0);
+
+      // Semua butir wajib terjawab (Tidak juga dihitung terjawab): Lengkap.
+      await answerItems(page, bast, { [KONSULTAN_ITEMS[1]]: { answer: 'Tidak', notes: 'Revisi laporan menyusul.' } });
+      await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+      const viewTable = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) });
+      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[0] })).toContainText('Ya');
+      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[1] })).toContainText('Tidak');
+      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[1] })).toContainText('Revisi laporan menyusul.');
+      expect(await downloadName(page, 'Download PDF')).toMatch(/^BAST-.*\.pdf$/);
+
+      await uploadSigned(page, bast);
       await expect(page.getByRole('link', { name: 'Ubah', exact: true })).toBeHidden();
       await expect(page.getByRole('button', { name: 'Hapus', exact: true })).toBeHidden();
       await expect(page.getByRole('button', { name: 'Unggah Dokumen Bertanda Tangan' })).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Cetak Form Isian' })).toBeHidden();
       await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+      expect((await page.goto(bast + '/edit'))?.status()).toBe(403);
 
       // BAST tidak mengubah status project.
       await page.goto(project);
