@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('trans_project_monitoring', function (Blueprint $table) {
             $table->id();
             $table->foreignId('project_hd_id')->constrained('trans_project_hd');
-            $table->foreignId('project_dt_id')->constrained('trans_project_dt');
+            $table->foreignId('project_dt_id')->nullable()->constrained('trans_project_dt');
             $table->foreignId('status_before_id')->constrained('ms_status');
             $table->foreignId('status_after_id')->constrained('ms_status');
             $table->string('log_type', 50);

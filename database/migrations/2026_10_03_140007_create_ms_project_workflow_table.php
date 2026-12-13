@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('ms_project_workflow', function (Blueprint $table) {
             $table->id();
             $table->foreignId('type_id')->constrained('ms_project_type');
+            /** Tahap bertingkat 2 level (Konstruksi): terisi = sub-pekerjaan, kosong = tahap. */
+            $table->foreignId('parent_id')->nullable()->constrained('ms_project_workflow')->nullOnDelete();
             $table->string('name', 255);
             $table->unsignedInteger('sequence');
             $table->text('description')->nullable();
