@@ -31,10 +31,15 @@ class CreateBastService
         }
 
         $details = BastDocument::validate($data);
-        $templateId = (int) Validator::make($data, ['template_id' => ['required', 'integer']], [
+        $reference = Validator::make($data, [
+            'project_dt_id' => ['required', 'integer'],
+            'template_id' => ['required', 'integer'],
+        ], [
+            'project_dt_id.required' => 'Tahap pekerjaan wajib dipilih.',
             'template_id.required' => 'Template BAST wajib dipilih.',
-        ])->validate()['template_id'];
-        $stageId = $data['project_dt_id'] ?? null;
+        ])->validate();
+        $templateId = (int) $reference['template_id'];
+        $stageId = (int) $reference['project_dt_id'];
 
         return DB::transaction(function () use ($project, $details, $templateId, $stageId): TransBast {
             $project = TransProjectHd::query()->with('status')->lockForUpdate()->findOrFail($project->id);
@@ -43,7 +48,8 @@ class CreateBastService
                 throw new DomainException('BAST tidak dapat dibuat untuk project yang dibatalkan.');
             }
 
-            if ($stageId !== null && ! $project->stages()->whereKey($stageId)->exists()) {
+            // BAST per tahap besar (mis. BAST I); sub-pekerjaan Konstruksi tidak diterima.
+            if (! $project->stages()->whereKey($stageId)->whereNull('parent_id')->exists()) {
                 throw ValidationException::withMessages(['project_dt_id' => 'Tahap tidak termasuk project ini.']);
             }
 

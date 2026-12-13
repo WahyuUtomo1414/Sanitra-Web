@@ -17,14 +17,18 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Builder;
 
 class TransBastForm
@@ -48,8 +52,10 @@ class TransBastForm
                     }),
                 TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false)
                     ->default(fn (): ?string => self::requestedProject()?->client?->name),
-                Select::make('project_dt_id')->label('Tahap Project')->searchable()->live()
-                    ->helperText('Opsional. Pilih bila serah terima hanya untuk satu tahap; nama dan periode pekerjaan mengikuti tahap itu.')
+                Select::make('project_dt_id')->label('Tahap Pekerjaan')->searchable()->live()->required()
+                    ->helperText('Nama dan periode pekerjaan diisi dari tahap ini.')
+                    ->disabled(fn (Get $get): bool => blank($get('project_id')))
+                    ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih tahap')
                     ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
                         // BAST per tahap besar (mis. BAST I); sub-pekerjaan Konstruksi tidak ditawarkan.
                         ->whereNull('parent_id')
@@ -87,22 +93,33 @@ class TransBastForm
                 ->schema([
                     Repeater::make('items')->hiddenLabel()
                         ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
-                        ->itemLabel(fn (array $state): string => ($state['sequence'] ?? '').'. '.($state['question'] ?? '')
-                            .(($state['is_required'] ?? false) ? ' *' : ''))
-                        ->columns(['default' => 1, 'md' => 3])
+                        ->table([
+                            TableColumn::make('No')->width('56px')->alignment(Alignment::Center),
+                            TableColumn::make('Butir Pemeriksaan'),
+                            TableColumn::make('Jawaban')->width('170px'),
+                            TableColumn::make('Catatan')->width('28%'),
+                            TableColumn::make('Foto')->width('180px'),
+                        ])
                         ->schema([
-                            Hidden::make('id'),
-                            // Hanya untuk label dan visibilitas foto; UpdateBastService hanya membaca id, answer, notes, photo_path.
-                            ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
-                                ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
-                            ToggleButtons::make('answer')->label('Jawaban')->inline()
+                            // Hanya untuk tampilan; UpdateBastService hanya membaca id, answer, notes, photo_path.
+                            TextEntry::make('sequence_label')->hiddenLabel()->alignment(Alignment::Center)->state(fn (Get $get): mixed => $get('sequence')),
+                            TextEntry::make('question_label')->hiddenLabel()
+                                ->state(fn (Get $get): string => $get('question').($get('is_required') ? ' *' : '')),
+                            ToggleButtons::make('answer')->hiddenLabel()->inline()
                                 ->options(BastAnswer::options())
                                 ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
-                            TextInput::make('notes')->label('Catatan')->maxLength(65535)->columnSpan(['md' => 2]),
-                            FileUpload::make('photo_path')->label('Foto')->image()->columnSpanFull()
-                                ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
-                                ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
-                                ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
+                            TextInput::make('notes')->hiddenLabel()->placeholder('Opsional')->maxLength(65535),
+                            Group::make([
+                                Hidden::make('id'),
+                                ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
+                                    ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
+                                FileUpload::make('photo_path')->hiddenLabel()->image()
+                                    ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
+                                    ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
+                                    ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
+                                TextEntry::make('no_photo')->hiddenLabel()->state('—')
+                                    ->visible(fn (Get $get): bool => ! $get('allow_photo')),
+                            ]),
                         ]),
                 ]),
             Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([

@@ -13,6 +13,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Illuminate\Support\Facades\Storage;
 
 class TransBastInfolist
@@ -33,7 +34,7 @@ class TransBastInfolist
                         && TransProjectHdResource::canView($record->reference)
                             ? TransProjectHdResource::getUrl('view', ['record' => $record->reference])
                             : null),
-                TextEntry::make('stage.work_name')->label('Tahap Project')->placeholder('Seluruh project'),
+                TextEntry::make('stage.work_name')->label('Tahap Pekerjaan')->placeholder('Seluruh project'),
                 TextEntry::make('template.name')->label('Template')->placeholder('Tanpa template'),
                 TextEntry::make('document_title')->label('Judul Dokumen')->placeholder('Berita Acara Serah Terima Pekerjaan'),
                 TextEntry::make('work_name')->label('Nama Pekerjaan')->columnSpanFull(),
@@ -46,14 +47,14 @@ class TransBastInfolist
                 ->schema([
                     RepeatableEntry::make('items')->hiddenLabel()
                         ->table([
-                            RepeatableEntry\TableColumn::make('No'),
-                            RepeatableEntry\TableColumn::make('Butir'),
-                            RepeatableEntry\TableColumn::make('Jawaban'),
-                            RepeatableEntry\TableColumn::make('Catatan'),
-                            RepeatableEntry\TableColumn::make('Foto'),
+                            RepeatableEntry\TableColumn::make('No')->width('56px')->alignment(Alignment::Center),
+                            RepeatableEntry\TableColumn::make('Butir Pemeriksaan'),
+                            RepeatableEntry\TableColumn::make('Jawaban')->width('120px'),
+                            RepeatableEntry\TableColumn::make('Catatan')->width('28%'),
+                            RepeatableEntry\TableColumn::make('Foto')->width('110px'),
                         ])
                         ->schema([
-                            TextEntry::make('sequence'),
+                            TextEntry::make('sequence')->alignment(Alignment::Center),
                             TextEntry::make('question')
                                 ->formatStateUsing(fn (string $state, TransBastDt $record): string => $state.($record->is_required ? ' *' : '')),
                             TextEntry::make('answer')->badge()->placeholder('Belum diisi')
