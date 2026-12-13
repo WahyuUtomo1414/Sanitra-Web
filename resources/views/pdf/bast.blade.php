@@ -16,6 +16,10 @@
         .ba-sign { margin-top: 6px; page-break-inside: avoid; }
         .ba-sign td { width: 50%; padding-right: 16px; }
         .ba-sign-space { height: 92px; }
+        .ba-items { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: 9.5pt; line-height: 1.4; }
+        .ba-items th, .ba-items td { border: 1px solid #9ca3af; padding: 5px 6px; vertical-align: top; }
+        .ba-items th { background: #f3f4f6; text-align: center; }
+        .ba-items td.no, .ba-items td.ans { text-align: center; }
     </style>
 </head>
 <body>
@@ -23,7 +27,7 @@
     @include('pdf.partials.header', ['title' => 'BAST', 'number' => $bast->code])
 
     <div class="ba">
-        <div class="ba-title">BERITA ACARA SERAH TERIMA PEKERJAAN (BAST)</div>
+        <div class="ba-title">{{ mb_strtoupper($title) }}{{ str_contains(mb_strtoupper($title), 'BAST') ? '' : ' (BAST)' }}</div>
         <div class="ba-no">No. : {{ $bast->code }}</div>
 
         <p>
@@ -45,6 +49,30 @@
                 <td>{!! $bast->work_report ? nl2br(e($bast->work_report)) : '-' !!}</td>
             </tr>
         </table>
+
+        @if ($bast->items->isNotEmpty())
+            <p style="margin-bottom: 8px;">Dengan hasil pemeriksaan sebagai berikut :</p>
+            <table class="ba-items">
+                <thead>
+                    <tr>
+                        <th style="width: 6%;">No</th>
+                        <th>Butir Pemeriksaan</th>
+                        <th style="width: 12%;">Ya / Tidak</th>
+                        <th style="width: 30%;">Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($bast->items as $item)
+                        <tr>
+                            <td class="no">{{ $loop->iteration }}</td>
+                            <td>{{ $item->question }}</td>
+                            <td class="ans">{{ $item->answer?->label() ?? '-' }}</td>
+                            <td>{{ $item->notes ?: '-' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
 
         <p>Demikian Berita Acara Serah Terima ini dibuat, atas kerjasamanya kami ucapkan terima kasih.</p>
 

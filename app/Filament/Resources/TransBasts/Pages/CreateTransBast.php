@@ -34,6 +34,7 @@ class CreateTransBast extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('view', ['record' => $this->record]);
+        // Langsung ke halaman Ubah supaya butir pemeriksaan bisa segera diisi.
+        return static::getResource()::getUrl(TransBastResource::canEdit($this->record) ? 'edit' : 'view', ['record' => $this->record]);
     }
 }

@@ -2,18 +2,25 @@
 
 namespace App\Filament\Resources\TransBasts\Schemas;
 
+use App\Enums\BastAnswer;
 use App\Enums\ProjectCategory;
 use App\Enums\Status\ProjectStatus;
 use App\Filament\Forms\Components\TransactionDatePicker;
+use App\Models\MsBastTemplate;
 use App\Models\MsEmployee;
 use App\Models\TransBast;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
+use App\Services\Bast\BastDocument;
 use App\Services\Project\ProjectCompanyScope;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -36,6 +43,7 @@ class TransBastForm
                     ->getOptionLabelUsing(fn ($value): ?string => ($project = self::projects()->find($value)) ? self::projectLabel($project) : null)
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         $set('project_dt_id', null);
+                        $set('template_id', null);
                         self::fillFromProject($get, $set);
                     }),
                 TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false)
@@ -48,6 +56,14 @@ class TransBastForm
                         ->orderBy('sequence')->pluck('work_name', 'id')->all())
                     ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
                     ->columnSpanFull(),
+                Select::make('template_id')->label('Template BAST')->required()->columnSpanFull()
+                    ->helperText('Butir pemeriksaan template disalin ke BAST ini, lalu diisi Ya/Tidak setelah disimpan.')
+                    ->options(fn (Get $get): array => MsBastTemplate::query()
+                        ->usableFor(self::projects()->find($get('project_id'))?->project_type_id)
+                        ->whereHas('details')
+                        ->orderBy('name')->pluck('name', 'id')->all())
+                    ->disabled(fn (Get $get): bool => blank($get('project_id')))
+                    ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih template'),
             ]),
             Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema([
                 TransactionDatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())
@@ -65,6 +81,30 @@ class TransBastForm
                     ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
                 Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
             ]),
+            Section::make('Butir Pemeriksaan')->columnSpanFull()
+                ->visible(fn (string $operation, ?TransBast $record): bool => $operation === 'edit' && ($record?->items()->exists() ?? false))
+                ->description('Butir bertanda * wajib dijawab. BAST menjadi Lengkap dan PDF dapat dicetak setelah semua butir wajib terjawab.')
+                ->schema([
+                    Repeater::make('items')->hiddenLabel()
+                        ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
+                        ->itemLabel(fn (array $state): string => ($state['sequence'] ?? '').'. '.($state['question'] ?? '')
+                            .(($state['is_required'] ?? false) ? ' *' : ''))
+                        ->columns(['default' => 1, 'md' => 3])
+                        ->schema([
+                            Hidden::make('id'),
+                            // Hanya untuk label dan visibilitas foto; UpdateBastService hanya membaca id, answer, notes, photo_path.
+                            ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
+                                ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
+                            ToggleButtons::make('answer')->label('Jawaban')->inline()
+                                ->options(BastAnswer::options())
+                                ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
+                            TextInput::make('notes')->label('Catatan')->maxLength(65535)->columnSpan(['md' => 2]),
+                            FileUpload::make('photo_path')->label('Foto')->image()->columnSpanFull()
+                                ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
+                                ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
+                                ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
+                        ]),
+                ]),
             Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
                 Select::make('handover_by')->label('Pihak yang Menyerahkan')->searchable()->required()->columnSpanFull()
                     ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))

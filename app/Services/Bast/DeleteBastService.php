@@ -2,7 +2,6 @@
 
 namespace App\Services\Bast;
 
-use App\Enums\Status\BastStatus;
 use App\Models\TransBast;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +13,8 @@ class DeleteBastService
         DB::transaction(function () use ($bast): void {
             $bast = TransBast::query()->with('status')->lockForUpdate()->findOrFail($bast->id);
 
-            if ($bast->status?->code !== BastStatus::Draft->value) {
-                throw new DomainException('Hanya BAST Draft yang dapat dihapus.');
+            if (BastDocument::isSigned($bast)) {
+                throw new DomainException('BAST yang sudah ditandatangani tidak dapat dihapus.');
             }
 
             $bast->delete();

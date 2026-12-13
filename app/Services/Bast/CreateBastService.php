@@ -5,16 +5,22 @@ namespace App\Services\Bast;
 use App\Enums\AutoCodePrefix;
 use App\Enums\Status\BastStatus;
 use App\Enums\Status\ProjectStatus;
+use App\Models\MsBastTemplate;
+use App\Models\MsBastTemplateDt;
 use App\Models\TransBast;
 use App\Models\TransProjectHd;
 use App\Services\Shared\GenerateCodeService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class CreateBastService
 {
-    public function __construct(private GenerateCodeService $generateCode) {}
+    public function __construct(
+        private GenerateCodeService $generateCode,
+        private RecalculateBastStatusService $recalculate,
+    ) {}
 
     /** @param array<string, mixed> $data */
     public function execute(TransProjectHd $project, array $data): TransBast
@@ -25,9 +31,12 @@ class CreateBastService
         }
 
         $details = BastDocument::validate($data);
+        $templateId = (int) Validator::make($data, ['template_id' => ['required', 'integer']], [
+            'template_id.required' => 'Template BAST wajib dipilih.',
+        ])->validate()['template_id'];
         $stageId = $data['project_dt_id'] ?? null;
 
-        return DB::transaction(function () use ($project, $details, $stageId): TransBast {
+        return DB::transaction(function () use ($project, $details, $templateId, $stageId): TransBast {
             $project = TransProjectHd::query()->with('status')->lockForUpdate()->findOrFail($project->id);
 
             if ($project->status?->code === ProjectStatus::Cancelled->value) {
@@ -38,16 +47,44 @@ class CreateBastService
                 throw ValidationException::withMessages(['project_dt_id' => 'Tahap tidak termasuk project ini.']);
             }
 
+            $template = MsBastTemplate::query()->usableFor($project->project_type_id)->find($templateId);
+
+            if ($template === null) {
+                throw ValidationException::withMessages(['template_id' => 'Template BAST tidak aktif atau tidak berlaku untuk tipe project ini.']);
+            }
+
+            $templateItems = $template->details()->where('active', true)->with('bastItem')->get();
+
+            if ($templateItems->isEmpty()) {
+                throw ValidationException::withMessages(['template_id' => 'Template BAST belum memiliki butir.']);
+            }
+
             BastDocument::ensureActiveEmployee((int) $details['handover_by']);
             BastDocument::ensureDateNotBeforeProject($details['transaction_date'], $project);
 
-            return $project->basts()->create([
+            /** @var TransBast $bast */
+            $bast = $project->basts()->create([
                 ...$details,
                 'code' => $this->generateCode->next(AutoCodePrefix::TransBast),
                 'project_dt_id' => $stageId,
+                'template_id' => $template->id,
+                'document_title' => $template->document_title,
                 'client_id' => $project->client_id,
                 'status_id' => BastDocument::statusId(BastStatus::Draft),
             ]);
+
+            // Butir disalin, jadi perubahan template sesudahnya tidak mengubah dokumen yang sudah ada.
+            $templateItems->values()->each(fn (MsBastTemplateDt $templateItem, int $index) => $bast->items()->create([
+                'bast_item_id' => $templateItem->bast_item_id,
+                'sequence' => $index + 1,
+                'question' => $templateItem->bastItem->question,
+                'is_required' => $templateItem->is_required,
+                'allow_photo' => $templateItem->bastItem->allow_photo,
+            ]));
+
+            $this->recalculate->execute($bast);
+
+            return $bast->refresh();
         });
     }
 }

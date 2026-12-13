@@ -28,6 +28,7 @@ class ViewTransBast extends ViewRecord
             EditAction::make()->visible(fn (): bool => TransBastResource::canEdit($this->record)),
             Action::make('downloadPdf')->label('Download PDF')->icon('heroicon-o-document-arrow-down')
                 ->color('gray')->outlined()
+                ->visible(fn (): bool => $this->record->status?->code !== BastStatus::Draft->value)
                 ->action(function (Action $action) {
                     Gate::authorize('view', $this->record);
                     $data = $this->runServiceAction($action, fn (): array => app(BastPdfDataService::class)->execute($this->record));
@@ -39,7 +40,7 @@ class ViewTransBast extends ViewRecord
                 }),
             Action::make('uploadSigned')->label('Unggah Dokumen Bertanda Tangan')->icon('heroicon-o-arrow-up-tray')
                 ->authorize('UploadSigned:TransBast')
-                ->visible(fn (): bool => $this->record->status?->code === BastStatus::Draft->value)
+                ->visible(fn (): bool => $this->record->status?->code === BastStatus::Complete->value)
                 ->modalDescription('Setelah diunggah, BAST berstatus Ditandatangani dan tidak dapat diubah lagi.')
                 ->schema([
                     FileUpload::make('signed_file_path')->label('Dokumen Bertanda Tangan')->required()

@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use App\Enums\AutoCodePrefix;
+use App\Enums\BastAnswer;
 use App\Enums\PaymentMethod;
 use App\Enums\Status\QuotationStatus;
 use App\Enums\VatType;
 use App\Models\MsBankAccount;
+use App\Models\MsBastTemplate;
 use App\Models\MsClient;
 use App\Models\MsEmployee;
 use App\Models\MsItem;
@@ -15,6 +17,7 @@ use App\Models\MsStatus;
 use App\Models\MsTermHd;
 use App\Models\MsUnit;
 use App\Models\TransBast;
+use App\Models\TransBastDt;
 use App\Models\TransProjectDt;
 use App\Models\TransProjectHd;
 use App\Models\TransProjectPlanningDt;
@@ -25,6 +28,7 @@ use App\Models\TransSalesTerm;
 use App\Models\User;
 use App\Services\Bast\BastPdfDataService;
 use App\Services\Bast\CreateBastService;
+use App\Services\Bast\UpdateBastService;
 use App\Services\Bast\UploadSignedBastService;
 use App\Services\Invoice\CreateInvoiceFromTermsService;
 use App\Services\Payment\ConfirmPaymentService;
@@ -425,8 +429,9 @@ class KonstruksiSampleSeeder extends Seeder
     {
         $this->at($date.' 15:00', 'ppic@gmail.com');
         $stage = $project->stages()->whereNull('parent_id')->where('work_name', $stageName)->firstOrFail();
-        $bast = app(CreateBastService::class)->execute($project, [
+        $bast = app(CreateBastService::class)->execute($project, $details = [
             'project_dt_id' => $stage->id,
+            'template_id' => MsBastTemplate::query()->where('code', $stageName === 'BAST II' ? 'BAST-II' : 'BAST-I')->firstOrFail()->id,
             'transaction_date' => $date,
             'place' => 'Jakarta Utara',
             'work_name' => $stageName.' — '.$project->project_name,
@@ -438,6 +443,10 @@ class KonstruksiSampleSeeder extends Seeder
             'receiver_position' => 'Kepala Bagian Umum dan Sarana',
             'notes' => self::MARKER.'.',
         ]);
+
+        // Semua butir dijawab Ya supaya BAST Lengkap dan PDF dapat dicetak.
+        app(UpdateBastService::class)->execute($bast, [...$details, 'items' => $bast->items()->get()
+            ->map(fn (TransBastDt $item): array => ['id' => $item->id, 'answer' => BastAnswer::Ya->value])->all()]);
 
         $this->at($signedDate.' 10:00', 'ppic@gmail.com');
         $path = 'documents/bast/'.$bast->id.'/'.str_replace('/', '-', $bast->code).'-ttd.pdf';

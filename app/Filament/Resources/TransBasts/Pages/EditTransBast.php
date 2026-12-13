@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransBasts\Pages;
 
 use App\Filament\Resources\TransBasts\TransBastResource;
+use App\Models\TransBastDt;
 use App\Services\Bast\UpdateBastService;
 use App\Traits\NotifiesServiceErrors;
 use DomainException;
@@ -20,6 +21,23 @@ class EditTransBast extends EditRecord
     protected function getHeaderActions(): array
     {
         return [ViewAction::make()];
+    }
+
+    /**
+     * Isian butir dimuat sebagai array biasa (bukan repeater relationship) supaya disimpan lewat UpdateBastService
+     * bersama data BAST dalam satu transaksi, lalu status dihitung ulang.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['items'] = $this->record->items()->get()
+            ->map(fn (TransBastDt $item): array => $item->only(['id', 'sequence', 'question', 'is_required', 'allow_photo', 'notes', 'photo_path'])
+                + ['answer' => $item->answer?->value])
+            ->all();
+
+        return $data;
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

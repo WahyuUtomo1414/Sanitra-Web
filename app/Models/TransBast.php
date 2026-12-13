@@ -8,6 +8,7 @@ use Database\Factories\TransBastFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -37,6 +38,17 @@ class TransBast extends Model
     public function stage(): BelongsTo
     {
         return $this->belongsTo(TransProjectDt::class, 'project_dt_id')->withTrashed();
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(MsBastTemplate::class, 'template_id')->withTrashed();
+    }
+
+    /** Butir pemeriksaan hasil salinan template. BAST lama tanpa template tidak punya butir. */
+    public function items(): HasMany
+    {
+        return $this->hasMany(TransBastDt::class, 'bast_id')->orderBy('sequence');
     }
 
     public function client(): BelongsTo

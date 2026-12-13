@@ -2,10 +2,14 @@
 
 namespace App\Filament\Resources\TransBasts\Schemas;
 
+use App\Enums\BastAnswer;
 use App\Enums\Status\BastStatus;
 use App\Filament\Resources\TransProjectHds\TransProjectHdResource;
 use App\Models\TransBast;
+use App\Models\TransBastDt;
 use App\Models\TransProjectHd;
+use App\Services\Bast\BastDocument;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -30,11 +34,40 @@ class TransBastInfolist
                             ? TransProjectHdResource::getUrl('view', ['record' => $record->reference])
                             : null),
                 TextEntry::make('stage.work_name')->label('Tahap Project')->placeholder('Seluruh project'),
+                TextEntry::make('template.name')->label('Template')->placeholder('Tanpa template'),
+                TextEntry::make('document_title')->label('Judul Dokumen')->placeholder('Berita Acara Serah Terima Pekerjaan'),
                 TextEntry::make('work_name')->label('Nama Pekerjaan')->columnSpanFull(),
                 TextEntry::make('period_start')->label('Periode Mulai')->date('d M Y')->placeholder('—'),
                 TextEntry::make('period_end')->label('Periode Selesai')->date('d M Y')->placeholder('—'),
                 TextEntry::make('work_report')->label('Laporan Pekerjaan')->placeholder('—')->columnSpanFull(),
             ]),
+            Section::make('Butir Pemeriksaan')->columnSpanFull()
+                ->visible(fn (TransBast $record): bool => $record->items()->exists())
+                ->schema([
+                    RepeatableEntry::make('items')->hiddenLabel()
+                        ->table([
+                            RepeatableEntry\TableColumn::make('No'),
+                            RepeatableEntry\TableColumn::make('Butir'),
+                            RepeatableEntry\TableColumn::make('Jawaban'),
+                            RepeatableEntry\TableColumn::make('Catatan'),
+                            RepeatableEntry\TableColumn::make('Foto'),
+                        ])
+                        ->schema([
+                            TextEntry::make('sequence'),
+                            TextEntry::make('question')
+                                ->formatStateUsing(fn (string $state, TransBastDt $record): string => $state.($record->is_required ? ' *' : '')),
+                            TextEntry::make('answer')->badge()->placeholder('Belum diisi')
+                                ->formatStateUsing(fn (BastAnswer $state): string => $state->label())
+                                ->color(fn (BastAnswer $state): string => $state === BastAnswer::Ya ? 'success' : 'danger'),
+                            TextEntry::make('notes')->placeholder('-'),
+                            TextEntry::make('photo_path')->placeholder('-')
+                                ->formatStateUsing(fn (): string => 'Lihat foto')
+                                ->url(fn (TransBastDt $record): ?string => filled($record->photo_path)
+                                    && dirname($record->photo_path) === BastDocument::photoDirectory($record->bast)
+                                        ? Storage::disk('local')->temporaryUrl($record->photo_path, now()->addMinutes(5))
+                                        : null)->openUrlInNewTab(),
+                        ]),
+                ]),
             Section::make('Para Pihak')->columnSpanFull()->columns(2)->schema([
                 TextEntry::make('handoverBy.name')->label('Pihak yang Menyerahkan'),
                 TextEntry::make('client.name')->label('Klien'),

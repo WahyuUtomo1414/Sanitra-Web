@@ -14,7 +14,8 @@ class BastPdfDataService
     /** @return array<string, mixed> */
     public function execute(TransBast $bast): array
     {
-        $bast->load(['reference.company.picEmployee', 'client', 'handoverBy', 'stage']);
+        $bast->load(['reference.company.picEmployee', 'client', 'handoverBy', 'stage', 'status', 'items']);
+        BastDocument::ensureComplete($bast, 'PDF hanya dapat dicetak setelah semua butir wajib terisi.');
         $project = $bast->reference;
 
         if (! $project instanceof TransProjectHd) {
@@ -33,6 +34,7 @@ class BastPdfDataService
             'dayName' => $date->translatedFormat('l'),
             'dateText' => $date->translatedFormat('d F Y'),
             'period' => $period !== '' ? $period : '-',
+            'title' => $bast->document_title ?: 'Berita Acara Serah Terima Pekerjaan',
         ];
     }
 }

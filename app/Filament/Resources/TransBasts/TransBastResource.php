@@ -79,13 +79,14 @@ class TransBastResource extends Resource
             fn (Builder $project): Builder => ProjectCompanyScope::apply($project));
     }
 
+    /** BAST dapat diubah, diisi, dan dihapus selama belum ditandatangani (Draft atau Lengkap). */
     public static function canEdit(Model $record): bool
     {
-        return $record->status?->code === BastStatus::Draft->value && parent::canEdit($record);
+        return $record->status?->code !== BastStatus::Signed->value && parent::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return $record->status?->code === BastStatus::Draft->value && parent::canDelete($record);
+        return $record->status?->code !== BastStatus::Signed->value && parent::canDelete($record);
     }
 }

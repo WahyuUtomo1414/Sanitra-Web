@@ -22,11 +22,33 @@ final class BastDocument
             ->where('code', $status->value)->where('active', true)->firstOrFail()->id;
     }
 
-    public static function ensureDraft(TransBast $bast): void
+    public static function isSigned(TransBast $bast): bool
     {
-        if ($bast->status?->code !== BastStatus::Draft->value) {
+        return $bast->status?->code === BastStatus::Signed->value;
+    }
+
+    /** BAST dapat diubah, diisi, dan dihapus selama belum ditandatangani (Draft atau Lengkap). */
+    public static function ensureNotSigned(TransBast $bast): void
+    {
+        if (self::isSigned($bast)) {
             throw new DomainException('BAST yang sudah ditandatangani tidak dapat diubah.');
         }
+    }
+
+    /** PDF dan unggah dokumen bertanda tangan hanya setelah semua butir wajib terisi. */
+    public static function ensureComplete(TransBast $bast, string $message): void
+    {
+        if ($bast->status?->code === BastStatus::Draft->value) {
+            throw new DomainException($message);
+        }
+    }
+
+    /**
+     * Folder foto butir per dokumen; dipakai FileUpload dan pemeriksaan path di service.
+     */
+    public static function photoDirectory(TransBast $bast): string
+    {
+        return 'documents/bast/'.$bast->getKey().'/items';
     }
 
     /**

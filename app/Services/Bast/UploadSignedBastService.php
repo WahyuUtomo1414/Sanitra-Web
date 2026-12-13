@@ -14,7 +14,8 @@ class UploadSignedBastService
     {
         return DB::transaction(function () use ($bast, $signedFilePath): TransBast {
             $bast = TransBast::query()->with('status')->lockForUpdate()->findOrFail($bast->id);
-            BastDocument::ensureDraft($bast);
+            BastDocument::ensureNotSigned($bast);
+            BastDocument::ensureComplete($bast, 'Dokumen bertanda tangan hanya dapat diunggah setelah semua butir wajib terisi.');
 
             if (dirname($signedFilePath) !== 'documents/bast/'.$bast->id
                 || ! Storage::disk('local')->exists($signedFilePath)) {
