@@ -5,11 +5,12 @@ import { E2E_BASE_URL, approvedOrder, createProject, openTab, rolePage, rowWith 
 import { submitCreate } from '../helpers/quotation-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
 import {
-  BAST_TEMPLATES, KONSULTAN_ITEMS, answerItems, downloadName, itemRow, openCreateBast, uploadSigned,
+  BAST_TEMPLATES, KONSULTAN_ITEMS, answerItems, chooseKind, createBast, downloadName, fillBastForm, itemCards, itemQuestions,
+  itemRow, openCreateBast, uploadSigned,
 } from '../helpers/bast-helpers';
 
 // BAST project Konsultan versi SRS (docs/task/bast/README.md): tahap dan template wajib, butir Ya/Tidak, Draft →
-// Lengkap → Ditandatangani. BAST Konstruksi ada di flows/konstruksi/bast.spec.ts, master template di
+// Lengkap → Ditandatangani. Ditambah BAST Langsung (tanpa template, langsung Lengkap) dan isi butir di layar HP. BAST Konstruksi ada di flows/konstruksi/bast.spec.ts, master template di
 // flows/umum/bast-template.spec.ts. Ditulis ulang 13 Desember 2026.
 test.describe('BAST Konsultan', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium-teknis'));
@@ -73,7 +74,7 @@ test.describe('BAST Konsultan', () => {
       await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue('Public Hearing');
       await submitCreate(page);
 
-      // Setelah dibuat langsung ke halaman Ubah dengan butir template dalam bentuk tabel.
+      // Setelah dibuat langsung ke halaman Ubah dengan butir template, satu kartu per butir.
       await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
       const bast = page.url().replace(/\/edit$/, '');
       for (const question of KONSULTAN_ITEMS) {
@@ -95,10 +96,12 @@ test.describe('BAST Konsultan', () => {
       // Semua butir wajib terjawab (Tidak juga dihitung terjawab): Lengkap.
       await answerItems(page, bast, { [KONSULTAN_ITEMS[1]]: { answer: 'Tidak', notes: 'Revisi laporan menyusul.' } });
       await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
-      const viewTable = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) });
-      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[0] })).toContainText('Ya');
-      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[1] })).toContainText('Tidak');
-      await expect(viewTable.getByRole('row').filter({ hasText: KONSULTAN_ITEMS[1] })).toContainText('Revisi laporan menyusul.');
+      // Halaman Lihat menampilkan butir sebagai kartu (nyaman di HP).
+      const viewItem = (question: string) => page.locator('.fi-in-repeatable-item').filter({ hasText: question });
+      await expect(page.getByText('Dengan Pemeriksaan', { exact: true })).toBeVisible();
+      await expect(viewItem(KONSULTAN_ITEMS[0])).toContainText('Ya');
+      await expect(viewItem(KONSULTAN_ITEMS[1])).toContainText('Tidak');
+      await expect(viewItem(KONSULTAN_ITEMS[1])).toContainText('Revisi laporan menyusul.');
       expect(await downloadName(page, 'Download PDF')).toMatch(/^BAST-.*\.pdf$/);
 
       await uploadSigned(page, bast);
@@ -114,6 +117,88 @@ test.describe('BAST Konsultan', () => {
       await expect(page.getByText('Berjalan', { exact: true }).first()).toBeVisible();
       await openTab(page, 'BAST');
       await expect(rowWith(page, 'Public Hearing')).toContainText('Ditandatangani');
+    } finally {
+      await Promise.all([marketing, ppic].map((role) => role.context().close()));
+    }
+  });
+
+  test('BAST Langsung: tanpa template dan butir, langsung Lengkap, cetak, unggah, terkunci', async ({ browser, page }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: ROLES.ppic.storageStatePath })
+      .then((context) => context.newPage());
+
+    try {
+      const order = await approvedOrder(marketing);
+      const project = await createProject(ppic, order.url);
+
+      // Bawaan Dengan Pemeriksaan; memilih Langsung menyembunyikan template.
+      await openCreateBast(page, project);
+      await expect(page.getByRole('radio', { name: 'Dengan Pemeriksaan' })).toBeChecked();
+      await expect(selectField(page, 'Template BAST')).toBeVisible();
+      await chooseKind(page, 'Langsung');
+      await expect(page.getByText('Tanpa butir, langsung Lengkap')).toBeVisible();
+      await expect(selectField(page, 'Template BAST')).toHaveCount(0);
+
+      // Tahap tetap wajib untuk BAST Langsung.
+      await fillBastForm(page, { handoverBy: EMPLOYEES.teknisKonsultan });
+      await submitCreate(page);
+      await expect(page.getByText('Tahap Pekerjaan wajib diisi.').first()).toBeVisible();
+
+      await selectOption(page, 'Tahap Pekerjaan', 'Public Hearing');
+      await submitCreate(page);
+
+      // Tersimpan langsung Lengkap dan membuka halaman Lihat; tanpa butir dan tanpa Cetak Form Isian.
+      await expect(page).toHaveURL(/\/basts\/\d+$/);
+      const bast = page.url();
+      await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Langsung', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Butir Pemeriksaan' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Cetak Form Isian' })).toHaveCount(0);
+      expect(await downloadName(page, 'Download PDF')).toMatch(/^BAST-.*\.pdf$/);
+
+      // Daftar BAST menampilkan badge jenis.
+      const code = (await page.title()).match(/BAST\/\d{2}\/\d{2}\/\d{4,}/)?.[0] ?? '';
+      expect(code).toMatch(/^BAST\//);
+      await page.goto('/dashboard/basts');
+      await expect(rowWith(page, code)).toContainText('Langsung');
+
+      await uploadSigned(page, bast);
+      await expect(page.getByRole('link', { name: 'Ubah', exact: true })).toBeHidden();
+      expect((await page.goto(bast + '/edit'))?.status()).toBe(403);
+    } finally {
+      await Promise.all([marketing, ppic].map((role) => role.context().close()));
+    }
+  });
+
+  test('isi butir nyaman di layar HP: kartu per butir tanpa geser ke samping', async ({ browser, page }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: ROLES.ppic.storageStatePath })
+      .then((context) => context.newPage());
+
+    try {
+      const order = await approvedOrder(marketing);
+      const project = await createProject(ppic, order.url);
+      const bast = await createBast(page, project, {
+        stage: 'Public Hearing', template: BAST_TEMPLATES.konsultan, handoverBy: EMPLOYEES.teknisKonsultan,
+      });
+
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(bast + '/edit');
+      await expect(itemCards(page)).toHaveCount(KONSULTAN_ITEMS.length);
+      // Pertanyaan tampil utuh (turun baris), tidak terpotong.
+      expect(await itemQuestions(page)).toEqual([...KONSULTAN_ITEMS]);
+      // Halaman tidak melebar melewati layar.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+      // Tombol jawaban cukup besar untuk jari.
+      const yes = itemRow(page, KONSULTAN_ITEMS[0]).getByRole('button', { name: 'Ya', exact: true });
+      expect((await yes.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(32);
+
+      await answerItems(page, bast, {
+        [KONSULTAN_ITEMS[0]]: { answer: 'Ya' },
+        [KONSULTAN_ITEMS[1]]: { answer: 'Ya', notes: 'Diisi dari HP.' },
+      });
+      await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     } finally {
       await Promise.all([marketing, ppic].map((role) => role.context().close()));
     }

@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import type { RoleKey } from '../../fixtures/roles';
 import { selectField, selectOption } from '../../resources/master-resource';
-import { BAST_TEMPLATES, completeBast, fillBastForm, openCreateBast, uploadSigned } from '../helpers/bast-helpers';
+import { BAST_TEMPLATES, completeBast, fillBastForm, itemQuestions, openCreateBast, uploadSigned } from '../helpers/bast-helpers';
 import { addDays, chooseFullDate } from '../helpers/konstruksi-helpers';
 import { infolistEntry, submitModal } from '../helpers/konsultan-helpers';
 import { openTab, rolePage, rowWith } from '../helpers/project-helpers';
@@ -210,14 +210,8 @@ export async function signedBast(page: Page, projectUrl: string, stage: string, 
   await submitCreate(page);
   await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
   const bast = page.url().replace(/\/edit$/, '');
-  const questions = await itemsOf(page);
+  const questions = await itemQuestions(page);
   await completeBast(page, bast, questions);
   await uploadSigned(page, bast);
 }
 
-/** Teks semua butir pada tabel butir halaman Ubah BAST. */
-async function itemsOf(page: Page): Promise<string[]> {
-  const cells = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) })
-    .locator('tbody tr td:nth-child(2)');
-  return (await cells.allInnerTexts()).map((text) => text.replace(/\s*\*\s*$/, '').trim());
-}

@@ -27,6 +27,8 @@ export const SIGNED_BAST_PDF = {
 };
 
 export type BastInput = {
+  /** Jenis BAST; bawaan Dengan Pemeriksaan. */
+  kind?: 'Dengan Pemeriksaan' | 'Langsung';
   stage?: string;
   template?: string;
   workName?: string;
@@ -44,6 +46,9 @@ export async function openCreateBast(page: Page, projectUrl: string): Promise<vo
 
 /** Isi form Buat BAST yang sudah terbuka. Tahap mengisi nama pekerjaan, jadi nama pekerjaan diisi sesudahnya. */
 export async function fillBastForm(page: Page, input: BastInput): Promise<void> {
+  if (input.kind !== undefined) {
+    await chooseKind(page, input.kind);
+  }
   if (input.stage !== undefined) {
     await selectOption(page, 'Tahap Pekerjaan', input.stage);
     await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(input.stage);
@@ -59,11 +64,25 @@ export async function fillBastForm(page: Page, input: BastInput): Promise<void> 
   await page.getByRole('textbox', { name: 'Nama Penerima' }).fill(input.receiver ?? 'Rina Wibawa');
 }
 
-/** Buat BAST lalu kembalikan URL halaman Lihat. Setelah dibuat, aplikasi membuka halaman Ubah untuk mengisi butir. */
+/** Pilih Jenis BAST di form Buat; tombol pilihan berupa radio berlabel. */
+export async function chooseKind(page: Page, kind: NonNullable<BastInput['kind']>): Promise<void> {
+  await page.locator('label').filter({ hasText: new RegExp(`^\\s*${kind}\\s*$`) }).click();
+  await expect(page.getByRole('radio', { name: kind })).toBeChecked();
+}
+
+/**
+ * Buat BAST lalu kembalikan URL halaman Lihat. Dengan Pemeriksaan: aplikasi membuka halaman Ubah untuk mengisi butir
+ * dan status Draft. Langsung: aplikasi membuka halaman Lihat dan status langsung Lengkap.
+ */
 export async function createBast(page: Page, projectUrl: string, input: BastInput): Promise<string> {
   await openCreateBast(page, projectUrl);
   await fillBastForm(page, input);
   await submitCreate(page);
+  if (input.kind === 'Langsung') {
+    await expect(page).toHaveURL(/\/basts\/\d+$/);
+    await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+    return page.url();
+  }
   await expect(page).toHaveURL(/\/basts\/\d+\/edit$/);
   const view = page.url().replace(/\/edit$/, '');
   await page.goto(view);
@@ -71,10 +90,20 @@ export async function createBast(page: Page, projectUrl: string, input: BastInpu
   return view;
 }
 
-/** Baris butir di tabel Butir Pemeriksaan halaman Ubah BAST. */
+/** Kartu butir di bagian Butir Pemeriksaan halaman Ubah BAST (satu kartu per butir). */
 export function itemRow(page: Page, question: string): Locator {
-  return page.locator('section').filter({ has: page.getByRole('heading', { name: 'Butir Pemeriksaan' }) })
-    .locator('tbody tr').filter({ hasText: question });
+  return itemCards(page).filter({ hasText: question });
+}
+
+/** Semua kartu butir di halaman Ubah BAST. */
+export function itemCards(page: Page): Locator {
+  return page.locator('.fi-fo-repeater-item');
+}
+
+/** Teks pertanyaan semua butir di halaman Ubah BAST, tanpa tanda wajib. */
+export async function itemQuestions(page: Page): Promise<string[]> {
+  return (await itemCards(page).locator('.fi-in-entry-content').allInnerTexts())
+    .map((text) => text.replace(/^\d+\.\s*/, '').replace(/\s*\*\s*$/, '').trim());
 }
 
 /** Jawab butir di halaman Ubah BAST lalu simpan. Butir yang tidak disebut dibiarkan. */
