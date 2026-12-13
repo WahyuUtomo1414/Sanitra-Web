@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('code', 50);
             $table->string('name', 128);
+            $table->string('category', 32)->nullable();
             $table->foreignId('company_id')->nullable()->constrained('ms_company');
             $this->addAuditColumns($table);
         });

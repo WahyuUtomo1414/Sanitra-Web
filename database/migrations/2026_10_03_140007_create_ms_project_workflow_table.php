@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('name', 255);
             $table->unsignedInteger('sequence');
             $table->text('description')->nullable();
+            $table->json('work_detail')->nullable();
             $table->unsignedTinyInteger('progress_weight');
             $this->addAuditColumns($table);
 
