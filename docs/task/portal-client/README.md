@@ -1,6 +1,6 @@
 # Portal Client (monitoring progres untuk klien)
 
-Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Belum dikerjakan.** Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
+Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Belum dikerjakan;** sudah dipecah menjadi task di §8. Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
 
 ## 1. Latar belakang
 
@@ -89,7 +89,27 @@ Di `MsClientResource`, tab baru **Akun Portal**:
 | Test E2E keamanan dan alur, perbaikan | 1 |
 | **Total** | **5 hari kerja** |
 
-## 8. Pertanyaan terbuka
+## 8. Daftar task
+
+Dipecah 15 Desember 2026. Kerjakan berurutan: 01–02 adalah pagar keamanan dan harus selesai sebelum halaman portal dibuat; 04 didahulukan agar 05–09 bisa diuji dengan akun sungguhan. Setiap task bisa diuji sendiri. Aturan umum di [task/README.md](../README.md) berlaku: tanpa PHPUnit, E2E hanya Playwright, `migrate` dijalankan pemilik project.
+
+| No | File | Isi | Rujukan | Hari | Status |
+| --- | --- | --- | --- | --- | --- |
+| 01 | [01-struktur-data.md](01-struktur-data.md) | Kolom `users.client_id`, `users.active`, role `Client`, relasi model | §3.1, P2, P6 | 0,5 | Belum |
+| 02 | [02-akses-dan-scope.md](02-akses-dan-scope.md) | `canAccessPanel` per panel, `ClientPortalProjectScope`, audit pemakaian `employee` | §3.2, §4, P1, P3, P7 | 0,5 | Belum |
+| 03 | [03-panel-portal.md](03-panel-portal.md) | Panel Filament `client` di `/portal`: login, tampilan HP, navigasi | P1, P2, Q3 | 0,5 | Belum |
+| 04 | [04-akun-portal.md](04-akun-portal.md) | Service dan relation manager Akun Portal di halaman Klien, permission | §5, P4, P5, P8 | 0,5 | Belum |
+| 05 | [05-beranda-daftar-project.md](05-beranda-daftar-project.md) | Beranda kartu project dan Daftar Project | §4, P3, P6, P7 | 0,5 | Belum |
+| 06 | [06-detail-konsultan.md](06-detail-konsultan.md) | Halaman Lihat project, bagian Konsultan, 404 untuk project lain | §4, Q1, Q2 | 0,5 | Belum |
+| 07 | [07-detail-konstruksi.md](07-detail-konstruksi.md) | Gantt, Kurva S, PDF Kurva S, tahap bertingkat | §4, Q1 | 1 | Belum |
+| 08 | [08-dokumen-bast.md](08-dokumen-bast.md) | Unduh BAST Signed lewat `/berkas?path=` | §4 | 0,25 | Belum |
+| 09 | [09-profil.md](09-profil.md) | Ganti nama dan password | §4, P8 | 0,25 | Belum |
+| 10 | [10-testing-e2e.md](10-testing-e2e.md) | E2E akun, alur, keamanan, regresi | §6 | 1 | Belum |
+| 11 | [11-uat-penutup.md](11-uat-penutup.md) | Skenario di file UAT gabungan, keputusan Q1–Q3, docs modul | P9, §9 | — | Belum |
+
+Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dihitung terpisah. Migration task 01 mengikuti [database.md §6](../../teknis/database.md): dilebur ke file create bila perapian migration (branch `claude/unruffled-fermi-3ea8a6`) sudah di-merge dan semua database akan dibuat ulang, selain itu migration baru.
+
+## 9. Pertanyaan terbuka
 
 | No | Pertanyaan | Usulan |
 | --- | --- | --- |
