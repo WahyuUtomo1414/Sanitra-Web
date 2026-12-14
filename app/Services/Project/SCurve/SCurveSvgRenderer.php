@@ -20,7 +20,8 @@ class SCurveSvgRenderer
 
     private const PAD_BOTTOM = 40;
 
-    public function render(SCurveResult $result): string
+    /** `$showIssues` = false untuk Portal Client: periode kendala adalah catatan internal. */
+    public function render(SCurveResult $result, bool $showIssues = true): string
     {
         $weeks = $result->weeks;
         $count = count($weeks);
@@ -34,7 +35,7 @@ class SCurveSvgRenderer
         $svg = [sprintf('<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%2$d" viewBox="0 0 %1$d %2$d">', self::WIDTH, self::HEIGHT)];
 
         foreach ($weeks as $index => $week) {
-            if ($week->hasIssue) {
+            if ($showIssues && $week->hasIssue) {
                 $svg[] = sprintf('<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="#f59e0b" fill-opacity="0.15"/>',
                     self::PAD_LEFT + $slot * $index, self::PAD_TOP, $slot, $plotHeight);
             }
@@ -81,8 +82,10 @@ class SCurveSvgRenderer
         $svg[] = sprintf('<text x="%d" y="%d" font-size="10" fill="#374151">Rencana</text>', self::PAD_LEFT + 30, $legendY);
         $svg[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#16a34a" stroke-width="2.5"/>', self::PAD_LEFT + 100, $legendY - 4, self::PAD_LEFT + 124, $legendY - 4);
         $svg[] = sprintf('<text x="%d" y="%d" font-size="10" fill="#374151">Realisasi</text>', self::PAD_LEFT + 130, $legendY);
-        $svg[] = sprintf('<rect x="%d" y="%d" width="16" height="10" fill="#f59e0b" fill-opacity="0.3"/>', self::PAD_LEFT + 210, $legendY - 9);
-        $svg[] = sprintf('<text x="%d" y="%d" font-size="10" fill="#374151">Periode kendala</text>', self::PAD_LEFT + 232, $legendY);
+        if ($showIssues) {
+            $svg[] = sprintf('<rect x="%d" y="%d" width="16" height="10" fill="#f59e0b" fill-opacity="0.3"/>', self::PAD_LEFT + 210, $legendY - 9);
+            $svg[] = sprintf('<text x="%d" y="%d" font-size="10" fill="#374151">Periode kendala</text>', self::PAD_LEFT + 232, $legendY);
+        }
 
         $svg[] = '</svg>';
 
@@ -90,8 +93,8 @@ class SCurveSvgRenderer
     }
 
     /** Data URI untuk tag img di template PDF. */
-    public function dataUri(SCurveResult $result): string
+    public function dataUri(SCurveResult $result, bool $showIssues = true): string
     {
-        return 'data:image/svg+xml;base64,'.base64_encode($this->render($result));
+        return 'data:image/svg+xml;base64,'.base64_encode($this->render($result, $showIssues));
     }
 }

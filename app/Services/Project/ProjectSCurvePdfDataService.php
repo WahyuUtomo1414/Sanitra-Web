@@ -18,8 +18,13 @@ class ProjectSCurvePdfDataService
         private PdfDocumentDataService $document,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function execute(TransProjectHd $project): array
+    /**
+     * `$forClient` = true untuk unduhan Portal Client: periode dan daftar kendala tidak ditampilkan
+     * (docs/task/portal-client/07-detail-konstruksi.md).
+     *
+     * @return array<string, mixed>
+     */
+    public function execute(TransProjectHd $project, bool $forClient = false): array
     {
         $result = $this->build->execute($project);
         $project->load(['company.picEmployee', 'client', 'picEmployee', 'finalPlanning.finalizedBy']);
@@ -29,7 +34,8 @@ class ProjectSCurvePdfDataService
             'project' => $project,
             'planning' => $project->finalPlanning,
             'result' => $result,
-            'chart' => $this->svg->dataUri($result),
+            'chart' => $this->svg->dataUri($result, showIssues: ! $forClient),
+            'hideIssues' => $forClient,
             'printedAt' => now()->locale('id')->translatedFormat('d F Y H:i'),
             'percent' => fn (?float $value): string => $value === null ? '—' : number_format($value, 2, ',', '.').'%',
             'signedPercent' => fn (?float $value): string => $value === null ? '—' : ($value > 0 ? '+' : ($value < 0 ? '-' : '')).number_format(abs($value), 2, ',', '.').'%',

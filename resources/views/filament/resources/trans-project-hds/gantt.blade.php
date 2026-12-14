@@ -6,6 +6,7 @@
     $withActionModals: render wadah modal aksi Filament. Halaman ber-tabel hanya merender wadah itu di dalam tabel,
     sehingga saat tampilan Gantt aktif (tabel tidak dirender) modal menu ⋯ dan header butuh wadah ini.
     Di detail project dipakai tanpa parameter tambahan (mode baca, bar Realisasi).
+    $hideIssues: Portal Client, legenda kendala tidak ditampilkan (kendala adalah catatan internal).
 --}}
 @php
     $gantt ??= null;
@@ -13,6 +14,7 @@
     $editableDates ??= false;
     $deletableIds ??= null;
     $withActionModals ??= false;
+    $hideIssues ??= false;
     $weightLabel = fn (float $weight): string => \Illuminate\Support\Number::format($weight, maxPrecision: 2, locale: 'id').'%';
     $dateLabel = fn (?string $date, string $format = 'd M Y'): string => $date ? \Illuminate\Support\Carbon::parse($date)->translatedFormat($format) : '—';
 @endphp
@@ -73,7 +75,9 @@
                 @if ($editableDates && $unscheduled > 0)
                     <span><i class="is-empty"></i> Belum dijadwalkan</span>
                 @endif
-                <span><i class="is-issue"></i> Kendala terbuka</span>
+                @unless ($hideIssues)
+                    <span><i class="is-issue"></i> Kendala terbuka</span>
+                @endunless
             </span>
             <div class="sanitra-gantt-scale" role="group" aria-label="Skala">
                 @foreach (['day' => 'Hari', 'week' => 'Minggu', 'month' => 'Bulan'] as $value => $label)

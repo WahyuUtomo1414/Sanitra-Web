@@ -225,7 +225,11 @@
 
                 <!-- Footer Kanan -->
                 <div class="fi-auth-helper-note">
-                    Sistem Internal PT Sanitra Sapta Utama &bull; Mengalami kendala? Hubungi tim IT/Admin.
+                    @if (filament()->getId() === 'client')
+                        Portal Klien PT Sanitra Sapta Utama &bull; Lupa password? Hubungi Marketing atau PPIC Sanitra.
+                    @else
+                        Sistem Internal PT Sanitra Sapta Utama &bull; Mengalami kendala? Hubungi tim IT/Admin.
+                    @endif
                 </div>
             </div>
         </div>

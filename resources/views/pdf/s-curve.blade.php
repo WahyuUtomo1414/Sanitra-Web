@@ -62,7 +62,7 @@
         </tr></thead>
         <tbody>
             @foreach ($result->weeks as $week)
-                <tr class="{{ $week->isCurrent ? 'current' : '' }} {{ $week->hasIssue ? 'issue' : '' }}">
+                <tr class="{{ $week->isCurrent ? 'current' : '' }} {{ $week->hasIssue && ! ($hideIssues ?? false) ? 'issue' : '' }}">
                     <td class="wk">{{ $week->label() }}{{ $week->isCurrent ? ' (kini)' : '' }}</td>
                     <td class="nowrap">{{ $week->period() }}</td>
                     <td class="right">{{ $percent($week->plannedWeekly) }}</td>
@@ -70,13 +70,13 @@
                     <td class="right">{{ $percent($week->actualWeekly) }}</td>
                     <td class="right">{{ $percent($week->actualCumulative) }}</td>
                     <td class="right {{ ($week->deviation ?? 0) < 0 ? 'neg' : (($week->deviation ?? 0) > 0 ? 'pos' : '') }}">{{ $signedPercent($week->deviation) }}</td>
-                    <td>{{ $week->hasIssue ? 'Terkendala' : '' }}</td>
+                    <td>{{ $week->hasIssue && ! ($hideIssues ?? false) ? 'Terkendala' : '' }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    @if ($result->issues !== [])
+    @if (! ($hideIssues ?? false) && $result->issues !== [])
         <div style="margin-top: 12px; font-weight: bold;">Kendala project</div>
         <table class="lines sc-weeks">
             <thead><tr><th>Mulai</th><th>Selesai</th><th class="right">Lama</th><th>Uraian</th><th>Tahap terkait</th></tr></thead>
