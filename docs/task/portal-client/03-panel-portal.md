@@ -41,3 +41,10 @@ Panel Filament kedua yang terpisah total dari `dashboard`: resource, widget, dan
 - `php artisan route:list --path=portal`.
 - Buka `/portal` di browser lebar dan 375×812.
 - Coba login akun internal di `/portal` dan akun portal di `/dashboard`: keduanya ditolak (task 02).
+
+## Hasil (15 Desember 2026)
+
+- `app/Providers/Filament/ClientPanelProvider.php` (id `client`, path `portal`), didaftarkan di `bootstrap/providers.php`. Login `App\Filament\Client\Pages\Auth\Login` memakai layout login internal; catatan kaki berganti "Portal Klien … Lupa password? Hubungi Marketing atau PPIC Sanitra." bila panel `client`.
+- Navigasi sidebar (Beranda, Project, menu Profil di avatar). `topNavigation()` sempat dicoba tetapi logo menimpa menu, jadi kembali ke sidebar yang di HP otomatis jadi menu geser.
+- Tanpa Shield, tanpa registrasi, tanpa reset password email (P8). Render hook tema dan script Gantt ikut dipasang.
+- Diuji di server SQLite sementara: `route:list --path=portal` hanya 6 route portal; login akun portal berhasil.

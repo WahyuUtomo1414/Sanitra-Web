@@ -34,3 +34,10 @@ Halaman Lihat ini juga dipakai task 07 (Konstruksi) dan 08 (dokumen); task ini m
 - Bandingkan dengan halaman Lihat project internal untuk project yang sama.
 - Coba ganti ID di URL ke project klien lain dan ke project Support Service klien sendiri: keduanya 404.
 - E2E task 10 butir 4.
+
+## Hasil (15 Desember 2026)
+
+- `ViewProject` mencari record lewat `ClientPortalProjectScope::findProjectOrFail()`; `ProjectInfolist` portal ditulis baru. Isi: nomor, nama, tipe, PIC Sanitra (nama saja, Q2), tanggal, progres, status; bagian Tahap Pekerjaan berbentuk kartu (`filament/client/project-stages.blade.php`) dari `BuildClientPortalProjectService::stages()`.
+- Tidak ditampilkan: SO, perusahaan, catatan, kendala, log monitoring, termin/invoice (Q1).
+- Diuji: `/portal/projects/{id}` untuk project Support Service dan ID yang tidak ada → 404.
+- **Belum dicek:** project Konsultan sungguhan (data demo hanya Konstruksi); dicek di task 10.

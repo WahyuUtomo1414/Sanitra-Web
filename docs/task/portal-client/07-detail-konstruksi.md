@@ -36,3 +36,9 @@ Klien Konstruksi melihat Gantt, Kurva S (rencana vs realisasi), dan tahap bertin
 - Buka project Konstruksi yang sama berdampingan di `/dashboard` dan `/portal`, bandingkan angka.
 - Uji di Chromium dan WebKit (klien bisa memakai iPhone).
 - E2E task 10 butir 2.
+
+## Hasil (15 Desember 2026)
+
+- Ringkasan Kurva S (rencana, realisasi, deviasi, tanpa termin), grafik `ClientProjectSCurveChart` (turunan `ProjectSCurveChart` tanpa dataset "Periode kendala") di bawah ringkasan, Gantt memakai view internal dalam mode baca dengan penanda kendala dibuang (`BuildClientPortalProjectService::gantt()` dan parameter baru `$hideIssues` di `gantt.blade.php`), dibungkus kontainer yang bisa digeser.
+- Tombol **Unduh PDF Kurva S**: cek scope lagi, lalu `ProjectSCurvePdfDataService::execute($project, forClient: true)`. Versi portal tanpa tabel "Kendala project", tanpa keterangan "Terkendala", dan SVG tanpa arsiran/legenda kendala (`SCurveSvgRenderer` dapat parameter `$showIssues`). PDF internal tidak berubah.
+- Diuji di server SQLite dengan `DemoKonstruksiSeeder`: Gantt, ringkasan (rencana 66,87%, realisasi 53,33%, deviasi −13,54%), dan grafik tampil; PDF portal ter-render (`%PDF-`) tanpa bagian kendala, PDF internal tetap memuatnya.

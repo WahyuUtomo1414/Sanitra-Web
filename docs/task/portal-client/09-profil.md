@@ -30,3 +30,8 @@ Karena password awal diserahkan langsung oleh Marketing/PPIC (P8), klien harus b
 
 - Manual di `/portal/profile` dengan akun portal.
 - E2E task 10 (ganti password lalu login ulang).
+
+## Hasil (15 Desember 2026)
+
+- `App\Filament\Client\Pages\Auth\EditProfile` (`->profile(..., isSimple: false)`): nama, email terkunci dengan keterangan, password baru + konfirmasi + password saat ini. Log `portal_profile_updated` tanpa nilai password.
+- Diuji: ganti password lewat UI → password baru cocok, password lama ditolak; email tidak berubah.

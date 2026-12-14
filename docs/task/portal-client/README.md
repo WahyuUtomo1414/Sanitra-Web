@@ -1,6 +1,6 @@
 # Portal Client (monitoring progres untuk klien)
 
-Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Belum dikerjakan;** sudah dipecah menjadi task di §8. Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
+Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Sedang dikerjakan** (task 01–09 selesai di kode 15 Desember 2026, branch `claude/wizardly-turing-35bef3`); daftar dan log progres di §8. Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
 
 ## 1. Latar belakang
 
@@ -95,19 +95,31 @@ Dipecah 15 Desember 2026. Kerjakan berurutan: 01–02 adalah pagar keamanan dan 
 
 | No | File | Isi | Rujukan | Hari | Status |
 | --- | --- | --- | --- | --- | --- |
-| 01 | [01-struktur-data.md](01-struktur-data.md) | Kolom `users.client_id`, `users.active`, role `Client`, relasi model | §3.1, P2, P6 | 0,5 | Belum |
-| 02 | [02-akses-dan-scope.md](02-akses-dan-scope.md) | `canAccessPanel` per panel, `ClientPortalProjectScope`, audit pemakaian `employee` | §3.2, §4, P1, P3, P7 | 0,5 | Belum |
-| 03 | [03-panel-portal.md](03-panel-portal.md) | Panel Filament `client` di `/portal`: login, tampilan HP, navigasi | P1, P2, Q3 | 0,5 | Belum |
-| 04 | [04-akun-portal.md](04-akun-portal.md) | Service dan relation manager Akun Portal di halaman Klien, permission | §5, P4, P5, P8 | 0,5 | Belum |
-| 05 | [05-beranda-daftar-project.md](05-beranda-daftar-project.md) | Beranda kartu project dan Daftar Project | §4, P3, P6, P7 | 0,5 | Belum |
-| 06 | [06-detail-konsultan.md](06-detail-konsultan.md) | Halaman Lihat project, bagian Konsultan, 404 untuk project lain | §4, Q1, Q2 | 0,5 | Belum |
-| 07 | [07-detail-konstruksi.md](07-detail-konstruksi.md) | Gantt, Kurva S, PDF Kurva S, tahap bertingkat | §4, Q1 | 1 | Belum |
-| 08 | [08-dokumen-bast.md](08-dokumen-bast.md) | Unduh BAST Signed lewat `/berkas?path=` | §4 | 0,25 | Belum |
-| 09 | [09-profil.md](09-profil.md) | Ganti nama dan password | §4, P8 | 0,25 | Belum |
+| 01 | [01-struktur-data.md](01-struktur-data.md) | Kolom `users.client_id`, `users.active`, role `Client`, relasi model | §3.1, P2, P6 | 0,5 | Selesai di kode, menunggu migrate |
+| 02 | [02-akses-dan-scope.md](02-akses-dan-scope.md) | `canAccessPanel` per panel, `ClientPortalProjectScope`, audit pemakaian `employee` | §3.2, §4, P1, P3, P7 | 0,5 | Selesai di kode, menunggu migrate |
+| 03 | [03-panel-portal.md](03-panel-portal.md) | Panel Filament `client` di `/portal`: login, tampilan HP, navigasi | P1, P2, Q3 | 0,5 | Selesai di kode, menunggu migrate |
+| 04 | [04-akun-portal.md](04-akun-portal.md) | Service dan relation manager Akun Portal di halaman Klien, permission | §5, P4, P5, P8 | 0,5 | Selesai di kode, menunggu migrate |
+| 05 | [05-beranda-daftar-project.md](05-beranda-daftar-project.md) | Beranda kartu project dan Daftar Project | §4, P3, P6, P7 | 0,5 | Selesai di kode, menunggu migrate |
+| 06 | [06-detail-konsultan.md](06-detail-konsultan.md) | Halaman Lihat project, bagian Konsultan, 404 untuk project lain | §4, Q1, Q2 | 0,5 | Selesai di kode, menunggu migrate |
+| 07 | [07-detail-konstruksi.md](07-detail-konstruksi.md) | Gantt, Kurva S, PDF Kurva S, tahap bertingkat | §4, Q1 | 1 | Selesai di kode, menunggu migrate |
+| 08 | [08-dokumen-bast.md](08-dokumen-bast.md) | Unduh BAST Signed lewat `/berkas?path=` | §4 | 0,25 | Selesai di kode, menunggu migrate |
+| 09 | [09-profil.md](09-profil.md) | Ganti nama dan password | §4, P8 | 0,25 | Selesai di kode, menunggu migrate |
 | 10 | [10-testing-e2e.md](10-testing-e2e.md) | E2E akun, alur, keamanan, regresi | §6 | 1 | Belum |
 | 11 | [11-uat-penutup.md](11-uat-penutup.md) | Skenario di file UAT gabungan, keputusan Q1–Q3, docs modul | P9, §9 | — | Belum |
 
 Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dihitung terpisah. Migration task 01 mengikuti [database.md §6](../../teknis/database.md): dilebur ke file create bila perapian migration (branch `claude/unruffled-fermi-3ea8a6`) sudah di-merge dan semua database akan dibuat ulang, selain itu migration baru.
+
+### Log progres
+
+| Tanggal | Yang selesai | Catatan |
+| --- | --- | --- |
+| 15 Des 2026 | Task 01–09 ditulis di branch `claude/wizardly-turing-35bef3` dan dicek manual di server SQLite sementara (`tests/e2e/start-server.sh` + `DemoKonstruksiSeeder`): login portal, beranda, detail Konstruksi (Gantt, Kurva S), PDF portal tanpa kendala, 404/403, profil, Buat Akun oleh Marketing, nonaktif saat sesi terbuka | Rincian di bagian "Hasil" tiap task. Belum: project Konsultan, BAST Signed, layar 375×812 (task 10) |
+
+**Yang masih menunggu (per 15 Des 2026):**
+
+1. Pemilik project: `php artisan migrate` dan `php artisan db:seed --class=RoleSeeder` di MySQL lokal. Sebelum itu halaman Klien dan Pengguna di lokal error karena `users.client_id` belum ada.
+2. Izin menjalankan E2E (task 10).
+3. Urutan rilis: perapian migration (branch `claude/unruffled-fermi-3ea8a6`) di-merge dulu, lalu branch ini, lalu deploy ke staging (`migrate` + `RoleSeeder` di staging) dan uji di sana. Migration portal adalah file baru, jadi tetap jalan di atas hasil perapian.
 
 ## 9. Pertanyaan terbuka
 

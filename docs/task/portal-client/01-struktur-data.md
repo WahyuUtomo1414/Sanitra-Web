@@ -61,3 +61,13 @@ Aturan "satu user tidak boleh punya `employee_id` dan `client_id` sekaligus" dij
 - `php -l` dan `vendor/bin/pint --dirty --format agent` pada file yang disentuh.
 - `php artisan migrate:status` dan `tinker` baca saja: `Schema::getColumnListing('users')` memuat `client_id`, `active`.
 - Server E2E (`tests/e2e/start-server.sh`, SQLite) bisa start: membuktikan migration jalan dari nol. Jangan `migrate:fresh` di MySQL lokal.
+
+## Hasil (15 Desember 2026)
+
+- Migration baru `2026_12_15_003228_add_client_portal_columns_to_users_table.php` (cara kedua di §1, karena perapian belum di-merge dan database lokal/staging sudah berjalan). `client_id` FK `ms_client` `restrictOnDelete`, `active` bawaan `true`.
+- `RoleName::Client`; `RoleSeeder` membuat role `Client` tanpa permission.
+- `User`: fillable `client_id`, `active`, cast `active`, relasi `client()`, `isPortalUser()`. `MsClient::portalUsers()`; `users.client_id` masuk `referencingColumns()` sehingga klien yang punya akun portal tidak bisa dihapus.
+- `UserFactory::portal(MsClient $client)`.
+- Form User tidak menampilkan role `Client`; daftar Pengguna tidak menampilkan akun portal (`UserResource::getEloquentQuery()`).
+- ERD diperbarui (`users.client_id`, `users.active`, relasi `ms_client → users`).
+- **Belum:** `php artisan migrate` dan `php artisan db:seed --class=RoleSeeder` di MySQL lokal dan staging (dijalankan pemilik project). Sebelum migrate, halaman Klien dan Pengguna di MySQL lokal akan error karena `users.client_id` belum ada.

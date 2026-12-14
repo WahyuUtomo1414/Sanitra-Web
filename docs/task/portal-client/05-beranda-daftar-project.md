@@ -49,3 +49,11 @@ Urutan: project berjalan dulu, lalu Selesai (P7), lalu terbaru.
 - Siapkan klien dengan project Konsultan, Konstruksi, Support Service, dan klien lain dengan project sendiri (seeder E2E atau data lokal).
 - Bandingkan progres di portal dengan halaman project internal.
 - E2E task 10 butir 2 dan 4.
+
+## Hasil (15 Desember 2026)
+
+- Beranda `App\Filament\Client\Pages\Dashboard` + widget `ClientProjectCards` (view `filament/client/widgets/project-cards.blade.php`, gaya ditulis di view karena panel tidak punya tema Vite). Penanda Terlambat/Sedikit terlambat dari deviasi Kurva S (sama dengan internal), hanya Konstruksi berjalan.
+- `ProjectResource` portal (List + View), query lewat `ClientPortalProjectScope`, tanpa create/edit/delete. Otorisasi memakai `getViewAnyAuthorizationResponse()`/`getViewAuthorizationResponse()` sendiri karena policy `TransProjectHd` internal menolak role Client (sempat 403).
+- Tabel: nomor, nama, tipe, status, progres, tanggal; filter status dan tipe; aksi Lihat.
+- Diuji: akun klien demo Konstruksi hanya melihat 1 project miliknya; project Support Service klien lain tidak muncul.
+- **Belum dicek:** tampilan 375×812 (dicek di task 10).

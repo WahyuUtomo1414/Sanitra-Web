@@ -57,3 +57,11 @@ Permission Shield baru (mis. `manage_client_portal_user`) untuk Marketing, PPIC,
 - Manual di browser dengan akun Marketing dan Finance.
 - Akun yang dibuat dipakai login di `/portal` (task 03).
 - E2E task 10 butir 1 dan 5.
+
+## Hasil (15 Desember 2026)
+
+- Service: `CreateClientPortalUserService` (cek P5 lewat `isEligible()`, email unik, role Client, log aktivitas), `ResetClientPortalPasswordService`, `SetClientPortalUserActiveService`, penjaga `ClientPortalUserGuard` (akun harus milik klien itu dan bukan akun karyawan).
+- `PortalUsersRelationManager` di `MsClientResource`: kolom nama, email, aktif, dibuat; aksi Buat Akun (dengan tombol password acak), Reset Password, Nonaktifkan/Aktifkan (dengan konfirmasi). Tanpa hapus.
+- Permission `ManagePortalUser:MsClient` (label di `config/filament-shield.php`) untuk Admin, Marketing, PPIC; Super Admin otomatis. `docs/teknis/hak-akses.md` diperbarui.
+- Log aktivitas: `portal_user_created`, `portal_password_reset`, `portal_user_activated`, `portal_user_deactivated` (tanpa nilai password).
+- Diuji di server SQLite: Marketing membuat akun lewat UI (notifikasi muncul); klien tanpa SO Open/project berjalan ditolak dengan pesan P5; nonaktifkan akun saat sesi portal terbuka → request berikutnya 403.

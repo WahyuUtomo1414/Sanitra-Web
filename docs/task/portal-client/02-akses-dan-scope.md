@@ -68,6 +68,9 @@ Catat hasil audit di bagian "Hasil" di bawah.
 - Sementara panel `client` belum ada, cek `canAccessPanel` lewat `tinker` baca saja dengan objek `Panel` tiruan, atau tunda uji panel sampai task 03.
 - E2E keamanan di task 10 butir 3–6 menguji ulang aturan ini.
 
-## Hasil
+## Hasil (15 Desember 2026)
 
-_(diisi saat dikerjakan)_
+- `User::canAccessPanel()` bercabang per panel: `dashboard` = aturan lama + `client_id` kosong; `client` = `client_id` terisi, `employee_id` kosong, `active`, role Client, klien aktif. Super Admin tidak otomatis masuk portal.
+- `App\Services\Client\ClientPortalProjectScope`: `apply()`, `projects()`, `findProjectOrFail()`; konstanta `CATEGORIES` (Konsultan, Konstruksi). User tanpa `client_id` → hasil kosong.
+- Audit `employee`: semua pemakaian (`ProjectCompanyScope`, `DailyReportGuard`, `StartDailyReportService`, `ServiceDailyReportPage`, `OperatorDailyReportsWidget`, form dan observer) hanya dipanggil dari panel `dashboard`, job, atau command, sehingga akun portal tidak pernah lewat di sana. Login dan ganti profil akun portal hanya menulis tabel `users` dan log aktivitas (dicek: berhasil).
+- Diuji di server SQLite: akun portal → `dashboard` ditolak, `client` diizinkan; Super Admin → `client` ditolak, `dashboard` diizinkan. Lewat browser: `/dashboard` dan `/dashboard/projects/3` → 403 untuk akun portal.

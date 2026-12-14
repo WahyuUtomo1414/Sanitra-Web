@@ -32,3 +32,8 @@ Di detail project, klien melihat dan mengunduh BAST berstatus **Signed** milik p
 - Siapkan project dengan satu BAST Signed dan satu Draft.
 - Salin tautan unduh, tunggu kedaluwarsa, buka lagi: ditolak.
 - E2E task 10 (tambahan butir 2).
+
+## Hasil (15 Desember 2026)
+
+- Bagian Dokumen BAST di detail project (`filament/client/project-documents.blade.php`) dari `BuildClientPortalProjectService::signedBasts()`: hanya BAST project itu, `client_id` sama, status Signed; tautan unduh sementara 5 menit (`Storage::disk('local')->temporaryUrl`, rute `/berkas?path=`) dengan pemeriksaan folder `documents/bast/{id}` seperti halaman BAST internal.
+- **Belum dicek:** data demo belum punya BAST Signed; tampilan "Belum ada dokumen" sudah dicek. Unduh BAST dicek di task 10.
