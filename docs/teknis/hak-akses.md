@@ -40,6 +40,12 @@ Admin tidak punya akses transaksi.
 
 Kelola berarti lihat, buat, ubah, hapus, dan pulihkan.
 
+Tab **Akun Portal** di halaman Klien (`ManagePortalUser:MsClient`): Super Admin, Admin, Marketing, dan PPIC membuat akun, reset password, dan menonaktifkan/mengaktifkan akun Portal Client. Finance dan Teknis tidak melihat tab ini.
+
+### Role Client (Portal Client, `/portal`)
+
+Role `Client` tidak punya permission apa pun dan tidak bisa masuk `/dashboard`. Akses portal diatur `User::canAccessPanel` (akun portal aktif, role Client, klien aktif) dan semua data lewat `App\Services\Client\ClientPortalProjectScope` (project milik klien itu, kategori Konsultan/Konstruksi). Super Admin tidak bisa masuk `/portal`. Rincian: [task/portal-client/](../task/portal-client/README.md).
+
 ## 4. Hanya Super Admin
 
 - `Close:TransSalesOrderHd`: menutup Sales Order secara manual.

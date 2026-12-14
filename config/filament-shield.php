@@ -272,6 +272,7 @@ return [
         'ClosePeriod:TransServiceContract' => 'Tutup Periode Layanan',
         'Fill:TransServiceDailyHd' => 'Isi Lembar Kerja Harian',
         'Verify:TransServiceDailyHd' => 'Verifikasi Lembar Kerja Harian',
+        'ManagePortalUser:MsClient' => 'Kelola Akun Portal Klien',
     ],
 
     /*

@@ -8,6 +8,7 @@ use App\Filament\Resources\MsClients\Pages\ListMsClients;
 use App\Filament\Resources\MsClients\Pages\ViewMsClient;
 use App\Filament\Resources\MsClients\RelationManagers\ContactsRelationManager;
 use App\Filament\Resources\MsClients\RelationManagers\DocumentsRelationManager;
+use App\Filament\Resources\MsClients\RelationManagers\PortalUsersRelationManager;
 use App\Filament\Resources\MsClients\Schemas\MsClientForm;
 use App\Filament\Resources\MsClients\Schemas\MsClientInfolist;
 use App\Filament\Resources\MsClients\Tables\MsClientsTable;
@@ -58,6 +59,7 @@ class MsClientResource extends Resource
         return [
             ContactsRelationManager::class,
             DocumentsRelationManager::class,
+            PortalUsersRelationManager::class,
         ];
     }
 
