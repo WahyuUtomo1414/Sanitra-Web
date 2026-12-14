@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Enums\RoleName;
 use App\Models\MsEmployee;
 use App\Models\User;
 use Filament\Forms\Components\CheckboxList;
@@ -66,7 +67,7 @@ class UserForm
                     CheckboxList::make('roles')
                         ->label('Role')
                         ->relationship('roles', 'name')
-                        ->options(fn () => Role::query()->whereNot('name', 'super_admin')->orderBy('name')->pluck('name', 'id'))
+                        ->options(fn () => Role::query()->whereNotIn('name', ['super_admin', RoleName::Client->value])->orderBy('name')->pluck('name', 'id'))
                         ->hidden(fn (?User $record): bool => (bool) $record?->hasRole('super_admin'))
                         ->required()
                         ->validationMessages(['required' => 'Pilih minimal satu role.'])

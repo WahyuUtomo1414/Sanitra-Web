@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\MsClient;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -40,6 +41,18 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Akun Portal Client milik klien tertentu (role Client diberikan pemanggil).
+     */
+    public function portal(MsClient $client): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'employee_id' => null,
+            'client_id' => $client->getKey(),
+            'active' => true,
         ]);
     }
 }

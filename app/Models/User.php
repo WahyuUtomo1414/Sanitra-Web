@@ -17,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'avatar', 'employee_id'])]
+#[Fillable(['name', 'email', 'password', 'avatar', 'employee_id', 'client_id', 'active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar
 {
@@ -25,11 +25,23 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     use HasFactory, HasRoles, Notifiable;
 
     /**
-     * Akun nonaktif ditolak (SRS 3.1): pengguna yang terhubung ke employee nonaktif atau terhapus tidak bisa masuk,
-     * dan sesi yang masih terbuka ditolak pada request berikutnya. Pengguna tanpa employee juga ditolak (L5); hanya
-     * Super Admin yang tetap bisa masuk tanpa employee agar pemilik tidak terkunci.
+     * Panel `dashboard`: akun nonaktif ditolak (SRS 3.1): pengguna yang terhubung ke employee nonaktif atau terhapus
+     * tidak bisa masuk, dan sesi yang masih terbuka ditolak pada request berikutnya. Pengguna tanpa employee juga
+     * ditolak (L5); hanya Super Admin yang tetap bisa masuk tanpa employee agar pemilik tidak terkunci. Akun Portal
+     * Client selalu ditolak di sini.
+     *
+     * Panel `client` (/portal): hanya akun portal aktif dengan role Client milik klien yang masih aktif. Super Admin
+     * tidak otomatis boleh (docs/task/portal-client/02-akses-dan-scope.md).
      */
     public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'client' => $this->canAccessClientPortal(),
+            default => $this->client_id === null && $this->canAccessInternalPanel(),
+        };
+    }
+
+    private function canAccessInternalPanel(): bool
     {
         if ($this->hasRole(RoleName::SuperAdmin->value)) {
             return true;
@@ -37,6 +49,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 
         // Akun tanpa data karyawan tidak boleh masuk (laporan analisa 6 Des, L5); karyawan nonaktif juga ditolak.
         return $this->employee_id !== null && $this->employee()->where('active', true)->exists();
+    }
+
+    private function canAccessClientPortal(): bool
+    {
+        return $this->client_id !== null
+            && $this->employee_id === null
+            && $this->active
+            && $this->hasRole(RoleName::Client->value)
+            && $this->client()->where('active', true)->exists();
     }
 
     public function getFilamentAvatarUrl(): ?string
@@ -56,11 +77,23 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'active' => 'boolean',
         ];
     }
 
     public function employee(): BelongsTo
     {
         return $this->belongsTo(MsEmployee::class, 'employee_id');
+    }
+
+    /** Klien pemilik akun Portal Client; kosong untuk akun internal. */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(MsClient::class, 'client_id');
+    }
+
+    public function isPortalUser(): bool
+    {
+        return $this->client_id !== null;
     }
 }

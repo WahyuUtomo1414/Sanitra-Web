@@ -42,6 +42,12 @@ class MsClient extends Model
         return $this->hasMany(MsClientContact::class, 'client_id');
     }
 
+    /** Akun Portal Client milik klien ini (docs/task/portal-client/04-akun-portal.md). */
+    public function portalUsers(): HasMany
+    {
+        return $this->hasMany(User::class, 'client_id');
+    }
+
     /** @return array<string, list<string>> */
     protected static function referencingColumns(): array
     {
@@ -51,6 +57,7 @@ class MsClient extends Model
             'trans_project_hd' => ['client_id'],
             'trans_sales_invoice_hd' => ['client_id'],
             'trans_bast' => ['client_id'],
+            'users' => ['client_id'],
         ];
     }
 }

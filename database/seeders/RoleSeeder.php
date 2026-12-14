@@ -27,6 +27,7 @@ class RoleSeeder extends Seeder
             'Restore:MsEmployee',
             'ViewAny:MsClient',
             'View:MsClient',
+            'ManagePortalUser:MsClient',
             'Create:MsClient',
             'Update:MsClient',
             'Delete:MsClient',
@@ -112,6 +113,7 @@ class RoleSeeder extends Seeder
             'View:MsItem',
             'ViewAny:MsClient',
             'View:MsClient',
+            'ManagePortalUser:MsClient',
             'Create:MsClient',
             'Update:MsClient',
             'Delete:MsClient',
@@ -209,6 +211,7 @@ class RoleSeeder extends Seeder
             'View:MsProjectWorkflow',
             'ViewAny:MsClient',
             'View:MsClient',
+            'ManagePortalUser:MsClient',
             'View:TeknisStatsWidget',
             'ViewAny:TransServiceContract',
             'View:TransServiceContract',
@@ -253,6 +256,9 @@ class RoleSeeder extends Seeder
         foreach (self::SUPER_ADMIN_ONLY_PERMISSIONS as $permissionName) {
             Permission::firstOrCreate(['name' => $permissionName, 'guard_name' => 'web']);
         }
+
+        // Akun Portal Client: sengaja tanpa permission; akses portal diatur User::canAccessPanel dan ClientPortalProjectScope.
+        Role::firstOrCreate(['name' => RoleName::Client->value, 'guard_name' => 'web'])->syncPermissions([]);
 
         Role::firstOrCreate(['name' => RoleName::SuperAdmin->value, 'guard_name' => 'web'])
             ->syncPermissions(Permission::query()->where('guard_name', 'web')->get());

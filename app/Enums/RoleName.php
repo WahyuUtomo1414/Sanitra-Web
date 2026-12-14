@@ -12,4 +12,7 @@ enum RoleName: string
     case Ppic = 'PPIC';
     case Operator = 'Operator';
     case Supervisor = 'Supervisor';
+
+    /** Akun Portal Client (`/portal`). Tidak punya permission apa pun di panel `dashboard`. */
+    case Client = 'Client';
 }

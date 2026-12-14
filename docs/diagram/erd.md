@@ -86,6 +86,8 @@ erDiagram
         varchar password "hash"
         varchar avatar "null"
         bigint employee_id FK,UK "null"
+        bigint client_id FK "null, akun Portal Client"
+        boolean active "akun Portal Client"
         varchar remember_token
         datetime timestamps
     }
@@ -151,6 +153,7 @@ erDiagram
     }
 
     ms_employee ||--o| users : "akun login"
+    ms_client ||--o{ users : "akun portal"
     ms_company ||--o{ ms_employee : mempekerjakan
     ms_company |o--o{ ms_company : "induk"
     ms_employee |o--o{ ms_company : "PIC"
