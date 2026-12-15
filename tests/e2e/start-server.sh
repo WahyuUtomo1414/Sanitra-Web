@@ -57,6 +57,8 @@ php artisan db:seed --class=SanitraMasterSeeder --force --no-interaction
 php artisan db:seed --class=E2eKonstruksiRingkasSeeder --force --no-interaction
 # Kontrak Support Service yang mulai bulan lalu (tutup periode, operator tidak bertugas); tidak ikut DatabaseSeeder.
 php artisan db:seed --class=E2eSupportServiceSeeder --force --no-interaction
+# Project Konstruksi demo, BAST, dan akun Portal Client (flows/portal-client); tidak ikut DatabaseSeeder.
+php artisan db:seed --class=E2ePortalClientSeeder --force --no-interaction
 # --no-reload is required: without it, Laravel's ServeCommand only forwards
 # a hardcoded allowlist of env vars (APP_ENV, PATH, …) to the actual request
 # -handling subprocess and silently drops everything we export above
