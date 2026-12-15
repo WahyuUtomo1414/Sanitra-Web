@@ -32,7 +32,7 @@ class WelcomeWidget extends Widget
         ];
     }
 
-    private function greeting(int $hour): string
+    protected function greeting(int $hour): string
     {
         return match (true) {
             $hour < 11 => 'Selamat pagi',
