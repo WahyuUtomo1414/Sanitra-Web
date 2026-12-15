@@ -86,7 +86,7 @@ Workflow Konsultan di seeder tidak diubah.
 
 ## Hasil (29 November 2026)
 
-- Migration: `2026_11_29_170945_add_parent_id_to_project_stage_tables`, `2026_11_29_170946_convert_construction_points_to_substages`.
+- Migration: `2026_11_29_170945_add_parent_id_to_project_stage_tables`, `2026_11_29_170946_convert_construction_points_to_substages`. Sejak 14 Des 2026 kolom `parent_id` dilebur ke file create tabelnya dan migration konversi dihapus; lihat [migration-squash.md](../../teknis/migration-squash.md).
 - Diuji pada salinan data di SQLite sementara: master Konstruksi menjadi 11 tahap + 8 sub-pekerjaan (urutan 1–19, total bobot efektif 100), dijalankan dua kali tetap sama; Konsultan dan planning Final PRO/26/11/0004 tidak berubah.
 - Seeder sudah memakai struktur baru. Setelah migrate, `db:seed --class=ProjectSeeder` opsional: hanya mengganti nama "Mobilisasi personel/peralatan" menjadi "Personel/Peralatan".
 - Tampilan tab Tahap Pekerjaan masih datar sampai paket 02.

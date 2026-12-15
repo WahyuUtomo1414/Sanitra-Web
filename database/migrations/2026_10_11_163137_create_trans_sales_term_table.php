@@ -17,9 +17,12 @@ return new class extends Migration
             $table->foreignId('order_hd_id')->nullable()->constrained('trans_sales_order_hd');
             $table->unsignedInteger('sequence');
             $table->string('term_name', 128);
-            $table->unsignedTinyInteger('percentage');
+            /** Persentase termin boleh desimal (2 digit) agar 12 termin bulanan Support Service bisa 8,33% (penyimpangan SRS no. 4). */
+            $table->decimal('percentage', 5, 2);
             $table->decimal('amount', 20, 6)->default(0);
             $table->unsignedTinyInteger('progress_threshold');
+            /** Penanda termin retensi, disalin dari Template Termin. Tidak mengubah pemicu tagih (tetap threshold progres). */
+            $table->boolean('is_retention')->default(false);
             $table->text('notes')->nullable();
             $this->addAuditColumns($table);
 

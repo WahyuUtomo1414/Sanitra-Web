@@ -26,6 +26,9 @@ return new class extends Migration
             $table->foreignId('verified_by')->nullable()->constrained('users');
             $table->dateTime('verified_at')->nullable();
             $table->text('rejected_reason')->nullable();
+            /** Supervisor yang menolak LKH dan waktunya. */
+            $table->foreignId('rejected_by')->nullable()->constrained('users');
+            $table->dateTime('rejected_at')->nullable();
             $this->addAuditColumns($table);
 
             $table->unique(['contract_id', 'report_date']);

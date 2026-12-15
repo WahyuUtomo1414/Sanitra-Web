@@ -17,6 +17,8 @@ return new class extends Migration
             $table->foreignId('project_dt_id')->nullable()->constrained('trans_project_dt');
             $table->date('issue_date');
             $table->text('description');
+            /** Role pembuat kendala. Project Support Service: kendala hanya diselesaikan role yang sama (atau Super Admin). */
+            $table->string('raised_by_role', 32)->nullable();
             $table->dateTime('resolved_at')->nullable();
             $table->foreignId('resolved_by')->nullable()->constrained('users');
             $table->text('resolution_notes')->nullable();

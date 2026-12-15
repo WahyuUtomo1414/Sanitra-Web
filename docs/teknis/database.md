@@ -49,7 +49,7 @@ Termin tidak bisa dibuat unik di tabel detail invoice, karena termin dari invoic
 
 ## 6. Mengubah struktur
 
-1. Buat migration baru. Jangan mengubah migration yang sudah dijalankan.
+1. Buat migration baru. Jangan mengubah migration yang sudah dijalankan. Pengecualiannya perapian 14 Des 2026, yang melebur perubahan ke file create dengan nama file tetap; lihat [migration-squash.md](migration-squash.md).
 2. Bila ada status baru, tambahkan di enum; `StatusSeeder` membacanya dari sana.
 3. Perbarui [erd.md](../diagram/erd.md).
 4. Sebutkan perintah yang perlu dijalankan. Di database lokal dan server, `migrate` dan `db:seed` dijalankan pemilik project.

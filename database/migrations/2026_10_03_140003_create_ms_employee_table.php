@@ -21,10 +21,26 @@ return new class extends Migration
             $table->string('phone', 18);
             $this->addAuditColumns($table);
         });
+
+        Schema::table('ms_company', function (Blueprint $table) {
+            $table->foreign('pic_employee_id')->references('id')->on('ms_employee');
+        });
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreign('employee_id')->references('id')->on('ms_employee');
+        });
     }
 
     public function down(): void
     {
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropForeign(['employee_id']);
+        });
+
+        Schema::table('ms_company', function (Blueprint $table) {
+            $table->dropForeign(['pic_employee_id']);
+        });
+
         Schema::dropIfExists('ms_employee');
     }
 };
