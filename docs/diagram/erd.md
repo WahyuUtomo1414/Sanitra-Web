@@ -2,7 +2,7 @@
 
 **Per:** 9 Desember 2026 (HEAD `0320f1e`, migration terakhir `2026_12_08_000340`).
 **Sumber:** `database/migrations` dan `app/Models` (relasi, casts, `Relation::morphMap` di `AppServiceProvider`).
-**Pembanding:** SRS v2.0 §4.3, ERD 29 November 2026 (`Berkas/ERD/`), `Berkas/UML/Sanitra_Flowchart_dan_Usulan_ERD.pdf`. Perbedaannya ada di [selisih.md](selisih.md).
+**Pembanding:** SRS v2.0 §4.3, ERD 29 November 2026 (`Berkas/ERD/`), `Berkas/UML/Arsip/Sanitra_Flowchart_dan_Usulan_ERD.pdf`. Perbedaannya ada di [selisih.md](selisih.md).
 
 ## Cara membaca
 

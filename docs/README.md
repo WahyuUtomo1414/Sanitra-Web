@@ -19,7 +19,7 @@ Aplikasi web internal Sanitra untuk penjualan jasa, project, invoice, dan pembay
 | Berita acara serah terima | [bast.md](modul/bast.md) |
 | Master data dan import Excel | [master-data.md](modul/master-data.md) |
 | Pola kode, service, status, nomor dokumen | [arsitektur.md](teknis/arsitektur.md) |
-| Migration dan aturan tabel | [database.md](teknis/database.md), [erd.md](diagram/erd.md) |
+| Migration dan aturan tabel | [database.md](teknis/database.md), [erd.md](diagram/erd.md), [migration-squash.md](teknis/migration-squash.md) |
 | Role, izin, widget dashboard | [hak-akses.md](teknis/hak-akses.md) |
 | Form, tabel, tema, upload | [filament.md](teknis/filament.md) |
 | PDF, email, Excel | [pdf-email-excel.md](teknis/pdf-email-excel.md) |

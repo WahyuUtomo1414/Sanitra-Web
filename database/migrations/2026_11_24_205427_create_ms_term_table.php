@@ -29,7 +29,8 @@ return new class extends Migration
             $table->foreignId('term_hd_id')->constrained('ms_term_hd')->cascadeOnDelete();
             $table->unsignedInteger('sequence');
             $table->string('term_name', 128);
-            $table->unsignedTinyInteger('percentage');
+            /** Persentase termin boleh desimal (2 digit) agar 12 termin bulanan Support Service bisa 8,33% (penyimpangan SRS no. 4). */
+            $table->decimal('percentage', 5, 2);
             $table->unsignedTinyInteger('progress_threshold');
             $table->boolean('is_retention')->default(false);
             $table->text('notes')->nullable();

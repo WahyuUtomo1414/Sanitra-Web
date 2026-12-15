@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('avatar')->nullable();
+            // FK ke ms_employee ditambah di migration create_ms_employee_table (tabel itu dibuat belakangan).
+            $table->unsignedBigInteger('employee_id')->nullable()->unique();
             $table->rememberToken();
             $table->timestamps();
         });

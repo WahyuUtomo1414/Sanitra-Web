@@ -31,10 +31,25 @@ return new class extends Migration
 
             $table->index(['status_id', 'transaction_date']);
         });
+
+        Schema::create('trans_sales_invoice_dt', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('invoice_hd_id')->constrained('trans_sales_invoice_hd');
+            $table->foreignId('sales_term_id')->constrained('trans_sales_term');
+            $table->unsignedInteger('sequence');
+            $table->text('description')->nullable();
+            /** Persentase termin boleh desimal (2 digit) agar 12 termin bulanan Support Service bisa 8,33% (penyimpangan SRS no. 4). */
+            $table->decimal('percentage', 5, 2);
+            $table->decimal('amount', 20, 6);
+            $this->addAuditColumns($table, withStatus: false);
+
+            $table->unique(['invoice_hd_id', 'sales_term_id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('trans_sales_invoice_dt');
         Schema::dropIfExists('trans_sales_invoice_hd');
     }
 };

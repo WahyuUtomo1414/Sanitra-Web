@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Master butir pemeriksaan BAST dan template BAST (SRS v2.0 §3.9.1–3.9.2).
  * Rancangan: docs/task/bast/README.md.
+ * Juga memasang FK trans_bast.template_id dan trans_bast_dt.bast_item_id (kedua tabel dibuat lebih dulu).
  */
 return new class extends Migration
 {
@@ -44,10 +45,26 @@ return new class extends Migration
 
             $table->index(['template_id', 'sequence']);
         });
+
+        Schema::table('trans_bast', function (Blueprint $table) {
+            $table->foreign('template_id')->references('id')->on('ms_bast_template');
+        });
+
+        Schema::table('trans_bast_dt', function (Blueprint $table) {
+            $table->foreign('bast_item_id')->references('id')->on('ms_bast_item');
+        });
     }
 
     public function down(): void
     {
+        Schema::table('trans_bast_dt', function (Blueprint $table) {
+            $table->dropForeign(['bast_item_id']);
+        });
+
+        Schema::table('trans_bast', function (Blueprint $table) {
+            $table->dropForeign(['template_id']);
+        });
+
         Schema::dropIfExists('ms_bast_template_dt');
         Schema::dropIfExists('ms_bast_template');
         Schema::dropIfExists('ms_bast_item');
