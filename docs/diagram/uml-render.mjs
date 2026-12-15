@@ -1,4 +1,4 @@
-// Menggambar ulang flowchart Mermaid di activity.md dan use-case.md ke gaya UML dokumen lama (Berkas/UML, November 2026):
+// Menggambar ulang flowchart Mermaid di activity.md dan use-case.md ke gaya UML dokumen lama (Berkas/UML/Arsip, November 2026):
 // activity diagram dengan swimlane per pelaku dan garis siku, use case dengan aktor orang-orangan dan elips.
 // Dipakai build-pdf.mjs saja; Markdown di repo tetap Mermaid supaya terbaca di GitHub dan VS Code.
 // Hanya sintaks Mermaid yang dipakai di folder ini yang didukung: node id + bentuk ([..]) [..] [[..]] {..} ((..)),

@@ -15,7 +15,7 @@ Semua file berada di luar repository, di folder `Sanitra/Berkas/Dokumen Utama/` 
 | Penawaran Tambahan | SQ/2026/11/0001 | Planning dan Kurva S Konstruksi, Support Service, BAST. **Ditandatangani dan DP sudah dibayar** (dikonfirmasi pemilik project 21 November 2026): semua isinya termasuk ruang lingkup |
 | MoU | MoU/2026/11/0001 | Kerahasiaan, akses server, hak source code, UAT, garansi |
 
-Catatan nama file: PDF SRS bernama `..._v2.1_...` tetapi isinya versi 2.0. PDF di `Berkas/UML/` adalah draft sebelum SRS v2.0 dan sebagian isinya sudah usang (misalnya alur "Menunggu DP").
+Catatan nama file: PDF SRS bernama `..._v2.1_...` tetapi isinya versi 2.0. PDF di `Berkas/UML/Arsip/` adalah draft sebelum SRS v2.0 dan sebagian isinya sudah usang (misalnya alur "Menunggu DP").
 
 ## 2. Aturan pakai
 
