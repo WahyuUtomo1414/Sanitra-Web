@@ -104,7 +104,7 @@ Dipecah 15 Desember 2026. Kerjakan berurutan: 01–02 adalah pagar keamanan dan 
 | 07 | [07-detail-konstruksi.md](07-detail-konstruksi.md) | Gantt, Kurva S, PDF Kurva S, tahap bertingkat | §4, Q1 | 1 | Selesai di kode, menunggu migrate |
 | 08 | [08-dokumen-bast.md](08-dokumen-bast.md) | Unduh BAST Signed lewat `/berkas?path=` | §4 | 0,25 | Selesai di kode, menunggu migrate |
 | 09 | [09-profil.md](09-profil.md) | Ganti nama dan password | §4, P8 | 0,25 | Selesai di kode, menunggu migrate |
-| 10 | [10-testing-e2e.md](10-testing-e2e.md) | E2E akun, alur, keamanan, regresi | §6 | 1 | Belum |
+| 10 | [10-testing-e2e.md](10-testing-e2e.md) | E2E akun, alur, keamanan, regresi | §6 | 1 | Selesai: 7/7 portal, Chromium penuh hijau; WebKit belum terpasang |
 | 11 | [11-uat-penutup.md](11-uat-penutup.md) | Skenario di file UAT gabungan, keputusan Q1–Q3, docs modul | P9, §9 | — | Belum |
 
 Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dihitung terpisah. Migration task 01 mengikuti [database.md §6](../../teknis/database.md): dilebur ke file create bila perapian migration (branch `claude/unruffled-fermi-3ea8a6`) sudah di-merge dan semua database akan dibuat ulang, selain itu migration baru.
@@ -114,12 +114,13 @@ Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dih
 | Tanggal | Yang selesai | Catatan |
 | --- | --- | --- |
 | 15 Des 2026 | Task 01–09 ditulis di branch `feat/penawaran-tambahan-2` dan dicek manual di server SQLite sementara (`tests/e2e/start-server.sh` + `DemoKonstruksiSeeder`): login portal, beranda, detail Konstruksi (Gantt, Kurva S), PDF portal tanpa kendala, 404/403, profil, Buat Akun oleh Marketing, nonaktif saat sesi terbuka | Rincian di bagian "Hasil" tiap task. Belum: project Konsultan, BAST Signed, layar 375×812 (task 10) |
+| 15 Des 2026 | `main` (perapian migration) di-merge ke branch ini tanpa konflik. Task 10: seeder `E2ePortalClientSeeder`, spec `flows/portal-client/portal-client.spec.ts` 7/7 lulus; run penuh 156 lulus di Chromium | 9 test WebKit gagal karena browser WebKit belum terpasang. Rincian di [10-testing-e2e.md](10-testing-e2e.md) |
 
 **Yang masih menunggu (per 15 Des 2026):**
 
 1. Pemilik project: `php artisan migrate` dan `php artisan db:seed --class=RoleSeeder` di MySQL lokal. Sebelum itu halaman Klien dan Pengguna di lokal error karena `users.client_id` belum ada.
-2. Izin menjalankan E2E (task 10).
-3. Urutan rilis: perapian migration (branch `claude/unruffled-fermi-3ea8a6`) di-merge dulu, lalu branch ini, lalu deploy ke staging (`migrate` + `RoleSeeder` di staging) dan uji di sana. Migration portal adalah file baru, jadi tetap jalan di atas hasil perapian.
+2. Keputusan pemilik: merge branch ini ke `main`, lalu deploy ke staging (`migrate` + `RoleSeeder` di staging) dan uji di sana. Pemilik minta staging belum disentuh dulu.
+3. Opsional: `npx playwright install webkit` supaya project `webkit-super-admin` ikut jalan.
 
 ## 9. Pertanyaan terbuka
 
