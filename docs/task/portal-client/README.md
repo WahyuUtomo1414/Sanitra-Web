@@ -115,12 +115,12 @@ Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dih
 | --- | --- | --- |
 | 15 Des 2026 | Task 01–09 ditulis di branch `feat/penawaran-tambahan-2` dan dicek manual di server SQLite sementara (`tests/e2e/start-server.sh` + `DemoKonstruksiSeeder`): login portal, beranda, detail Konstruksi (Gantt, Kurva S), PDF portal tanpa kendala, 404/403, profil, Buat Akun oleh Marketing, nonaktif saat sesi terbuka | Rincian di bagian "Hasil" tiap task. Belum: project Konsultan, BAST Signed, layar 375×812 (task 10) |
 | 15 Des 2026 | `main` (perapian migration) di-merge ke branch ini tanpa konflik. Task 10: seeder `E2ePortalClientSeeder`, spec `flows/portal-client/portal-client.spec.ts` 7/7 lulus; run penuh 156 lulus di Chromium | 9 test WebKit gagal karena browser WebKit belum terpasang. Rincian di [10-testing-e2e.md](10-testing-e2e.md) |
+| 16 Des 2026 | Di-merge ke `main` (44be018) dan dideploy ke staging. Di staging dijalankan `migrate` (hanya migration Portal Client yang pending), `RoleSeeder`, `filament:assets`, dan `optimize:clear`. Dibuat 2 akun portal uji untuk klien dengan project Konstruksi yang statusnya Berjalan: `portal.klien1@example.test` (PRO/26/08/0002) dan `portal.klien2@example.test` (PRO/26/12/0004). Password sama dengan akun uji di `UserSeeder` | Diuji di staging: beranda, detail project, Kurva S, Gantt, PDF Kurva S, layar 375 px tanpa scroll samping, project klien lain 404, `/dashboard` 403. Log server bersih |
 
-**Yang masih menunggu (per 15 Des 2026):**
+**Yang masih menunggu (per 16 Des 2026):**
 
 1. Pemilik project: `php artisan migrate` dan `php artisan db:seed --class=RoleSeeder` di MySQL lokal. Sebelum itu halaman Klien dan Pengguna di lokal error karena `users.client_id` belum ada.
-2. Keputusan pemilik: merge branch ini ke `main`, lalu deploy ke staging (`migrate` + `RoleSeeder` di staging) dan uji di sana. Pemilik minta staging belum disentuh dulu.
-3. Opsional: `npx playwright install webkit` supaya project `webkit-super-admin` ikut jalan.
+2. Opsional: `npx playwright install webkit` supaya project `webkit-super-admin` ikut jalan.
 
 ## 9. Pertanyaan terbuka
 
