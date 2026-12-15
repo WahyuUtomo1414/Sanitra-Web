@@ -1,6 +1,6 @@
 # Portal Client (monitoring progres untuk klien)
 
-Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Sedang dikerjakan** (task 01–09 selesai di kode 15 Desember 2026, branch `claude/wizardly-turing-35bef3`); daftar dan log progres di §8. Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
+Dirancang 12 Desember 2026 bersama pemilik project, sebagai bahan penawaran tambahan kedua. **Sedang dikerjakan** (task 01–09 selesai di kode 15 Desember 2026, branch `feat/penawaran-tambahan-2`); daftar dan log progres di §8. Pasangannya: [migrasi-data-lama/](../migrasi-data-lama/README.md).
 
 ## 1. Latar belakang
 
@@ -113,7 +113,7 @@ Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dih
 
 | Tanggal | Yang selesai | Catatan |
 | --- | --- | --- |
-| 15 Des 2026 | Task 01–09 ditulis di branch `claude/wizardly-turing-35bef3` dan dicek manual di server SQLite sementara (`tests/e2e/start-server.sh` + `DemoKonstruksiSeeder`): login portal, beranda, detail Konstruksi (Gantt, Kurva S), PDF portal tanpa kendala, 404/403, profil, Buat Akun oleh Marketing, nonaktif saat sesi terbuka | Rincian di bagian "Hasil" tiap task. Belum: project Konsultan, BAST Signed, layar 375×812 (task 10) |
+| 15 Des 2026 | Task 01–09 ditulis di branch `feat/penawaran-tambahan-2` dan dicek manual di server SQLite sementara (`tests/e2e/start-server.sh` + `DemoKonstruksiSeeder`): login portal, beranda, detail Konstruksi (Gantt, Kurva S), PDF portal tanpa kendala, 404/403, profil, Buat Akun oleh Marketing, nonaktif saat sesi terbuka | Rincian di bagian "Hasil" tiap task. Belum: project Konsultan, BAST Signed, layar 375×812 (task 10) |
 
 **Yang masih menunggu (per 15 Des 2026):**
 
