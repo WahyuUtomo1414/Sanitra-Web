@@ -2,15 +2,15 @@
 
 namespace App\Filament\Resources\TransServiceDailyHds\Schemas;
 
-use App\Enums\ServiceCondition;
 use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
 use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
-use App\Models\TransServiceDailyDt;
 use App\Models\TransServiceDailyHd;
+use App\Services\ServiceContract\BuildDailyReportSheetService;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,25 +19,18 @@ class TransServiceDailyHdInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Lembar Kerja Harian')
+            Section::make('Info Dokumen')
                 ->columnSpanFull()
-                ->columns(['default' => 2, 'lg' => 3])
+                ->compact()
+                ->columns(['default' => 2, 'lg' => 4])
                 ->schema([
-                    TextEntry::make('contract.location')->label('Lokasi'),
-                    TextEntry::make('report_date')->label('Hari / Tanggal')
-                        ->formatStateUsing(fn (TransServiceDailyHd $record): string => $record->report_date->locale('id')->translatedFormat('l, d F Y')),
                     TextEntry::make('status.code')->label('Status')->badge()
                         ->formatStateUsing(fn (TransServiceDailyHd $record): string => $record->statusLabel())
                         ->color(fn (TransServiceDailyHd $record): string => $record->statusColor()),
                     TextEntry::make('contract.code')->label('Kontrak')
                         ->url(fn (TransServiceDailyHd $record): string => TransServiceContractResource::getUrl('view', ['record' => $record->contract_id])),
                     TextEntry::make('contract.project.client.name')->label('Klien'),
-                    TextEntry::make('operator.name')->label('Dikerjakan Oleh'),
                     TextEntry::make('submitted_at')->label('Dikirim')->dateTime('d M Y H:i')->placeholder('-'),
-                    TextEntry::make('verifiedBy.name')->label('Diperiksa Oleh')->placeholder('-')
-                        ->hidden(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
-                    TextEntry::make('verified_at')->label('Diperiksa Pada')->dateTime('d M Y H:i')->placeholder('-')
-                        ->hidden(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
                     TextEntry::make('rejectedBy.name')->label('Ditolak Oleh')->placeholder('-')
                         ->visible(fn (TransServiceDailyHd $record): bool => $record->statusEnum() === ServiceDailyStatus::Rejected),
                     TextEntry::make('rejected_at')->label('Ditolak Pada')->dateTime('d M Y H:i')->placeholder('-')
@@ -47,38 +40,19 @@ class TransServiceDailyHdInfolist
                     TextEntry::make('period_locked')->label('Periode Layanan')->color('warning')->columnSpanFull()
                         ->state(fn (TransServiceDailyHd $record): string => sprintf('Periode %s sudah ditutup. LKH ini terkunci dan tidak dapat diperiksa atau diubah lagi.', $record->period?->label()))
                         ->visible(fn (TransServiceDailyHd $record): bool => $record->period?->statusEnum() === ServicePeriodStatus::Closed),
-                    TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
                 ]),
 
-            Section::make('Pekerjaan')
+            // Isi LKH ditampilkan seperti lembar kertas Sanitra; di HP berubah jadi kartu per grup.
+            Section::make()
                 ->columnSpanFull()
                 ->schema([
-                    RepeatableEntry::make('details')
-                        ->label('Pekerjaan')
-                        ->hiddenLabel()
-                        // Di HP tabel ditumpuk per baris, jadi dibuat 3 kolom berlabel: grup di bawah nama pekerjaan,
-                        // kondisi dan status digabung dalam satu badge Hasil.
-                        ->table([
-                            RepeatableEntry\TableColumn::make('Pekerjaan'),
-                            RepeatableEntry\TableColumn::make('Hasil'),
-                            RepeatableEntry\TableColumn::make('Keterangan'),
-                        ])
-                        ->schema([
-                            TextEntry::make('task_name')->label('Pekerjaan')
-                                ->belowContent(fn (TransServiceDailyDt $record): string => $record->section->value.' · '.($record->group_name ?? 'Lain-lain')),
-                            TextEntry::make('condition')->label('Hasil')->badge()->placeholder('Belum diisi')
-                                ->formatStateUsing(fn (?ServiceCondition $state, TransServiceDailyDt $record): string => collect([
-                                    $state?->label(),
-                                    $record->work_status?->label(),
-                                ])->filter()->implode(' · ') ?: 'Belum diisi')
-                                ->color(fn (?ServiceCondition $state): string => match ($state) {
-                                    ServiceCondition::Normal => 'success',
-                                    ServiceCondition::Kurang => 'warning',
-                                    ServiceCondition::Rusak => 'danger',
-                                    default => 'gray',
-                                }),
-                            TextEntry::make('remarks')->label('Keterangan')->placeholder('-'),
-                        ]),
+                    View::make('filament.resources.trans-service-daily-hds.sheet')
+                        ->viewData(function (TransServiceDailyHd $record): array {
+                            $record->loadMissing(['details', 'contract', 'operator', 'verifiedBy']);
+                            $sheet = app(BuildDailyReportSheetService::class);
+
+                            return ['report' => $record, 'sections' => $sheet->sections($record), 'summary' => $sheet->summary($record)];
+                        }),
                 ]),
 
             Section::make('Lampiran')
