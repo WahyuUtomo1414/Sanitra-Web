@@ -40,7 +40,7 @@ class MsEmployeesTable
                     ->label('Jabatan')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('company.name')
+                TextColumn::make('company.legal_name')
                     ->label('Perusahaan')
                     ->sortable()
                     ->toggleable(),

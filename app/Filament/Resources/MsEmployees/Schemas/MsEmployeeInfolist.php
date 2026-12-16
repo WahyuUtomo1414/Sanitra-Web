@@ -36,7 +36,7 @@ class MsEmployeeInfolist
                 ->columnSpanFull()
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('company.name')
+                    TextEntry::make('company.legal_name')
                         ->label('Perusahaan'),
                 ]),
 

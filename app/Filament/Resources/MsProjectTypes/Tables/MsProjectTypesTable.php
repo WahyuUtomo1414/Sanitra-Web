@@ -42,7 +42,7 @@ class MsProjectTypesTable
                     ->formatStateUsing(fn (?ProjectCategory $state): string => $state?->label() ?? '-')
                     ->placeholder('-')
                     ->sortable(),
-                TextColumn::make('company.name')
+                TextColumn::make('company.legal_name')
                     ->label('Perusahaan')
                     ->placeholder('-')
                     ->toggleable(),
