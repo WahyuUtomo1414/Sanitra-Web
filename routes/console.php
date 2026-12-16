@@ -11,7 +11,8 @@ Artisan::command('inspire', function () {
 Schedule::command('error-log:prune --days=60')->weekly();
 
 // Activity Log mencatat semua transaksi; hapus entri lebih tua dari config activitylog.clean_after_days (365 hari).
-Schedule::command('activitylog:clean')->weekly();
+// --force wajib: tanpa itu perintah meminta konfirmasi di APP_ENV=production dan gagal di cron.
+Schedule::command('activitylog:clean --force')->weekly();
 
 // Support Service: tagih di awal periode (tanggal 1) dan pengingat perpanjangan kontrak.
 Schedule::command('service:activate-periods')->dailyAt('00:10')->withoutOverlapping();
