@@ -4,7 +4,7 @@
 
 Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu paket kerja.
 
-**Status per 22 November 2026**
+**Status per 22 November 2026** (catatan saat itu). Per 16 Desember 2026 kelima paket di tabel ini sudah di `main`, migration-nya sudah dirapikan (66 → 37 file) dan berjalan di lokal serta staging. Status terbaru ada di [status.md](../status.md).
 
 | Paket | Kondisi |
 | --- | --- |
@@ -22,8 +22,8 @@ Daftar pekerjaan untuk membawa aplikasi ke SRS v2.0. Setiap folder adalah satu p
 | [termin/](termin/README.md) | Template Termin (master skema termin) dan Pakai Template di quotation |
 | [support-service/](support-service/README.md) | Kontrak layanan IPAL, Lembar Kerja Harian, Laporan Pemeliharaan per periode |
 | [konstruksi-bertingkat/](konstruksi-bertingkat/README.md) | Tahap Konstruksi 2 level (tahap dan sub-pekerjaan), progres per sub-pekerjaan, Gantt, kemudahan input planning. Dirancang 29 November 2026, branch `feat/konstruksi-tahap-bertingkat` |
-| [portal-client/](portal-client/README.md) | Panel `/portal` untuk klien Konsultan dan Konstruksi: lihat progres, Gantt, Kurva S, BAST. Dirancang 12 Desember 2026; task 01–09 dikerjakan 15 Desember 2026 (branch `feat/penawaran-tambahan-2`), menunggu migrate dan E2E |
-| [migrasi-data-lama/](migrasi-data-lama/README.md) | Import project lama yang masih berjalan dari Excel (satu file satu project) lewat tabel penampung dan validasi. Dirancang 12 Desember 2026; task 01–09 dikerjakan 15 Desember 2026 (branch `feat/penawaran-tambahan-2`), menunggu migrate dan E2E |
+| [portal-client/](portal-client/README.md) | Panel `/portal` untuk klien Konsultan dan Konstruksi: lihat progres, Gantt, Kurva S, BAST. Dirancang 12 Desember 2026, dikerjakan 15 Desember 2026, di-merge ke `main` dan dideploy ke staging 16 Desember 2026 (E2E portal 7/7, Chromium penuh 156 lulus) |
+| [migrasi-data-lama/](migrasi-data-lama/README.md) | Import project lama yang masih berjalan dari Excel (satu file satu project) lewat tabel penampung dan validasi. Dirancang 12 Desember 2026, **belum dikerjakan** (Penawaran Tambahan 2, perkiraan ±16 hari kerja, harus selesai sebelum go live) |
 
 **Jangan mengerjakan dua paket secara paralel** (dua agent sekaligus). Paket-paket ini mengubah file yang sama: `StatusSeeder`, `StatusType`, `AutoCodePrefix`, `RoleSeeder`, `config/filament-shield.php`, dan `AppServiceProvider`.
 
@@ -45,8 +45,8 @@ Aturan ini berlaku di semua paket dan sejalan dengan [agent-briefing.md](../riwa
 | Membuat file migration dan seeder | `php artisan migrate`, `db:seed`, `shield:generate` selain `--option=policies`, `tinker` yang menulis data | `php artisan test`, `vendor/bin/phpunit`, membuat test PHPUnit |
 | `php artisan make:*` dengan `--no-interaction` | Test E2E (`npm run test:e2e`, `npx playwright`), dengan preflight di [testing-safety.md](../testing-safety.md) §3.1 | `migrate:fresh`, `migrate:refresh`, `migrate:rollback`, `db:wipe` di koneksi default lokal |
 | `php artisan shield:generate --option=policies` (hanya membuat file policy) | Mengubah dependency (`composer require`, `npm install`) | `php artisan config:cache` |
-| `php artisan tinker` untuk membaca saja, `php artisan migrate:status` | `git commit` | `git push`, `git commit --amend`, `git rebase`, `git reset --hard`, commit langsung di `main` |
-| `vendor/bin/pint --dirty --format agent`, `php -l <file>`, `php artisan route:list` | | |
+| `php artisan tinker` untuk membaca saja, `php artisan migrate:status` | `git push`, deploy ke staging | `git commit --amend`, `git rebase`, `git reset --hard`, `git push --force` |
+| `vendor/bin/pint --dirty --format agent`, `php -l <file>`, `php artisan route:list`, `git commit` kecil per bagian logis | | |
 
 Alasan larangan test PHPUnit: `php artisan test` pernah menghapus isi database MySQL lokal. Rinciannya di [testing-safety.md](../testing-safety.md).
 
@@ -76,7 +76,7 @@ Sampai perintah ini dijalankan, fitur baru belum bisa dicoba di browser. Verifik
 
 ### Commit
 
-- Commit hanya bila pemilik project meminta, dan tidak di `main`.
+- Perubahan kecil di-commit langsung di `main`, dipecah per bagian logis. Branch baru hanya untuk paket besar (misalnya penawaran tambahan). Push dan deploy hanya atas perintah pemilik project (aturan diubah 16 Desember 2026).
 - Pesan commit huruf kecil berbahasa Indonesia, berawalan nama paket bila relevan (`konsultan:`, `bast:`, `docs:`).
 - Sebelum `git add`, jalankan `git status` dan pastikan hanya file milik pekerjaan itu yang ikut. Jangan pakai `git add -A` tanpa memeriksa.
 - Jangan meng-commit `.env`, isi `storage/`, `playwright-report/`, `test-results/`, atau file unggahan.

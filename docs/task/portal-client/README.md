@@ -107,7 +107,7 @@ Dipecah 15 Desember 2026. Kerjakan berurutan: 01–02 adalah pagar keamanan dan 
 | 10 | [10-testing-e2e.md](10-testing-e2e.md) | E2E akun, alur, keamanan, regresi | §6 | 1 | Selesai: 7/7 portal, Chromium penuh hijau; WebKit belum terpasang |
 | 11 | [11-uat-penutup.md](11-uat-penutup.md) | Skenario di file UAT gabungan, keputusan Q1–Q3, docs modul | P9, §9 | — | Belum |
 
-Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dihitung terpisah. Migration task 01 mengikuti [database.md §6](../../teknis/database.md): dilebur ke file create bila perapian migration (branch `claude/unruffled-fermi-3ea8a6`) sudah di-merge dan semua database akan dibuat ulang, selain itu migration baru.
+Total 5,5 hari, sedikit di atas perkiraan §7 karena profil dan dokumen BAST dihitung terpisah. Migration task 01 mengikuti [database.md §6](../../teknis/database.md): dilebur ke file create bila perapian migration (branch `refactor/optimize-code`, di-merge ke `main` 16 Desember 2026) sudah di-merge dan semua database akan dibuat ulang, selain itu migration baru.
 
 ### Log progres
 

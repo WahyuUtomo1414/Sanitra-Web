@@ -25,7 +25,7 @@ Satu user bisa ditandai sebagai akun portal milik satu klien, bisa dinonaktifkan
 | `client_id` | `foreignId` ke `ms_client`, nullable, index, `restrictOnDelete` | Hanya untuk akun portal |
 | `active` | boolean, bawaan `true` | Hanya dipakai akun portal (README §3.1) |
 
-Cara menulis migration mengikuti [database.md §6](../../teknis/database.md) yang berlaku saat task ini dikerjakan. Perapian migration (66 → 37 file) masih di branch `claude/unruffled-fermi-3ea8a6` dan belum di-merge per 15 Des 2026:
+Cara menulis migration mengikuti [database.md §6](../../teknis/database.md) yang berlaku saat task ini dikerjakan. Perapian migration (66 → 37 file) masih di branch `refactor/optimize-code` (dulu `claude/unruffled-fermi-3ea8a6`) dan belum di-merge per 15 Des 2026; di-merge ke `main` 16 Des 2026:
 
 | Kondisi saat dikerjakan | Cara |
 | --- | --- |
