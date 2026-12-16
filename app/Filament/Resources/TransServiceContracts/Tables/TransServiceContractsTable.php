@@ -11,6 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Number;
 
 class TransServiceContractsTable
 {
@@ -30,7 +31,8 @@ class TransServiceContractsTable
                     ->formatStateUsing(fn (ServiceType $state): string => $state->label()),
                 TextColumn::make('start_date')->label('Pelaksanaan')
                     ->formatStateUsing(fn (TransServiceContract $record): string => $record->start_date->translatedFormat('M Y').' – '.$record->end_date->translatedFormat('M Y'))->visibleFrom('xl'),
-                TextColumn::make('project.progress_percentage')->label('Progres')->suffix('%')->visibleFrom('md'),
+                TextColumn::make('project.progress_percentage')->label('Progres')
+                    ->formatStateUsing(fn ($state, $record): string => Number::format((float) ($record->project?->displayProgress() ?? $state), maxPrecision: 2, locale: 'id').'%')->visibleFrom('md'),
                 TextColumn::make('status.code')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state): string => ServiceContractStatus::from($state)->label())
                     ->color(fn (string $state): string => ServiceContractStatus::from($state)->color()),

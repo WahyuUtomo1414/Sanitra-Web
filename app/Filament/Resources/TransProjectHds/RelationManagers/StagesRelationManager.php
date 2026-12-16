@@ -38,6 +38,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 
 class StagesRelationManager extends RelationManager
@@ -79,9 +80,9 @@ class StagesRelationManager extends RelationManager
             ->description(fn (): string => $this->isConstruction()
                 ? $this->checklistSummary()
                 : sprintf(
-                    'Total bobot %d%% · Progress %d%%',
+                    'Total bobot %d%% · Progress %s%%',
                     $this->getOwnerRecord()->stages()->sum('progress_weight'),
-                    $this->getOwnerRecord()->progress_percentage,
+                    Number::format($this->getOwnerRecord()->displayProgress(), maxPrecision: 2, locale: 'id'),
                 ))
             ->emptyStateHeading(fn (): ?string => $this->hasPlanning() ? 'Belum ada tahap pelaksanaan' : null)
             ->emptyStateDescription(fn (): ?string => $this->hasPlanning() ? 'Finalisasi planning untuk membuat tahap.' : null)
@@ -339,8 +340,8 @@ class StagesRelationManager extends RelationManager
         $checkedCount = (clone $stages)->whereHas('status', fn (Builder $query): Builder => $query->where('code', ProjectStageStatus::Completed->value))->count();
 
         return sprintf(
-            'Progress %d%% · %d dari %d tahap selesai',
-            $this->getOwnerRecord()->progress_percentage,
+            'Progress %s%% · %d dari %d tahap selesai',
+            Number::format($this->getOwnerRecord()->displayProgress(), maxPrecision: 2, locale: 'id'),
             $checkedCount,
             $stages->count(),
         );

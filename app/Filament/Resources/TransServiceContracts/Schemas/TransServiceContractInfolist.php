@@ -9,6 +9,7 @@ use App\Models\TransServiceContract;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Number;
 
 class TransServiceContractInfolist
 {
@@ -36,7 +37,8 @@ class TransServiceContractInfolist
                     TextEntry::make('start_date')->label('Mulai Pelaksanaan')->date('d M Y'),
                     TextEntry::make('end_date')->label('Akhir Pelaksanaan')->date('d M Y'),
                     TextEntry::make('period_count')->label('Jumlah Periode')->suffix(' bulan'),
-                    TextEntry::make('project.progress_percentage')->label('Progres')->suffix('%'),
+                    TextEntry::make('project.progress_percentage')->label('Progres')
+                        ->formatStateUsing(fn ($state, $record): string => Number::format((float) ($record->project?->displayProgress() ?? $state), maxPrecision: 2, locale: 'id').'%'),
                     TextEntry::make('renewal_reminder_date')->label('Pengingat Perpanjangan')->date('d M Y'),
                     TextEntry::make('renewal_reminded_at')->label('Pengingat Terkirim')->dateTime('d M Y H:i')->placeholder('Belum'),
                     TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
