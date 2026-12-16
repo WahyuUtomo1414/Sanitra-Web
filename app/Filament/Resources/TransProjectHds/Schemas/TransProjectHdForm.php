@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\TransProjectHds\Schemas;
 
+use App\Enums\RoleName;
 use App\Enums\Status\OrderStatus;
+use App\Filament\Forms\Components\DatePickerWithPresets;
 use App\Models\MsEmployee;
 use App\Models\TransProjectHd;
 use App\Models\TransSalesOrderHd;
@@ -15,6 +17,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class TransProjectHdForm
 {
@@ -31,6 +34,9 @@ class TransProjectHdForm
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         $set('pic_employee_id', null);
                         self::fillOrderDetails($get, $set);
+                        if (blank($get('project_name'))) {
+                            $set('project_name', self::suggestedProjectName($get('order_hd_id')));
+                        }
                     })
                     ->afterStateHydrated(fn (Get $get, Set $set) => self::fillOrderDetails($get, $set)),
                 TextInput::make('order_client')->label('Klien')->disabled()->dehydrated(false),
@@ -41,19 +47,53 @@ class TransProjectHdForm
                         : null),
             ]),
             Section::make('Informasi Project')->columnSpanFull()->columns(2)->schema([
-                TextInput::make('project_name')->label('Nama Project')->required()->maxLength(128),
+                TextInput::make('project_name')->label('Nama Project')->required()->maxLength(128)
+                    ->helperText(fn (string $operation): ?string => $operation === 'create' ? 'Terisi otomatis dari tipe project dan klien; boleh diubah.' : null),
                 Select::make('pic_employee_id')->label('PIC')->required()->searchable()
-                    ->options(function (Get $get, ?TransProjectHd $record): array {
-                        $companyId = $record?->company_id ?? TransSalesOrderHd::query()->whereKey($get('order_hd_id'))->value('company_id');
-
-                        return MsEmployee::query()->where('company_id', $companyId)->where('active', true)
-                            ->orderBy('name')->pluck('name', 'id')->all();
-                    }),
-                DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)->required()->default(fn (): string => today()->toDateString()),
-                DatePicker::make('end_date')->label('Tanggal Selesai')->native(false)->required()->afterOrEqual('start_date'),
+                    ->options(fn (Get $get, ?TransProjectHd $record): array => self::picOptions(
+                        $record?->company_id ?? TransSalesOrderHd::query()->whereKey($get('order_hd_id'))->value('company_id'),
+                    )),
+                DatePicker::make('start_date')->label('Tanggal Mulai')->native(false)->required()
+                    ->default(fn (): string => today()->toDateString()),
+                DatePickerWithPresets::make('end_date')->label('Tanggal Selesai')->required()->afterOrEqual('start_date')
+                    ->presetDays([])->presetMonths([1, 2, 3, 6])->presetRelativeTo('start_date', 'Tanggal Mulai'),
                 Textarea::make('notes')->label('Catatan')->columnSpanFull(),
             ]),
         ]);
+    }
+
+    /**
+     * Karyawan aktif perusahaan penerbit. Teknis dan PPIC (yang biasa jadi PIC) ditaruh di grup pertama; role lain
+     * tetap bisa dipilih karena aturan PIC hanya "karyawan aktif perusahaan penerbit".
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function picOptions(int|string|null $companyId): array
+    {
+        if (blank($companyId)) {
+            return [];
+        }
+
+        $usualRoles = [RoleName::Teknis->value, RoleName::Ppic->value];
+        [$usual, $others] = MsEmployee::query()->where('company_id', $companyId)->where('active', true)
+            ->with('user.roles:id,name')->orderBy('name')->get()
+            ->partition(fn (MsEmployee $employee): bool => (bool) $employee->user?->roles->pluck('name')->intersect($usualRoles)->isNotEmpty());
+
+        return array_filter([
+            'Teknis dan PPIC' => $usual->pluck('name', 'id')->all(),
+            'Karyawan lain' => $others->pluck('name', 'id')->all(),
+        ]);
+    }
+
+    /** Usulan nama project: tipe project dan klien dari Sales Order, misalnya "Konstruksi IPAL · PT Contoh". */
+    private static function suggestedProjectName(int|string|null $orderId): ?string
+    {
+        $order = filled($orderId) ? self::orders()->find($orderId) : null;
+        if ($order === null) {
+            return null;
+        }
+
+        return Str::limit(collect([$order->projectType?->display_name, $order->client?->name])->filter()->implode(' · '), 128, '');
     }
 
     private static function orders(): Builder
