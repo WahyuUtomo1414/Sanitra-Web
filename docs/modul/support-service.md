@@ -38,7 +38,7 @@ Operator mengisi Lembar Kerja Harian (LKH) dari HP, Supervisor memeriksanya, dan
 | LKH | Dikirim | `verified` Diverifikasi | Supervisor memverifikasi |
 | LKH | Dikirim | `rejected` Ditolak | Supervisor menolak dengan alasan |
 
-Status kontrak `extended` (Diperpanjang) ada di enum, tetapi tidak dipasang oleh kode mana pun. Perpanjangan memakai quotation, Sales Order, project, dan kontrak baru (keputusan 10 Desember 2026); kontrak lama berakhir seperti biasa.
+Status kontrak hanya Aktif dan Berakhir. Perpanjangan memakai quotation, Sales Order, project, dan kontrak baru (keputusan 10 Desember 2026); kontrak lama berakhir seperti biasa. Status `extended` (Diperpanjang) yang tidak pernah dipakai dihapus dari enum 16 Desember 2026.
 
 Status bayar periode tidak disimpan. `TransServicePeriod::paymentLabel()` membacanya dari termin dan invoice: Belum Ditagih, Belum Dibayar, atau Lunas.
 

@@ -197,10 +197,9 @@ stateDiagram-v2
     Aktif --> Berakhir : otomatis, periode terakhir Ditutup
     Aktif --> Berakhir : Super Admin Tutup SO
     Berakhir --> [*]
-    Diperpanjang : Diperpanjang (belum tersedia)
 ```
 
-Kode: `active`, `ended`, `extended`. Status `extended` ada di enum dan `ms_status`, tetapi tidak ada kode yang mengisinya.
+Kode: `active`, `ended`. Tidak ada status Diperpanjang: perpanjangan memakai quotation, Sales Order, project, dan kontrak baru. Status `extended` dihapus dari enum 16 Desember 2026; baris lamanya di `ms_status` dinonaktifkan `StatusSeeder`.
 
 ## 11. Periode Layanan
 

@@ -4,11 +4,14 @@ namespace App\Enums\Status;
 
 use App\Enums\StatusType;
 
+/**
+ * Tidak ada status Diperpanjang: perpanjangan memakai quotation, Sales Order, project, dan kontrak baru
+ * (keputusan pemilik project 10 dan 16 Desember 2026).
+ */
 enum ServiceContractStatus: string
 {
     case Active = 'active';
     case Ended = 'ended';
-    case Extended = 'extended';
 
     public static function type(): StatusType
     {
@@ -20,7 +23,6 @@ enum ServiceContractStatus: string
         return match ($this) {
             self::Active => 'Aktif',
             self::Ended => 'Berakhir',
-            self::Extended => 'Diperpanjang',
         };
     }
 
@@ -29,7 +31,6 @@ enum ServiceContractStatus: string
         return match ($this) {
             self::Active => 'success',
             self::Ended => 'gray',
-            self::Extended => 'info',
         };
     }
 }

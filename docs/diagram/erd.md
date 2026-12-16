@@ -706,7 +706,7 @@ Isi `ms_status` dibangun `StatusSeeder` dari enum `app/Enums/Status/*`. Kode dip
 | `invoice` | `trans_sales_invoice_hd` | `unpaid` (Belum Dibayar), `paid` (Lunas), `void` (Dibatalkan) |
 | `payment` | `trans_sales_payment` | `pending` (Menunggu Verifikasi), `confirmed` (Terkonfirmasi), `rejected` (Ditolak) |
 | `bast` | `trans_bast` | `draft` (Draft), `signed` (Ditandatangani) |
-| `service_contract` | `trans_service_contract` | `active` (Aktif), `ended` (Berakhir), `extended` (Diperpanjang) |
+| `service_contract` | `trans_service_contract` | `active` (Aktif), `ended` (Berakhir) |
 | `service_period` | `trans_service_period` | `scheduled` (Terjadwal), `running` (Berjalan), `closed` (Ditutup) |
 | `service_daily` | `trans_service_daily_hd` | `draft` (Draft), `submitted` (Dikirim), `verified` (Diverifikasi), `rejected` (Ditolak) |
 
