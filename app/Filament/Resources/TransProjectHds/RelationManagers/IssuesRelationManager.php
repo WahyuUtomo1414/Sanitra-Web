@@ -63,7 +63,7 @@ class IssuesRelationManager extends RelationManager
             Action::make('openIssue')->label('Catat Kendala')
                 ->visible(fn (): bool => ProjectIssueAccess::canOpen($this->getOwnerRecord(), auth()->user()) && in_array($this->getOwnerRecord()->status?->code, [ProjectStatus::OnProgress->value, ProjectStatus::Blocked->value], true))
                 ->schema([
-                    DatePicker::make('issue_date')->label('Tanggal Kendala')->default(today())->required(),
+                    DatePicker::make('issue_date')->label('Tanggal Kendala')->native(false)->displayFormat('d M Y')->default(today())->maxDate(today())->required(),
                     Select::make('project_dt_id')->label('Tahap Terkait')->searchable()
                         ->options(fn () => $this->stageOptions())
                         ->hidden(fn (): bool => $this->getOwnerRecord()->isSupportService()),
