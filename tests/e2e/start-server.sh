@@ -59,7 +59,11 @@ php artisan db:seed --class=E2eKonstruksiRingkasSeeder --force --no-interaction
 # Kontrak Support Service yang mulai bulan lalu (tutup periode, operator tidak bertugas); tidak ikut DatabaseSeeder.
 php artisan db:seed --class=E2eSupportServiceSeeder --force --no-interaction
 # Project Konstruksi demo, BAST, dan akun Portal Client (flows/portal-client); tidak ikut DatabaseSeeder.
-php artisan db:seed --class=E2ePortalClientSeeder --force --no-interaction
+# Tidak untuk real case: jam palsu dimajukan berbulan-bulan sehingga project demo ini ikut terhitung terlambat dan
+# invoicenya ikut pengingat jatuh tempo, padahal real case menghitung angka dashboard dan email secara pasti.
+if [[ "${E2E_REAL_CASE:-}" != "1" ]]; then
+    php artisan db:seed --class=E2ePortalClientSeeder --force --no-interaction
+fi
 # --no-reload is required: without it, Laravel's ServeCommand only forwards
 # a hardcoded allowlist of env vars (APP_ENV, PATH, …) to the actual request
 # -handling subprocess and silently drops everything we export above

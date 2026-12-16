@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { selectOption } from '../../resources/master-resource';
+import { selectField, selectOption } from '../../resources/master-resource';
 import { submitModal } from './konsultan-helpers';
 import { openTab } from './project-helpers';
 import { submitCreate, visibleDialog } from './quotation-helpers';
@@ -50,7 +50,11 @@ export async function fillBastForm(page: Page, input: BastInput): Promise<void> 
     await chooseKind(page, input.kind);
   }
   if (input.stage !== undefined) {
-    await selectOption(page, 'Tahap Pekerjaan', input.stage);
+    // Opsi dicari di listbox Tahap Pekerjaan saja: <select> Template BAST juga punya opsi "BAST I"/"BAST II" (tersembunyi
+    // sampai template dipilih) sehingga getByRole('option') tanpa batas bisa menunjuk ke sana dan klik menunggu selamanya.
+    await selectField(page, 'Tahap Pekerjaan').click();
+    await page.getByRole('combobox', { name: /^Tahap Pekerjaan\*?: Cari$/ }).fill(input.stage);
+    await page.getByRole('listbox', { name: /^Tahap Pekerjaan\*?$/ }).getByRole('option', { name: input.stage, exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Nama Pekerjaan' })).toHaveValue(input.stage);
   }
   if (input.template !== undefined) {
