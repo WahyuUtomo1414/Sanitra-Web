@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TransServiceContracts;
 use App\Filament\Resources\TransServiceContracts\Pages\CreateTransServiceContract;
 use App\Filament\Resources\TransServiceContracts\Pages\EditTransServiceContract;
 use App\Filament\Resources\TransServiceContracts\Pages\ListTransServiceContracts;
+use App\Filament\Resources\TransServiceContracts\Pages\ViewMaintenanceReport;
 use App\Filament\Resources\TransServiceContracts\Pages\ViewTransServiceContract;
 use App\Filament\Resources\TransServiceContracts\RelationManagers\OperatorsRelationManager;
 use App\Filament\Resources\TransServiceContracts\RelationManagers\PeriodsRelationManager;
@@ -72,6 +73,7 @@ class TransServiceContractResource extends Resource
             'create' => CreateTransServiceContract::route('/create'),
             'view' => ViewTransServiceContract::route('/{record}'),
             'edit' => EditTransServiceContract::route('/{record}/edit'),
+            'maintenance-report' => ViewMaintenanceReport::route('/{record}/laporan/{period}'),
         ];
     }
 

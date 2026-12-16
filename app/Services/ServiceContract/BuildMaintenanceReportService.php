@@ -11,8 +11,10 @@ use App\Models\MsServiceChecklistHd;
 use App\Models\TransServiceDailyDt;
 use App\Models\TransServicePeriod;
 use App\Services\Shared\PdfDocumentDataService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Data Laporan Pemeliharaan satu periode, ditarik dari LKH terverifikasi. Daftar pekerjaan mengikuti LKH harian
@@ -60,6 +62,18 @@ class BuildMaintenanceReportService
             'customerName' => $period->customer_signer_name,
             'customerPosition' => $period->customer_signer_position,
         ];
+    }
+
+    /** PDF A4 landscape yang sama untuk tombol Cetak Laporan di daftar periode dan halaman Lihat Laporan. */
+    public function download(TransServicePeriod $period): StreamedResponse
+    {
+        $data = $this->execute($period);
+
+        return response()->streamDownload(
+            fn () => print (Pdf::loadView('pdf.maintenance-report', $data)->setPaper('a4', 'landscape')->output()),
+            'Laporan-Pemeliharaan-'.str_replace('/', '-', $data['contract']->code).'-'.$period->start_date->format('Y-m').'.pdf',
+            ['Content-Type' => 'application/pdf'],
+        );
     }
 
     /**

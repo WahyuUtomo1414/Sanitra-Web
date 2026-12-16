@@ -4,11 +4,11 @@ namespace App\Filament\Resources\TransServiceContracts\RelationManagers;
 
 use App\Enums\Status\ServiceDailyStatus;
 use App\Enums\Status\ServicePeriodStatus;
+use App\Filament\Resources\TransServiceContracts\TransServiceContractResource;
 use App\Models\TransServicePeriod;
 use App\Services\ServiceContract\BuildMaintenanceReportService;
 use App\Services\ServiceContract\CloseServicePeriodService;
 use App\Traits\NotifiesServiceErrors;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
@@ -67,16 +67,18 @@ class PeriodsRelationManager extends RelationManager
                 TextColumn::make('closed_at')->label('Ditutup')->dateTime('d M Y H:i')->placeholder('-')->visibleFrom('lg'),
             ])
             ->recordActions([
-                Action::make('printReport')->label('Cetak Laporan')->icon('heroicon-o-printer')->color('gray')
+                Action::make('viewReport')->label('Lihat Laporan')->icon('heroicon-o-document-text')->color('gray')
+                    ->visible(fn (TransServicePeriod $record): bool => $record->statusEnum() !== ServicePeriodStatus::Scheduled)
+                    ->url(fn (TransServicePeriod $record): string => TransServiceContractResource::getUrl('maintenance-report', [
+                        'record' => $this->getOwnerRecord(),
+                        'period' => $record,
+                    ])),
+                Action::make('printReport')->label('Cetak Laporan')->icon('heroicon-o-printer')->color('gray')->iconButton()->tooltip('Cetak Laporan (PDF)')
                     ->visible(fn (TransServicePeriod $record): bool => $record->statusEnum() !== ServicePeriodStatus::Scheduled)
                     ->action(function (TransServicePeriod $record, Action $action) {
                         Gate::authorize('view', $this->getOwnerRecord());
-                        $data = $this->runServiceAction($action, fn (): array => app(BuildMaintenanceReportService::class)->execute($record));
 
-                        return response()->streamDownload(
-                            fn () => print (Pdf::loadView('pdf.maintenance-report', $data)->setPaper('a4', 'landscape')->output()),
-                            'Laporan-Pemeliharaan-'.str_replace('/', '-', $this->getOwnerRecord()->code).'-'.$record->start_date->format('Y-m').'.pdf',
-                        );
+                        return $this->runServiceAction($action, fn () => app(BuildMaintenanceReportService::class)->download($record));
                     }),
                 Action::make('closePeriod')->label('Tutup Periode')->icon('heroicon-o-lock-closed')
                     ->visible(fn (TransServicePeriod $record): bool => Gate::allows('ClosePeriod:TransServiceContract')
@@ -108,7 +110,7 @@ class PeriodsRelationManager extends RelationManager
                         Gate::authorize('ClosePeriod:TransServiceContract');
                         $this->runServiceAction($action, fn () => app(CloseServicePeriodService::class)->execute($record, $data['signed_file_path'], $data));
                     }),
-                Action::make('downloadSigned')->label('Laporan Bertanda Tangan')->icon('heroicon-o-arrow-down-tray')->color('gray')
+                Action::make('downloadSigned')->label('Laporan Bertanda Tangan')->icon('heroicon-o-arrow-down-tray')->color('gray')->iconButton()->tooltip('Unduh Laporan Bertanda Tangan')
                     ->visible(fn (TransServicePeriod $record): bool => filled($record->signed_file_path))
                     ->url(fn (TransServicePeriod $record): ?string => dirname((string) $record->signed_file_path) === CloseServicePeriodService::storageDirectory($record)
                         ? Storage::disk('local')->temporaryUrl($record->signed_file_path, now()->addMinutes(5), ['Content-Disposition' => 'attachment'])
