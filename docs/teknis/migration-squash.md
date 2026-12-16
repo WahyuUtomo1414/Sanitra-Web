@@ -74,7 +74,7 @@ Pemeriksaan tambahan:
 
 - Database yang sudah menjalankan 66 migration lama lalu diberi 37 migration baru: *Nothing to migrate*.
 - `migrate:reset` di SQLite sementara menghapus semua tabel tanpa error, lalu `migrate` jalan lagi.
-- E2E Playwright penuh (`tests/e2e/start-server.sh`, SQLite, port 8011): semua project Chromium hijau (149 lulus, 269 dilewati sesuai `test.skip` per role). 9 test project `webkit-super-admin` tidak bisa jalan karena browser WebKit belum dipasang di laptop (`npx playwright install webkit`).
+- E2E Playwright penuh (`tests/e2e/start-server.sh`, SQLite, port 8011): semua project Chromium hijau (149 lulus, 269 dilewati sesuai `test.skip` per role). Project `webkit-super-admin` menyusul 16 Des 2026 setelah WebKit dipasang: 8 lulus, 3 dilewati sesuai `test.skip` (hanya untuk Chromium).
 
 ## Deploy
 
