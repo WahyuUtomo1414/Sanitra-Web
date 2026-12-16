@@ -1,6 +1,6 @@
 # Support Service
 
-> **Dicek ke kode:** 9 Desember 2026, commit `8799687`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 ## 1. Ringkasan
 
@@ -82,7 +82,7 @@ Kode isian: **N** Normal, **K** Kurang, **R** Rusak; **S** Sudah dikerjakan, **B
 | --- | --- | --- |
 | SS-17 | Periode ditutup setelah bulannya berakhir, berurutan, dan wajib ada laporan bertanda tangan. | `CloseServicePeriodService` |
 | SS-18 | Penutupan periode mengunci semua LKH di periode itu. | `DailyReportGuard::ensurePeriodRunning()` |
-| SS-19 | Laporan hanya memuat LKH Diverifikasi. Tanpa LKH terverifikasi, barisnya diambil dari master aktif sebagai laporan kosong. | `BuildMaintenanceReportService` |
+| SS-19 | Laporan hanya memuat LKH Diverifikasi. Tanpa LKH terverifikasi, barisnya diambil dari master aktif sebagai laporan kosong. Halaman **Lihat Laporan** dan PDF **Cetak Laporan** memakai data yang sama. | `BuildMaintenanceReportService` |
 | SS-20 | Progres project = periode Ditutup ÷ jumlah periode. | `RecalculateProjectProgressService` |
 
 ### Kendala dan pengingat
@@ -102,7 +102,8 @@ Keputusan yang berbeda dari SRS (periode bulan kalender, tagih di awal, laporan 
 | Model | `TransServiceContract`, `TransServiceContractOperator`, `TransServicePeriod`, `TransServiceDailyHd`, `TransServiceDailyDt`, `MsServiceChecklistHd`, `MsServiceChecklistDt` |
 | Enum | `ServiceType`, `ServiceCondition`, `ServiceWorkStatus`, `ServiceChecklistSection`, dan `Status/Service*Status` |
 | Kontrak, operator, periode | `app/Filament/Resources/TransServiceContracts/`, slug `service-contracts` |
-| Daftar dan pemeriksaan LKH | `app/Filament/Resources/TransServiceDailyHds/`, slug `service-daily-reports` |
+| Daftar dan pemeriksaan LKH | `app/Filament/Resources/TransServiceDailyHds/`, slug `service-daily-reports`. Halaman Lihat menampilkan LKH seperti lembar kertas (A → 1 → a, kolom N K R dan S B, Dikerjakan / Diperiksa oleh), kartu per grup di HP: `BuildDailyReportSheetService` dan view `trans-service-daily-hds/sheet` |
+| Lihat Laporan Pemeliharaan | `TransServiceContracts/Pages/ViewMaintenanceReport.php`, URL `service-contracts/{kontrak}/laporan/{periode}`; tombol Lihat Laporan di daftar periode. Periode Terjadwal atau milik kontrak lain menghasilkan 404 |
 | Isi LKH (tampilan HP) | `app/Filament/Pages/ServiceDailyReportPage.php`, slug `lkh` |
 | Master Daftar Pekerjaan IPAL | `app/Filament/Resources/MsServiceChecklistHds/` |
 | Widget | `ServiceComplianceTable` (Teknis, Supervisor), `OperatorDailyReportsWidget` (Operator) |

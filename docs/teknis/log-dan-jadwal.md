@@ -1,6 +1,6 @@
 # Log dan Jadwal
 
-> **Dicek ke kode:** 9 Desember 2026, commit `23e2cff`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 ## 1. Tiga jenis log
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Activity Log | Siapa mengubah data apa | Menu Sistem | 365 hari |
 | Log Error | Error aplikasi: pesan, URL, pengguna, 10 baris trace | Menu Sistem, tabel `sys_error_log` | 60 hari |
-| Log Laravel | Error lengkap dan peringatan | `storage/logs/laravel.log` | Tidak dihapus otomatis oleh jadwal aplikasi |
+| Log Laravel | Error lengkap dan peringatan | `storage/logs/laravel.log`, atau `laravel-YYYY-MM-DD.log` bila `LOG_STACK=daily` | Dengan `LOG_STACK=daily` dan `LOG_DAILY_DAYS=14` dihapus otomatis setelah 14 hari; dengan `single` (bawaan) tidak pernah dihapus |
 
 Riwayat project (perubahan tahap, override, dan kendala) punya tabel sendiri, `trans_project_monitoring`.
 
@@ -23,7 +23,7 @@ Log Error diisi dari `bootstrap/app.php` memakai model `ErrorLog`. Error validas
 | 07:00 tiap hari | `service:renewal-reminders` | Marketing tidak menerima pengingat perpanjangan |
 | 07:00 tiap hari | `invoice:due-reminders` | Finance tidak menerima ringkasan jatuh tempo |
 | 00:00 tiap Minggu | `error-log:prune --days=60` | Log Error terus membesar |
-| 00:00 tiap Minggu | `activitylog:clean` | Activity Log terus membesar |
+| 00:00 tiap Minggu | `activitylog:clean --force` | Activity Log terus membesar. Tanpa `--force` perintah ini meminta konfirmasi di production dan gagal (terjadi di staging sampai 16 Desember 2026) |
 
 Jadwal aplikasi ada di `routes/console.php`; `filament-excel:prune` didaftarkan paketnya. Periksa dengan `php artisan schedule:list`.
 

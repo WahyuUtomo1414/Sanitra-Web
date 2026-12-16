@@ -214,7 +214,7 @@ flowchart LR
         E1([Ubah status tahap Konsultan])
         E2([Centang dan batal centang tahap Konstruksi])
         E3([Catat kendala project])
-        E4([Buat BAST dari tab BAST project, ubah, hapus Draft])
+        E4([Buat BAST Dengan Pemeriksaan atau Langsung,<br/>isi butir Ya/Tidak, ubah, hapus sebelum Ditandatangani])
         E5([Unggah BAST bertanda tangan])
         E6([Unduh PDF BAST])
         E7([Buat dan ubah kontrak layanan<br/>lama kontrak mengikuti termin SO])
@@ -342,6 +342,23 @@ flowchart LR
 - LKH hanya bisa diisi pada tanggal hari itu. Draft yang tanggalnya sudah lewat terkunci; LKH Ditolak tetap bisa diperbaiki.
 - Legenda di halaman: N = Normal, K = Kurang, R = Rusak (kondisi); S = Sudah, B = Belum (status). Keterangan wajib untuk K dan R.
 
+## 9a. Klien (Portal Client, `/portal`)
+
+```mermaid
+flowchart LR
+    KL((Klien))
+    subgraph PORTAL[Portal Client]
+        C1([Lihat Beranda: ringkasan dan kartu project])
+        C2([Lihat project Konsultan dan Konstruksi miliknya])
+        C3([Lihat Kurva S, Gantt, tahap, dokumen BAST])
+        C4([Unduh PDF Kurva S])
+        C5([Ubah nama dan password])
+    end
+    KL --- C1 & C2 & C3 & C4 & C5
+```
+
+Hanya-baca. Akun dibuat Marketing, PPIC, Admin, atau Super Admin dari tab Akun Portal di halaman Klien. Rincian: [portal-client.md](../modul/portal-client.md).
+
 ## 10. Matriks izin
 
 Isi matriks diambil langsung dari `RoleSeeder`. ✓ = punya izin; kosong = tidak. Super Admin punya semua izin.
@@ -362,7 +379,9 @@ Isi matriks diambil langsung dari `RoleSeeder`. ✓ = punya izin; kosong = tidak
 | `UpdateStageStatus` (ubah status / centang) | | | | ✓ | ✓ | | |
 | `CreateIssue` / `ResolveIssue` (Konsultan, Konstruksi) | | | | catat | catat, selesaikan | | |
 | Kendala Support Service | | | catat, selesaikan miliknya | catat, selesaikan miliknya | | | |
-| BAST: buat, ubah, hapus, unggah bertanda tangan | | lihat | lihat | ✓ | lihat | | |
+| Template BAST dan butir | ✓ | | | lihat | | | |
+| BAST: buat, ubah, isi butir, hapus, unggah bertanda tangan | | lihat | lihat | ✓ | lihat | | |
+| Akun Portal Client (`ManagePortalUser:MsClient`) | ✓ | ✓ | | | ✓ | | |
 | Kontrak layanan: buat, ubah, tutup periode | | lihat | lihat | ✓ | lihat | lihat | |
 | LKH: lihat | | | | ✓ | | ✓ | ✓ |
 | LKH: isi (`Fill`) | | | | | | | ✓ |

@@ -231,10 +231,14 @@ Kode: `draft`, `submitted`, `verified`, `rejected`. LKH hanya dibuat untuk tangg
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Draft : Teknis buat dari project
-    Draft --> Ditandatangani : Teknis unggah dokumen bertanda tangan
-    Draft --> [*] : Teknis hapus Draft
+    [*] --> Draft : Teknis buat BAST Dengan Pemeriksaan
+    [*] --> Lengkap : Teknis buat BAST Langsung
+    Draft --> Lengkap : semua butir wajib terjawab
+    Lengkap --> Draft : jawaban wajib dikosongkan
+    Lengkap --> Ditandatangani : Teknis unggah dokumen bertanda tangan
+    Draft --> [*] : Teknis hapus
+    Lengkap --> [*] : Teknis hapus
     Ditandatangani --> [*]
 ```
 
-Kode: `draft`, `signed`. BAST Ditandatangani tidak bisa diubah.
+Kode: `draft`, `complete`, `signed`. Status dihitung ulang setiap BAST disimpan. PDF dan unggah hanya saat Lengkap; BAST Ditandatangani tidak bisa diubah.

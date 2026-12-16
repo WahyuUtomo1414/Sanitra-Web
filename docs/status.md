@@ -1,12 +1,12 @@
 # Status dan Pekerjaan Terbuka
 
-**Diperbarui:** 10 Desember 2026.
+**Diperbarui:** 16 Desember 2026.
 
 Ini satu-satunya tempat mencatat status. Hapus baris yang sudah selesai; riwayatnya ada di Git.
 
 ## 1. Kondisi sekarang
 
-Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quotation sampai lunas. Pemilik project sedang melakukan uji manual. Yang belum ada tercantum di bawah dan di bagian "Belum ada" tiap modul.
+Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quotation sampai lunas. Portal Client (`/portal`, Penawaran Tambahan 2) sudah di `main` dan staging sejak 16 Desember 2026. Migration sudah dirapikan menjadi 37 file. Pemilik project sedang melakukan uji manual di staging. Database production **belum dibuat**. Yang belum ada tercantum di bawah dan di bagian "Belum ada" tiap modul.
 
 ## 2. Perlu diperbaiki
 
@@ -18,10 +18,11 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 
 | Hal | Yang perlu diputuskan | Siapa |
 | --- | --- | --- |
-| BAST sederhana | Penawaran Tambahan no. 6–7 menyebut master butir, template, dan BAST Support Service. Konfirmasi tertulis atas format sederhana belum tercatat | Pelanggan |
 | Tagihan selama layanan ditangguhkan | Aturan yang berjalan adalah keputusan sementara | Pelanggan |
 | Masa berlaku quotation | Perlu kolom tanggal, atau tetap 30 hari di PDF | Pemilik project |
-| Kolom Keputusan di [selisih.md](diagram/selisih.md) | Masih kosong | Pemilik project |
+| Kolom Keputusan di [selisih.md](diagram/selisih.md) | Sebagian masih kosong | Pemilik project |
+| Migrasi Data Lama (Penawaran Tambahan 2) | Rancangan siap di [task/migrasi-data-lama/](task/migrasi-data-lama/README.md), ±16 hari kerja, harus selesai sebelum go live. Ditunda sampai klien mengonfirmasi | Pelanggan |
+| `LOG_STACK=daily` di `.env` staging | Supaya `laravel.log` tidak membesar terus | Pemilik project |
 
 ## 4. Ditunda
 

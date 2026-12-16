@@ -1,6 +1,6 @@
 # Testing E2E
 
-> **Dicek ke kode:** 9 Desember 2026, commit `23e2cff`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 ## 1. Ringkasan
 
@@ -50,7 +50,7 @@ Setelah selesai, pastikan `storage/logs/laravel.log` tidak mendapat baris `Conne
 | `start-server.sh` | Server dan database terisolasi |
 | `auth.setup.ts`, `fixtures/roles.ts` | Login tiap role, sekali di awal |
 | `resources/` | Test per halaman: daftar, form, izin |
-| `flows/umum`, `konsultan`, `konstruksi`, `support-service` | Test alur bisnis |
+| `flows/umum`, `konsultan`, `konstruksi`, `support-service`, `portal-client` | Test alur bisnis |
 | `flows/real-case/` | Konsultan 2 bulan, Konstruksi 4 bulan, Support Service 12 bulan; config `playwright.real-case.config.ts` |
 | `flows/helpers/` | Langkah yang dipakai berulang |
 

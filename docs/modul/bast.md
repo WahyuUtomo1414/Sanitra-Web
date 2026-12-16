@@ -1,81 +1,105 @@
 # BAST (Berita Acara Serah Terima)
 
-> **Dicek ke kode:** 9 Desember 2026, commit `d86196c`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 ## 1. Ringkasan
 
-BAST adalah dokumen serah terima pekerjaan untuk project Konsultan dan Konstruksi. Teknis mengisi form, mencetak PDF, meminta tanda tangan, lalu mengunggah hasilnya. Setelah itu BAST terkunci.
+BAST adalah dokumen serah terima pekerjaan untuk project Konsultan dan Konstruksi. Sejak 13 Desember 2026 BAST mengikuti SRS v2.0 §3.9: master butir pemeriksaan, template per tipe project, isian Ya/Tidak per butir, dan status Draft → Lengkap → Ditandatangani. Format dokumennya tetap mengikuti contoh Sanitra (nama pekerjaan, periode, laporan pekerjaan, tempat).
 
-BAST **tidak** mengubah progres, status project, termin, atau Sales Order. Support Service tidak memakai BAST; bukti kerjanya Laporan Pemeliharaan.
+Ada dua jenis dalam satu menu dan satu form:
+
+| Jenis | Isi | Status setelah disimpan |
+| --- | --- | --- |
+| **Dengan Pemeriksaan** (bawaan, sesuai SRS) | Template wajib; butir disalin dan diisi Ya/Tidak, catatan, foto | Draft sampai semua butir wajib terjawab |
+| **Langsung** (tambahan 13 Desember 2026, di luar SRS v2.0) | Tanpa template dan butir, PDF format sederhana | Langsung Lengkap |
+
+Jenis tidak punya kolom sendiri: BAST tanpa `template_id` adalah Langsung (`TransBast::kind()`, enum `BastKind`). BAST yang dibuat sebelum 13 Desember terbaca Langsung.
+
+BAST **tidak** mengubah progres, status project, termin, atau Sales Order. Support Service tidak memakai BAST; bukti kerjanya Laporan Pemeliharaan. Rancangan lengkap: [task/bast/README.md](../task/bast/README.md).
 
 ## 2. Alur
 
 | No | Pelaku | Langkah | Hasil |
 | --- | --- | --- | --- |
-| 1 | Teknis | Membuat BAST dari menu BAST atau tombol di halaman project | Draft bernomor `BAST/YY/MM/0001`. Nama pekerjaan dan periode terisi dari project |
-| 2 | Teknis | Memilih tahap bila serah terima hanya untuk satu tahap | Nama dan periode mengikuti tahap |
-| 3 | Teknis | Mengunduh PDF dan meminta tanda tangan di luar aplikasi | – |
-| 4 | Teknis | Mengunggah dokumen bertanda tangan | Ditandatangani dan terkunci |
+| 1 | Admin | Menyusun **Template BAST** di Master Data: judul dokumen, tipe project (wajib), butir dalam tabel (pilih butir lama, tambah lewat +, ubah lewat pensil, urutan naik/turun, tanda wajib) | Template siap dipakai tipe project itu |
+| 2 | Teknis | Membuat BAST dari menu BAST atau tombol di project: pilih jenis, project, dan tahap (wajib) | Nomor `BAST/YY/MM/0001` |
+| 3a | Teknis | Dengan Pemeriksaan: pilih template, butir disalin, halaman Ubah terbuka | Draft |
+| 3b | Teknis | Langsung: tanpa template | Lengkap, halaman Lihat terbuka |
+| 4 | Teknis | Bila diisi di lapangan: cetak **Form Isian** (dari BAST) atau **Form Kosong** (dari template) | Kertas untuk diisi tangan |
+| 5 | Teknis | Mengisi Ya/Tidak, catatan, dan foto per butir. Butir tampil sebagai kartu, nyaman dari HP | Lengkap bila semua butir wajib terjawab |
+| 6 | Teknis | Mengunduh PDF dan meminta tanda tangan di luar aplikasi | – |
+| 7 | Teknis | Mengunggah dokumen bertanda tangan | Ditandatangani dan terkunci |
 
 ## 3. Status
 
 | Dari | Ke | Pemicu |
 | --- | --- | --- |
-| – | `draft` Draft | BAST dibuat |
-| Draft | `signed` Ditandatangani | `UploadSignedBastService` |
+| – | `draft` Draft | BAST Dengan Pemeriksaan dibuat |
+| – | `complete` Lengkap | BAST Langsung dibuat |
+| Draft | `complete` Lengkap | Semua butir wajib terjawab (`RecalculateBastStatusService`, setiap simpan) |
+| Lengkap | `draft` Draft | Jawaban wajib dikosongkan lagi |
+| Lengkap | `signed` Ditandatangani | `UploadSignedBastService` |
 
 ## 4. Aturan bisnis
 
 | Kode | Aturan | Dijaga di |
 | --- | --- | --- |
-| B-01 | Tidak untuk project Dibatalkan. Berjalan, Terkendala, dan Selesai boleh. | `CreateBastService` |
-| B-02 | Tahap harus milik project itu. Form hanya menawarkan tahap level 1. | `CreateBastService`, `TransBastForm` |
+| B-01 | Tidak untuk project Dibatalkan atau Support Service. | `CreateBastService` |
+| B-02 | Tahap wajib, milik project itu, dan tahap besar (bukan sub-pekerjaan). | `CreateBastService`, `TransBastForm` |
 | B-03 | Klien selalu dari project. | `CreateBastService` |
 | B-04 | Pihak yang menyerahkan harus karyawan aktif. | `BastDocument` |
 | B-05 | Periode selesai tidak boleh sebelum periode mulai. | `BastDocument` |
-| B-06 | Ubah dan hapus hanya saat Draft. | `UpdateBastService`, `DeleteBastService`, `TransBastResource` |
-| B-07 | Dokumen bertanda tangan hanya diunggah saat Draft. | `UploadSignedBastService` |
-| B-08 | PDF bisa diunduh di semua status. | `ViewTransBast` |
-| B-09 | Satu project boleh punya banyak BAST. | – |
-| B-10 | BAST tidak mengubah data lain. | – |
+| B-06 | Dengan Pemeriksaan wajib template yang aktif, punya butir, dan bertipe sama dengan project. Langsung tidak memakai template. | `CreateBastService`, `MsBastTemplate::usableFor` |
+| B-07 | Butir template disalin ke dokumen; perubahan template sesudahnya tidak mengubah BAST yang ada. | `CreateBastService` |
+| B-08 | Satu butir hanya sekali dalam satu template; butir nonaktif tidak bisa dipilih. | Form template |
+| B-09 | Foto hanya untuk butir yang mengizinkan, di `documents/bast/{id}/items`. | `UpdateBastService` |
+| B-10 | PDF dan unggah bertanda tangan hanya saat Lengkap (PDF juga saat Ditandatangani). Form Isian bisa dicetak sebelum Ditandatangani. | `ViewTransBast`, `UploadSignedBastService` |
+| B-11 | Ubah dan hapus selama belum Ditandatangani. | `UpdateBastService`, `DeleteBastService`, `TransBastResource` |
+| B-12 | Satu project boleh punya banyak BAST; BAST tidak mengubah data lain. | – |
+| B-13 | Butir dan template yang sudah dipakai tidak bisa dihapus. | Resource template |
+| B-14 | BAST Langsung tidak punya butir dan Form Isian; jenis tidak bisa diubah setelah dibuat. | `CreateBastService`, `UpdateBastService` |
 
-Selain itu, tanggal BAST tidak boleh sebelum tanggal project, dan project Support Service ditolak.
-
-Rancangan awal memakai master butir dan template seperti di SRS. Sanitra memilih format dokumennya sendiri yang lebih sederhana, jadi sekarang hanya ada satu tabel. Riwayatnya ada di [task/bast/README.md](../task/bast/README.md).
+Selain itu, tanggal BAST tidak boleh sebelum tanggal project.
 
 ## 5. Di kode
 
 | Bagian | Lokasi |
 | --- | --- |
-| Service | `app/Services/Bast/` |
-| Model dan tabel | `TransBast`, `trans_bast`; project dirujuk lewat `ref_type` dan `ref_id` |
-| Halaman | `app/Filament/Resources/TransBasts/`, slug `basts`; tab BAST di project |
-| PDF | `resources/views/pdf/bast.blade.php` |
-| File bertanda tangan | Disk `local`, `documents/bast/<id>`. PDF, JPG, atau PNG, maksimal 10 MB |
+| Service | `app/Services/Bast/`: `CreateBastService`, `UpdateBastService`, `RecalculateBastStatusService`, `UploadSignedBastService`, `DeleteBastService`, `BastPdfDataService`, aturan bersama `BastDocument` |
+| Model dan tabel | `MsBastItem` (`ms_bast_item`, kode otomatis `BI0001`), `MsBastTemplate` + `MsBastTemplateDt`, `TransBast` (`trans_bast`, project lewat `ref_type`/`ref_id`), `TransBastDt` (`trans_bast_dt`) |
+| Enum | `Status\BastStatus`, `BastAnswer`, `BastKind` |
+| Halaman | `app/Filament/Resources/MsBastTemplates/` (slug `bast-templates`, butir dikelola dari form ini), `app/Filament/Resources/TransBasts/` (slug `basts`); tab BAST di project; dokumen BAST juga tampil di Portal Client |
+| PDF | `resources/views/pdf/bast.blade.php`; mode form isian (`$blank`) untuk Form Isian dan Form Kosong. Foto tidak dicetak |
+| Seeder | `BastSeeder`: 7 butir, template BAST I dan BAST II (Konstruksi), BAST Pekerjaan Konsultan |
+| File | Disk `local`: bertanda tangan di `documents/bast/<id>`, foto butir di `documents/bast/<id>/items`. PDF, JPG, atau PNG, maksimal 10 MB |
 
-| Izin `:TransBast` | Role selain Super Admin |
+| Izin | Role selain Super Admin |
 | --- | --- |
-| `Create`, `Update`, `Delete`, `UploadSigned` | Teknis |
-| `ViewAny`, `View` | Teknis, PPIC, Marketing, Finance |
+| `ViewAny`, `View` `:MsBastTemplate` | Admin, Teknis |
+| `Create`, `Update`, `Delete`, `Restore` `:MsBastTemplate` | Admin |
+| `Create`, `Update` (termasuk mengisi butir), `Delete`, `UploadSigned` `:TransBast` | Teknis |
+| `ViewAny`, `View` `:TransBast` | Teknis, PPIC, Marketing, Finance |
 
 Teknis hanya melihat BAST project perusahaannya.
 
 ## 6. Jebakan
 
 - **Nama tahap BAST berpengaruh di Konstruksi.** Tombol Buat BAST disembunyikan setelah project Selesai dan tahap bernama `BAST I` dan `BAST II` sudah punya dokumen. Mengganti nama tahap mematikan pengecekan ini.
-- **Aksi di tabel harus mengikuti status.** Tombol Ubah pernah tampil untuk BAST Ditandatangani (`a79481d`).
+- **Template lama tanpa tipe project tidak ditawarkan.** Isi tipenya di Master Data, atau jalankan ulang `BastSeeder` untuk template contoh.
+- **`BastSeeder` butuh pengguna login** karena kolom audit. Di server, isi lewat menu Master Data atau tinker dengan `Auth::setUser(...)`.
 
 ## 7. Test
 
 | Spec di `tests/e2e/flows/` | Cakupan |
 | --- | --- |
-| `konsultan/bast.spec.ts` | Buat, cetak, unggah, terkunci |
-| `konsultan/bast-negatif.spec.ts` | B-01, B-02, B-05 sampai B-10, akses role |
-| `konstruksi/bast.spec.ts` | BAST I dan II |
+| `umum/bast-template.spec.ts` | Tipe project wajib, butir lewat + dan pensil, butir ganda ditolak, urutan, Form Kosong, Teknis hanya lihat |
+| `konsultan/bast.spec.ts` | Dengan Pemeriksaan: Draft → Lengkap → Ditandatangani, Form Isian, PDF. Langsung: langsung Lengkap, badge jenis. Layar HP 375 px |
+| `konsultan/bast-negatif.spec.ts` | B-01, B-02, B-05, B-06 s/d B-10, B-13, akses role |
+| `konstruksi/bast.spec.ts` | Tahap level 1, template BAST I/II, butir tidak wajib boleh kosong, progres tahap tidak berubah |
 
-Belum tercakup: B-03 dan B-04 di tingkat service, karena form tidak memungkinkan isian yang salah.
+Belum tercakup: unggah foto butir lewat E2E; B-03 dan B-04 di tingkat service karena form tidak memungkinkan isian salah.
 
 ## 8. Belum ada
 
-- **BAST untuk kontrak Support Service.** Sementara tidak dipakai (keputusan 6 Desember 2026).
-- **Master butir, template, dan isian Ya/Tidak.** Disebut di Penawaran Tambahan no. 6–7 dan diganti format sederhana. Konfirmasi tertulis dari pelanggan belum tercatat ([selisih.md](../diagram/selisih.md) E-18).
+- **BAST untuk kontrak Support Service.** Di luar ruang lingkup (keputusan 6 Desember 2026).
+- **BAST Langsung perlu dicatat** di Lampiran Penyesuaian UAT sebagai tambahan di luar SRS v2.0.

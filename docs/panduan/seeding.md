@@ -1,6 +1,6 @@
 # Data Awal (Seeding)
 
-> **Dicek ke kode:** 9 Desember 2026, commit `23e2cff`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 ## 1. Ringkasan
 
@@ -27,7 +27,7 @@ php artisan db:seed --class=SanitraMasterSeeder --no-interaction
 | `RoleSeeder` | Role dan izin | Setiap ada izin baru; menimpa perubahan manual |
 | `SanitraTransactionSampleSeeder`, `KonstruksiSampleSeeder` | Transaksi contoh | Manual, hanya development |
 | `DemoSupportServiceSeeder`, `DemoKonstruksiSeeder` | Satu project demo per alur, mulai tanggal 1 tiga bulan lalu; tanggal dihitung dari hari ini | Manual, untuk presentasi atau UAT (staging). Dilewati bila sudah ada |
-| `E2eKonstruksiRingkasSeeder`, `E2eSupportServiceSeeder` | Data khusus test | Hanya oleh `start-server.sh` |
+| `E2eKonstruksiRingkasSeeder`, `E2eSupportServiceSeeder`, `E2ePortalClientSeeder` | Data khusus test (yang terakhir: project Konstruksi demo, BAST, dan akun Portal Client) | Hanya oleh `start-server.sh` |
 
 `SanitraSeeder` adalah class dasar, bukan seeder yang dijalankan.
 

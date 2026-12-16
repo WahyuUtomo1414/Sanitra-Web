@@ -1,6 +1,6 @@
 # Deployment Hosting Biasa
 
-> **Dicek ke kode:** 9 Desember 2026, commit `23e2cff`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
+> **Dicek ke kode:** 16 Desember 2026, commit `739e91e`. Bila isi dokumen berbeda dengan kode, kode yang berlaku; laporkan selisihnya.
 
 Panduan ini untuk hosting tanpa Node.js dan Docker. Server Proxmox milik klien memakai [docker.md](../docker.md).
 
@@ -60,6 +60,7 @@ Bila hosting hanya mengizinkan cron tiap 5 menit, jadwal tetap jalan karena semu
 - [ ] `APP_TIMEZONE=Asia/Jakarta` dan `APP_LOCALE=id`. Zona waktu menentukan tanggal LKH, periode, dan jadwal.
 - [ ] `SANITRA_ALLOW_FUTURE_COMPLETION_DATE` kosong atau `false`. Nilai `true` hanya untuk uji manual.
 - [ ] `SANITRA_VAT_RATE` terisi sesuai tarif yang dipakai.
+- [ ] `LOG_STACK=daily` dan `LOG_DAILY_DAYS=14`, supaya log Laravel tidak membesar terus.
 - [ ] SMTP kantor terpasang, dan satu email uji sudah sampai.
 - [ ] Cron aktif, dan `php artisan schedule:list` menampilkan 6 jadwal.
 - [ ] Batas upload PHP lebih dari 10 MB.
@@ -67,11 +68,11 @@ Bila hosting hanya mengizinkan cron tiap 5 menit, jadwal tetap jalan karena semu
 
 **Data**
 
-- [ ] Database production terpisah dari staging.
+- [ ] Database production terpisah dari staging. Per 16 Desember 2026 database production **belum dibuat**; buat kosong lalu `php artisan migrate --force` dari 37 migration hasil perapian ([migration-squash.md](../teknis/migration-squash.md)), lalu seeder master sesuai [seeding.md](seeding.md).
 - [ ] Seeder E2E dan transaksi contoh tidak dijalankan.
 - [ ] Semua akun contoh diganti password-nya atau dinonaktifkan.
 - [ ] Data asli terisi: perusahaan beserta PIC, rekening, karyawan beserta email, klien, item, tahap, template termin, dan daftar pekerjaan IPAL.
-- [ ] Hak akses dicek untuk setiap role.
+- [ ] Hak akses dicek untuk setiap role, termasuk login akun Portal Client di `/portal`.
 
 **Keamanan dan cadangan**
 

@@ -44,7 +44,7 @@ Tab **Akun Portal** di halaman Klien (`ManagePortalUser:MsClient`): Super Admin,
 
 ### Role Client (Portal Client, `/portal`)
 
-Role `Client` tidak punya permission apa pun dan tidak bisa masuk `/dashboard`. Akses portal diatur `User::canAccessPanel` (akun portal aktif, role Client, klien aktif) dan semua data lewat `App\Services\Client\ClientPortalProjectScope` (project milik klien itu, kategori Konsultan/Konstruksi). Super Admin tidak bisa masuk `/portal`. Rincian: [task/portal-client/](../task/portal-client/README.md).
+Role `Client` tidak punya permission apa pun dan tidak bisa masuk `/dashboard`. Akses portal diatur `User::canAccessPanel` (akun portal aktif, role Client, klien aktif) dan semua data lewat `App\Services\Client\ClientPortalProjectScope` (project milik klien itu, kategori Konsultan/Konstruksi). Super Admin tidak bisa masuk `/portal`. Rincian: [portal-client.md](../modul/portal-client.md); rancangan di [task/portal-client/](../task/portal-client/README.md).
 
 ## 4. Hanya Super Admin
 

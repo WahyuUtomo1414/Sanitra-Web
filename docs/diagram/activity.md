@@ -219,9 +219,13 @@ Catatan:
 
 ```mermaid
 flowchart TD
-    f0([Project Konsultan/Konstruksi,<br/>tidak Dibatalkan,<br/>perusahaan Teknis]) --> f1["[Teknis] Buat BAST dari tab BAST project<br/>atau menu BAST: Draft<br/>opsional per tahap; yang menyerahkan bawaannya PIC project"]
-    f1 --> f2["[Teknis] Ubah atau hapus BAST Draft"]
-    f2 --> f3["[Teknis] Unduh PDF BAST"]
+    a0["[Admin] Template BAST per tipe project<br/>berisi butir pemeriksaan"] -.-> f1
+    f0([Project Konsultan/Konstruksi,<br/>tidak Dibatalkan,<br/>perusahaan Teknis]) --> f1["[Teknis] Buat BAST dari tab BAST project<br/>atau menu BAST: pilih jenis dan tahap (wajib)"]
+    f1 --> k{Jenis?}
+    k -- Dengan Pemeriksaan --> f2["[Teknis] Pilih template, butir disalin: Draft<br/>isi Ya/Tidak, catatan, foto<br/>(boleh cetak Form Isian untuk lapangan)"]
+    f2 --> f2b["Semua butir wajib terjawab: Lengkap"]
+    k -- Langsung --> f2b
+    f2b --> f3["[Teknis] Unduh PDF BAST"]
     f3 --> f4["[Klien] Tanda tangan"]
     f4 --> f5["[Teknis] Unggah dokumen bertanda tangan"]
     f5 --> f6["BAST: Ditandatangani<br/>tidak dapat diubah lagi"] --> f7([Selesai])

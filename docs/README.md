@@ -17,6 +17,7 @@ Aplikasi web internal Sanitra untuk penjualan jasa, project, invoice, dan pembay
 | Planning, Gantt, Kurva S | [konstruksi.md](modul/konstruksi.md) |
 | Kontrak layanan dan LKH | [support-service.md](modul/support-service.md) |
 | Berita acara serah terima | [bast.md](modul/bast.md) |
+| Portal klien (`/portal`) | [portal-client.md](modul/portal-client.md) |
 | Master data dan import Excel | [master-data.md](modul/master-data.md) |
 | Pola kode, service, status, nomor dokumen | [arsitektur.md](teknis/arsitektur.md) |
 | Migration dan aturan tabel | [database.md](teknis/database.md), [erd.md](diagram/erd.md), [migration-squash.md](teknis/migration-squash.md) |

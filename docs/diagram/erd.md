@@ -677,9 +677,51 @@ erDiagram
         varchar receiver_position "null"
         varchar signed_file_path "null"
         text notes "null"
+        bigint template_id FK "null = BAST Langsung"
+        varchar document_title "null, salinan judul template"
         bigint status_id FK "bast"
     }
+    trans_bast_dt {
+        bigint id PK
+        bigint bast_id FK
+        bigint bast_item_id FK
+        smallint sequence "unik per BAST"
+        varchar question "salinan butir"
+        boolean is_required
+        boolean allow_photo
+        varchar answer "null, ya atau tidak"
+        text notes "null"
+        varchar photo_path "null"
+    }
+    ms_bast_item {
+        bigint id PK
+        varchar code UK "BI0001"
+        varchar question
+        text description "null"
+        boolean allow_photo
+    }
+    ms_bast_template {
+        bigint id PK
+        varchar code UK
+        varchar name
+        bigint project_type_id FK "null di DB, wajib di form"
+        varchar document_title
+        text description "null"
+    }
+    ms_bast_template_dt {
+        bigint id PK
+        bigint template_id FK
+        bigint bast_item_id FK
+        smallint sequence
+        boolean is_required
+    }
 
+    ms_bast_template ||--o{ ms_bast_template_dt : "butir"
+    ms_bast_item ||--o{ ms_bast_template_dt : ""
+    ms_project_type ||--o{ ms_bast_template : ""
+    ms_bast_template |o--o{ trans_bast : "disalin saat dibuat"
+    trans_bast ||--o{ trans_bast_dt : "butir dan isian"
+    ms_bast_item ||--o{ trans_bast_dt : ""
     trans_project_hd ||--o{ trans_bast : "BAST (morph project)"
     trans_project_dt |o--o{ trans_bast : "tahap terkait"
     ms_client ||--o{ trans_bast : ""
@@ -705,7 +747,7 @@ Isi `ms_status` dibangun `StatusSeeder` dari enum `app/Enums/Status/*`. Kode dip
 | `planning` | `trans_project_planning_hd` | `draft` (Draft), `final` (Final) |
 | `invoice` | `trans_sales_invoice_hd` | `unpaid` (Belum Dibayar), `paid` (Lunas), `void` (Dibatalkan) |
 | `payment` | `trans_sales_payment` | `pending` (Menunggu Verifikasi), `confirmed` (Terkonfirmasi), `rejected` (Ditolak) |
-| `bast` | `trans_bast` | `draft` (Draft), `signed` (Ditandatangani) |
+| `bast` | `trans_bast` | `draft` (Draft), `complete` (Lengkap), `signed` (Ditandatangani) |
 | `service_contract` | `trans_service_contract` | `active` (Aktif), `ended` (Berakhir) |
 | `service_period` | `trans_service_period` | `scheduled` (Terjadwal), `running` (Berjalan), `closed` (Ditutup) |
 | `service_daily` | `trans_service_daily_hd` | `draft` (Draft), `submitted` (Dikirim), `verified` (Diverifikasi), `rejected` (Ditolak) |
