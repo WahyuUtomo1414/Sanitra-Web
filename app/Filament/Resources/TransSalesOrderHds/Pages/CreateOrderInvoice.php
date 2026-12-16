@@ -9,6 +9,7 @@ use App\Filament\Forms\Components\TransactionDatePicker;
 use App\Filament\Resources\TransSalesInvoiceHds\TransSalesInvoiceHdResource;
 use App\Filament\Resources\TransSalesOrderHds\TransSalesOrderHdResource;
 use App\Models\MsBankAccount;
+use App\Models\TransSalesInvoiceHd;
 use App\Models\TransSalesOrderHd;
 use App\Services\Invoice\CreateInvoiceFromTermsService;
 use App\Services\Shared\TransactionDateRule;
@@ -102,7 +103,8 @@ class CreateOrderInvoice extends Page
                             $account->id => $account->optionLabel(),
                         ])->all())
                     ->searchable()->preload()->required()
-                    ->helperText('Pilih rekening yang dicantumkan di invoice untuk transfer klien.'),
+                    ->default(fn (): ?int => $this->defaultBankAccountId())
+                    ->helperText('Pilih rekening yang dicantumkan di invoice untuk transfer klien. Terisi rekening invoice terakhir perusahaan ini.'),
                 Textarea::make('notes')->label('Catatan')->nullable()->columnSpanFull(),
             ]),
         ]);
@@ -134,5 +136,24 @@ class CreateOrderInvoice extends Page
     private function previewAmounts(?array $termIds): array
     {
         return app(CreateInvoiceFromTermsService::class)->preview($this->order, $termIds ?? []);
+    }
+
+    /**
+     * Rekening invoice terakhir dari perusahaan penerbit yang sama (masih aktif); bila belum ada dan hanya ada satu
+     * rekening aktif, rekening itu.
+     */
+    private function defaultBankAccountId(): ?int
+    {
+        $lastUsed = TransSalesInvoiceHd::query()
+            ->whereHas('order', fn ($query) => $query->where('company_id', $this->order->company_id))
+            ->whereHas('bankAccount', fn ($query) => $query->where('active', true))
+            ->latest('id')->value('bank_account_id');
+        if ($lastUsed !== null) {
+            return (int) $lastUsed;
+        }
+
+        $active = MsBankAccount::query()->where('active', true)->limit(2)->pluck('id');
+
+        return $active->count() === 1 ? (int) $active->first() : null;
     }
 }
