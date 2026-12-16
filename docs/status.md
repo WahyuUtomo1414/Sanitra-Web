@@ -29,10 +29,9 @@ Tidak ada. Simulasi Support Service setahun sudah mengikuti aturan sekarang seja
 
 ## 5. Celah test
 
-- Penolakan revisi planning yang menurunkan progres di bawah termin Lunas belum punya E2E. Sudah dicoba lewat service di SQLite sementara, 9 Desember. Real case hanya menguji penolakan perubahan bobot tahap yang sudah ditagih.
-- PPN Include belum punya E2E. PPN Exclude sudah dicakup skenario real case.
 - Pembagian penerima email per role belum diuji lewat E2E, karena semua karyawan contoh memakai satu alamat. Real case memeriksa email terkirim dan subjeknya.
-- Unggah dokumen karyawan belum punya E2E.
+
+Sudah ditambahkan 17 Desember 2026: revisi planning yang menurunkan progres di bawah termin Lunas (`konstruksi/revisi-excel.spec.ts`), PPN Include (`umum/ppn-include.spec.ts`), unggah dokumen karyawan (`resources/ms-employee.spec.ts`), dan foto butir BAST (`konstruksi/bast.spec.ts`).
 
 ## 6. Sebelum production
 

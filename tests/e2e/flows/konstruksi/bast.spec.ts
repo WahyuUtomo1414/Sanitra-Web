@@ -4,7 +4,14 @@ import { approvedOrder, openTab, rolePage, rowWith } from '../helpers/project-he
 import { submitCreate } from '../helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER, LEAF_NUMBERS, createConstructionProject, expectProgress } from '../helpers/konstruksi-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
-import { BAST_TEMPLATES, completeBast, fillBastForm, openCreateBast } from '../helpers/bast-helpers';
+import { BAST_TEMPLATES, fillBastForm, itemRow, openCreateBast } from '../helpers/bast-helpers';
+
+/** PNG 1×1 untuk foto butir. */
+const PHOTO = {
+  name: 'uji-coba.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=', 'base64'),
+};
 
 /** Butir wajib template BAST I (BastSeeder); butir pelatihan operasional tidak wajib. */
 const BAST_I_REQUIRED = [
@@ -52,7 +59,27 @@ test.describe('BAST Konstruksi', () => {
       await openTab(page, 'BAST');
       await rowWith(page, 'BAST I').getByRole('link', { name: 'Lihat' }).click();
       const bastI = page.url();
-      await completeBast(page, bastI, BAST_I_REQUIRED);
+
+      // Foto butir: hanya butir yang boleh foto (BastSeeder) yang punya unggahan; foto tersimpan dan bisa dibuka.
+      await page.goto(bastI + '/edit');
+      await expect(itemRow(page, BAST_I_REQUIRED[0]).locator('input[type="file"]')).toHaveCount(0);
+      const photoRow = itemRow(page, BAST_I_REQUIRED[1]);
+      await photoRow.locator('input[type="file"]').setInputFiles(PHOTO);
+      await expect(photoRow.getByText('Pengunggahan selesai').first()).toBeVisible();
+      // Jawab di halaman yang sama: completeBast membuka ulang halaman Ubah dan membuang unggahan yang belum disimpan.
+      for (const question of BAST_I_REQUIRED) {
+        await itemRow(page, question).getByRole('button', { name: 'Ya', exact: true }).click();
+      }
+      await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${bastI.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+      await expect(page.getByText('Lengkap', { exact: true }).first()).toBeVisible();
+      // Hanya satu butir yang berfoto.
+      const photoLink = page.getByRole('link', { name: 'Lihat foto' });
+      await expect(photoLink).toHaveCount(1);
+      const photoResponse = await page.request.get((await photoLink.getAttribute('href'))!);
+      expect(photoResponse.status()).toBe(200);
+      expect(photoResponse.headers()['content-type']).toContain('image/png');
+
       await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
 
       await page.goto(project);

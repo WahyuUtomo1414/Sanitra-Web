@@ -73,8 +73,11 @@ export type RealTerm = { name: string; percentage: string; threshold: string; re
 export type RealItem = { name: string; unit: string; qty: number; price: number };
 export type RealQuotation = { code: string; editUrl: string; viewUrl: string };
 
-/** Quotation PPN Exclude dengan klien baru. `terms` kosong = termin diisi pemanggil (mis. Pakai Template). */
-export async function createRealQuotation(page: Page, data: { client: string; projectType: string; items: RealItem[]; terms: RealTerm[] }): Promise<RealQuotation> {
+/** Quotation dengan klien baru, bawaan PPN Exclude. `terms` kosong = termin diisi pemanggil (mis. Pakai Template). */
+export async function createRealQuotation(
+  page: Page,
+  data: { client: string; projectType: string; items: RealItem[]; terms: RealTerm[]; vat?: 'PPN Exclude' | 'PPN Include' | 'Tanpa PPN' },
+): Promise<RealQuotation> {
   await page.goto('/dashboard/quotations/create');
   await page.getByRole('button', { name: /Tambah Klien/i }).click();
   const clientDialog = visibleDialog(page);
@@ -85,12 +88,15 @@ export async function createRealQuotation(page: Page, data: { client: string; pr
   await submitCreate(clientDialog);
   await expect(selectField(page, /^Klien\*?$/).getByText(data.client, { exact: true })).toBeVisible();
   await selectOption(page, 'Tipe Proyek', data.projectType);
-  await selectOption(page, 'PPN', 'PPN Exclude');
+  await selectOption(page, 'PPN', data.vat ?? 'PPN Exclude');
   await submitCreate(page);
   await expect(page).toHaveURL(/\/dashboard\/quotations\/[^/]+\/edit$/);
 
   const editUrl = page.url();
-  const code = await page.getByRole('textbox', { name: 'Nomor Quotation' }).inputValue();
+  // Nomor terisi setelah form edit selesai dimuat; dibaca terlalu cepat hasilnya kosong.
+  const quotationNumber = page.getByRole('textbox', { name: 'Nomor Quotation' });
+  await expect(quotationNumber).toHaveValue(/^QUO\/\d{2}\/\d{2}\/\d{4,}$/);
+  const code = await quotationNumber.inputValue();
 
   await page.getByRole('tab', { name: 'Item', exact: true }).click();
   for (const item of data.items) {

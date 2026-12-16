@@ -31,12 +31,13 @@ export CACHE_STORE=array
 export FILAMENT_CACHE_STORE=database
 export QUEUE_CONNECTION=sync
 export MAIL_MAILER=array
+# Tarif PPN untuk quotation PPN Include/Exclude (flows/umum/ppn-include.spec.ts dan real case); production mengisinya di .env.
+export SANITRA_VAT_RATE=0.11
 # Real case (tests/e2e/flows/real-case) memajukan jam aplikasi berbulan-bulan lewat app/Support/Testing/E2eClock.php.
 # Hanya untuk config real case, supaya suite biasa tetap memakai jam asli dan masa sesi bawaan.
 if [[ "${E2E_REAL_CASE:-}" == "1" ]]; then
     export SANITRA_E2E_CLOCK_FILE="$(mktemp /private/tmp/sanitra-e2e-clock-XXXXXX)"
     export SESSION_LIFETIME=1051200
-    export SANITRA_VAT_RATE=0.11
     # Email ditampung server SMTP milik test di 127.0.0.1 (flows/real-case/mailbox.ts), tidak pernah keluar dari laptop.
     export MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=8025 MAIL_SCHEME=smtp MAIL_URL=null MAIL_USERNAME=null MAIL_PASSWORD=null
 fi

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { writeXlsx, xlsxPayload } from '../../fixtures/xlsx';
 import { selectOption } from '../../resources/master-resource';
+import { createInvoice, expectTerm, payInvoice } from '../helpers/konsultan-helpers';
 import { approvedOrder, openTab, rolePage } from '../helpers/project-helpers';
 import { visibleDialog } from '../helpers/quotation-helpers';
 import {
@@ -162,6 +163,57 @@ test.describe('Planning Konstruksi: Excel, salin, dan revisi', () => {
       expect(await page.content()).toContain('Rencana awal (v1)');
     } finally {
       await Promise.all([marketing, ppic].map((role) => role.context().close()));
+    }
+  });
+
+  test('revisi yang menurunkan progres di bawah termin Lunas ditolak saat finalisasi', async ({ page, browser }) => {
+    const marketing = await rolePage(browser, 'marketing');
+    const ppic = await rolePage(browser, 'ppic');
+    const finance = await rolePage(browser, 'finance');
+
+    try {
+      const order = await approvedOrder(marketing, CONSTRUCTION_ORDER);
+      const project = await createConstructionProject(ppic, order.url);
+
+      // Mobilisasi (5%) dan tahap 2 (5%), masing-masing 2 sub × 2,5%: progres 10% = threshold Termin Awal.
+      await page.goto(project);
+      await openTab(page, 'Tahap');
+      for (const number of ['1.1', '1.2', '2.1', '2.2']) {
+        await checkLeaf(page, number);
+      }
+      await expectProgress(page, 10, 4, LEAF_NUMBERS.length);
+      await expectTerm(finance, order.url, 'Termin Awal', 'Siap Ditagih');
+      await payInvoice(finance, await createInvoice(finance, order.url, 'Termin Awal'));
+      await expectTerm(finance, order.url, 'Termin Awal', 'Lunas');
+
+      // Revisi menambah sub ketiga di Mobilisasi. Bobot tahap tidak berubah (lolos kunci tagihan), tetapi dibagi tiga:
+      // 1.1 dan 1.2 tinggal 1,67% sehingga progres turun ke bawah 10%.
+      await ppic.goto(project + '/planning');
+      await ppic.getByRole('button', { name: 'Buat Revisi', exact: true }).click();
+      const modal = visibleDialog(ppic);
+      await modal.getByRole('textbox', { name: 'Alasan revisi' }).fill('Tambah pekerjaan mobilisasi.');
+      await submitDialog(ppic, modal, 'Buat revisi');
+      await expect(ppic.getByText('Draft · versi 2')).toBeVisible();
+      const sub = await rowAction(ppic, '1', 'Sub');
+      await sub.getByRole('textbox', { name: 'Nama Sub-pekerjaan' }).fill('Pagar sementara');
+      await submitDialog(ppic, sub, 'Simpan');
+      await expect(planningRow(ppic, '1.3')).toContainText('Pagar sementara');
+
+      await ppic.waitForLoadState('networkidle');
+      await ppic.getByRole('button', { name: 'Finalisasi', exact: true }).click();
+      await visibleDialog(ppic).getByRole('button', { name: /Konfirmasi|Confirm/ }).click();
+      await expect(ppic.getByText(/Termin dengan progres 10% sudah lunas, sehingga progres project tidak boleh turun di bawah 10%/).first()).toBeVisible();
+      await expect(ppic).toHaveURL(/\/planning$/);
+
+      // Tidak ada yang berubah: revisi tetap Draft, tahap pelaksanaan dan progres seperti sebelumnya.
+      await ppic.goto(project + '/planning');
+      await expect(ppic.getByText('Draft · versi 2')).toBeVisible();
+      await page.goto(project);
+      await openTab(page, 'Tahap');
+      await expectProgress(page, 10, 4, LEAF_NUMBERS.length);
+      await expect(tableRow(page, '1.3')).toHaveCount(0);
+    } finally {
+      await Promise.all([marketing, ppic, finance].map((role) => role.context().close()));
     }
   });
 });
