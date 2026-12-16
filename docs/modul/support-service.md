@@ -144,7 +144,7 @@ Semua spec ada di `tests/e2e/flows/support-service/`, kecuali yang disebut lain.
 | `tampilan-mobile.spec.ts` | Tampilan layar kecil dan sedang |
 | `tests/e2e/resources/ms-service-checklist.spec.ts` | Master daftar pekerjaan dan tampilan LKH |
 
-`tests/simulasi/support-service-setahun.php` mensimulasikan satu tahun layanan di SQLite sementara. **Skrip ini belum mengikuti aturan sekarang:** isinya masih mengharapkan LKH susulan sampai 3 hari ke belakang dan Half Service tepat 3 hari, jadi hasilnya tidak bisa dipakai sebelum disesuaikan dengan SS-04 dan SS-09.
+`tests/simulasi/support-service-setahun.php` mensimulasikan satu tahun layanan di SQLite sementara: 4 kontrak, kejadian bisnis, dan 35 negative case. Skripnya mengikuti SS-04 dan SS-09: hari yang terlewat dibiarkan tanpa LKH (dicatat sebagai "lupa diisi"). Hasil 17 Desember 2026: 78 pemeriksaan lulus.
 
 Satu kontrak penuh 12 bulan, termasuk perintah terjadwal dan email pengingat perpanjangan, diuji di `flows/real-case/support-service.spec.ts`.
 

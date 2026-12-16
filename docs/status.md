@@ -10,9 +10,7 @@ Alur Konsultan, Konstruksi, dan Support Service sudah ada di aplikasi, dari quot
 
 ## 2. Perlu diperbaiki
 
-| Hal | Keterangan |
-| --- | --- |
-| Simulasi Support Service memakai aturan lama | `tests/simulasi/support-service-setahun.php` masih mengharapkan LKH boleh mundur 3 hari dan Half Service tepat 3 hari |
+Tidak ada. Simulasi Support Service setahun sudah mengikuti aturan sekarang sejak 17 Desember 2026 (78 pemeriksaan lulus).
 
 ## 3. Menunggu keputusan
 

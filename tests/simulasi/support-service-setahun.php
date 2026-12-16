@@ -66,6 +66,7 @@ use App\Services\Shared\GenerateCodeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Database\Seeders\CompanySeeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
@@ -110,6 +111,11 @@ final class SimulasiSupportService
     /** @var array<string, int> jumlah LKH yang ditolak lalu diperbaiki */
     public array $rejectedFixed = [];
 
+    /** @var array<string, int> hari layanan tanpa LKH karena operator lupa mengisi */
+    public array $forgotten = [];
+
+    private int $dayCounter = 0;
+
     private int $lkhCounter = 0;
 
     private ?TransServiceDailyHd $pendingAtClose = null;
@@ -143,8 +149,9 @@ final class SimulasiSupportService
 
     private function prepareUsers(): void
     {
-        $company = MsCompany::findOrFail(1);
-        foreach (['super' => 'super@gmail.com', 'marketing' => 'marketing@gmail.com', 'ppic' => 'ppic@gmail.com', 'teknis' => 'teknis@gmail.com',
+        // Operator dan supervisor tambahan ikut perusahaan pelaksana Support Service, sama dengan akun contoh.
+        $company = MsCompany::findOrFail(CompanySeeder::companyId(CompanySeeder::SUPPORT_SERVICE));
+        foreach (['super' => 'super@gmail.com', 'marketing' => 'marketing@gmail.com', 'ppic' => 'ppic@gmail.com', 'teknis' => 'teknis.ss@gmail.com',
             'finance' => 'finance@gmail.com', 'supervisor' => 'supervisor@gmail.com', 'joko' => 'operator@gmail.com'] as $key => $email) {
             $this->users[$key] = User::query()->where('email', $email)->firstOrFail();
         }
@@ -218,7 +225,7 @@ final class SimulasiSupportService
             $order = $this->approvedOrder($plan['location']);
             $this->as('ppic');
             $project = app(CreateProjectFromSalesOrderService::class)->execute($order, [
-                'pic_employee_id' => MsEmployee::query()->activeWithPosition(EmployeePosition::Teknis)->firstOrFail()->id,
+                'pic_employee_id' => $this->employee('teknis')->id,
                 'project_name' => 'Maintenance '.$plan['location'],
                 'start_date' => $start->toDateString(),
                 'end_date' => $start->addMonthsNoOverflow(11)->endOfMonth()->toDateString(),
@@ -238,8 +245,8 @@ final class SimulasiSupportService
             ];
 
             if ($key === 'B') {
-                $this->expectFail('N01', 'Half Service dengan 2 hari layanan', 'tepat 3 hari', fn () => app(CreateServiceContractService::class)
-                    ->execute($project, [...$data, 'service_days' => [1, 3]]));
+                $this->expectFail('N01', 'Half Service tanpa hari layanan', 'minimal 1 hari', fn () => app(CreateServiceContractService::class)
+                    ->execute($project, [...$data, 'service_days' => []]));
                 $this->expectFail('N02', 'Kontrak 11 bulan (kurang dari 12)', 'minimal 12 bulan', fn () => app(CreateServiceContractService::class)
                     ->execute($project, [...$data, 'end_date' => $start->addMonthsNoOverflow(10)->endOfMonth()->toDateString()]));
                 $this->expectFail('N03', 'Pelaksanaan mulai bukan tanggal 1', 'tanggal 1', fn () => app(CreateServiceContractService::class)
@@ -272,7 +279,7 @@ final class SimulasiSupportService
         $quotation = TransSalesQuotationHd::query()->create([
             'code' => app(GenerateCodeService::class)->next(AutoCodePrefix::TransSalesQuotationHd),
             'transaction_date' => now()->toDateString(), 'client_id' => $client->id, 'project_type_id' => $type->id,
-            'company_id' => MsCompany::findOrFail(1)->id, 'payment_type' => 'Termin', 'vat_type' => 'none', 'vat_amount' => 0,
+            'company_id' => $type->company_id, 'payment_type' => 'Termin', 'vat_type' => 'none', 'vat_amount' => 0,
             'discount_total' => 0, 'subtotal' => 0, 'grand_total' => 0,
             'status_id' => MsStatus::query()->where('type', QuotationStatus::type()->value)->where('code', QuotationStatus::Draft->value)->firstOrFail()->id,
         ]);
@@ -311,17 +318,14 @@ final class SimulasiSupportService
             $this->event($day, 'A: operator utama diganti Joko → Sari mulai 16 Mar (Joko bertugas s/d 15 Mar)');
         }
 
-        // A: Joko sakit 12–16 Januari, masuk lagi 17 Januari dan mengisi LKH susulan. 14–16 Jan masih dalam batas 3 hari,
-        // 12–13 Jan sudah lewat sehingga ditolak dan tetap kosong di Laporan Pemeliharaan.
+        // A: Joko sakit 12–16 Januari, masuk lagi 17 Januari. LKH hanya bisa diisi pada harinya (SS-09), jadi 12–16 Jan
+        // tidak bisa disusulkan dan tetap kosong di Laporan Pemeliharaan.
         if ($date === '2026-01-17' && $a !== null) {
             $this->at($day, 8);
             $this->as('joko');
-            $this->expectFail('N15', 'LKH susulan 5 hari ke belakang (12 Jan diisi 17 Jan)', '3 hari ke belakang', fn () => app(StartDailyReportService::class)
-                ->execute($a, $day->subDays(5), $this->employee('joko')));
-            foreach ([3, 2, 1] as $back) {
-                $this->fillReport('A', $a, $day->subDays($back), $day, 'joko');
-            }
-            $this->event($day, 'A: Joko sakit 12–16 Jan; 17 Jan mengisi LKH susulan 14–16 Jan, 12–13 Jan ditolak (lewat 3 hari)');
+            $this->expectFail('N15', 'LKH susulan kemarin (16 Jan diisi 17 Jan)', 'hari yang sama', fn () => app(StartDailyReportService::class)
+                ->execute($a, $day->subDay(), $this->employee('joko')));
+            $this->event($day, 'A: Joko sakit 12–16 Jan; 17 Jan susulan 16 Jan ditolak (LKH hanya hari yang sama), 12–16 Jan kosong');
         }
 
         // D: Sabtu 31 Oktober LKH dikirim, Supervisor cuti sampai 4 November sehingga belum diperiksa saat periode ditutup 3 November.
@@ -436,11 +440,11 @@ final class SimulasiSupportService
             $this->expectFail('N17', 'Tagih termin bulan depan (belum Siap Ditagih)', 'Ready to Bill', fn () => $this->createInvoice($a, [$nextTerm->id]));
         }
 
-        if ($date === '2026-02-11' && $b !== null) {
+        if ($date === '2026-02-10' && $b !== null) {
             $this->at($day, 16);
             $this->as('rudi');
-            // 10 Feb 2026 Selasa: bukan hari layanan B (Senin/Rabu/Jumat).
-            $this->expectFail('N18', 'LKH Half Service di hari non-layanan', 'bukan hari layanan', fn () => app(StartDailyReportService::class)->execute($b, $day->subDay(), $this->employee('rudi')));
+            // 10 Feb 2026 Selasa: bukan hari layanan B (Senin/Rabu/Jumat). Dicoba di harinya sendiri (SS-09).
+            $this->expectFail('N18', 'LKH Half Service di hari non-layanan', 'bukan hari layanan', fn () => app(StartDailyReportService::class)->execute($b, $day, $this->employee('rudi')));
         }
 
         if ($date === '2026-04-03' && $a !== null) {
@@ -537,8 +541,13 @@ final class SimulasiSupportService
             $operatorKey = $contract->operatorOn($this->employee('joko'), $day) ? 'joko'
                 : ($contract->operatorOn($this->employee('sari'), $day) ? 'sari' : 'rudi');
 
-            // Sesekali LKH diisi terlambat 2 hari (masih dalam batas 3 hari).
-            $this->fillReport($key, $contract, $day, ($this->lkhCounter + 1) % 23 === 0 ? $day->addDays(2) : $day, $operatorKey);
+            // Sesekali operator lupa mengisi: hari itu tetap tanpa LKH karena tidak bisa disusulkan (SS-09).
+            if (++$this->dayCounter % 23 === 0) {
+                $this->forgotten[$key] = ($this->forgotten[$key] ?? 0) + 1;
+
+                continue;
+            }
+            $this->fillReport($key, $contract, $day, $day, $operatorKey);
         }
     }
 
@@ -788,8 +797,8 @@ $out[] = '';
 $out[] = '## Kontrak';
 foreach ($simulation->contracts as $key => $contract) {
     $contract->refresh();
-    $out[] = sprintf('- %s: %s — %s, %s s/d %s, LKH %d (ditolak lalu diperbaiki %d)', $key, $contract->code, $contract->location, $contract->start_date->toDateString(),
-        $contract->end_date->toDateString(), $contract->dailyReports()->count(), $simulation->rejectedFixed[$key] ?? 0);
+    $out[] = sprintf('- %s: %s — %s, %s s/d %s, LKH %d (ditolak lalu diperbaiki %d, lupa diisi %d)', $key, $contract->code, $contract->location, $contract->start_date->toDateString(),
+        $contract->end_date->toDateString(), $contract->dailyReports()->count(), $simulation->rejectedFixed[$key] ?? 0, $simulation->forgotten[$key] ?? 0);
 }
 $out[] = '';
 $out[] = '## Kejadian';

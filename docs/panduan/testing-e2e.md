@@ -97,4 +97,4 @@ Pola tampilan yang sering dibutuhkan:
 
 ## 7. Simulasi Support Service
 
-`tests/simulasi/jalankan.sh` menjalankan simulasi kontrak satu tahun di SQLite sementara. Skripnya masih mengharapkan aturan lama; lihat [status.md](../status.md) sebelum memakai hasilnya.
+`tests/simulasi/jalankan.sh` menjalankan simulasi kontrak satu tahun di SQLite sementara. Hasilnya ditulis ke `/private/tmp/sanitra-simulasi-hasil.md`; per 17 Desember 2026 semua 78 pemeriksaan lulus.
