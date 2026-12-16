@@ -50,4 +50,4 @@ Tipe project berakhiran "(Uji)" dipakai untuk uji manual singkat.
 
 ## 5. Sebelum production
 
-Akun contoh memakai password seragam yang tertulis di kode. Ganti atau nonaktifkan semuanya, lalu isi data asli. Daftar lengkapnya ada di [deployment.md](deployment.md) §4.
+Akun contoh memakai password seragam yang tertulis di kode. Ganti atau nonaktifkan semuanya, lalu isi data asli. Daftar lengkapnya ada di [deployment.md](deployment.md) §5.3.
