@@ -65,14 +65,14 @@ class ViewTransSalesQuotationHd extends ViewRecord
                     );
                 }),
             Action::make('send')
-                ->label('Kirim Penawaran')
+                ->label('Kirim Quotation')
                 ->icon('heroicon-o-paper-airplane')
                 ->color('info')
                 ->visible(fn (): bool => $this->isDraftReady()
                     && $this->canRunQuotationAction('Send:TransSalesQuotationHd'))
                 ->requiresConfirmation()
-                ->modalHeading('Kirim penawaran?')
-                ->modalDescription('Status akan berubah menjadi Dikirim. Detail penawaran tidak dapat diedit sampai dikembalikan ke Draft.')
+                ->modalHeading('Kirim quotation?')
+                ->modalDescription('Status akan berubah menjadi Dikirim. Detail quotation tidak dapat diedit sampai dikembalikan ke Draft.')
                 ->modalSubmitActionLabel('Ya, kirim')
                 ->action(function (): void {
                     $this->authorizeQuotationAction('Send:TransSalesQuotationHd');

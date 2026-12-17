@@ -15,7 +15,7 @@ Tipe project dipilih di quotation dan menentukan dua hal: perusahaan penerbit da
 | 1 | Marketing | Mengisi tipe project, tanggal, klien, dan PPN | Quotation Draft bernomor `QUO/YY/MM/0001`. Perusahaan terisi dari tipe project |
 | 2 | Marketing | Menambah item: unit, jumlah, harga, diskon baris | Total dihitung ulang |
 | 3 | Marketing | Menyusun termin manual atau lewat **Pakai Template** | Nominal termin dihitung dari grand total |
-| 4 | Marketing | **Kirim Penawaran** | Dikirim. Aplikasi hanya mengubah status; tidak ada email ke klien |
+| 4 | Marketing | **Kirim Quotation** | Dikirim. Aplikasi hanya mengubah status; tidak ada email ke klien |
 | 5 | Marketing | Mencatat jawaban klien: setuju, tolak, atau revisi | Disetujui dan Sales Order dibuat, Ditolak, atau kembali Draft |
 
 Super Admin juga bisa menjalankan semua langkah ini.

@@ -108,7 +108,7 @@ export async function confirmAction(page: Page, action: string, confirmation: st
 }
 
 export async function sendQuotation(page: Page): Promise<void> {
-  await confirmAction(page, 'Kirim Penawaran', 'Ya, kirim');
+  await confirmAction(page, 'Kirim Quotation', 'Ya, kirim');
   await expect(page.getByText('Dikirim', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Setujui Penawaran', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ubah Detail', exact: true })).toBeHidden();

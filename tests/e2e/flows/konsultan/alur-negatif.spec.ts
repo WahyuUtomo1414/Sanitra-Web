@@ -17,7 +17,7 @@ test.describe('Alur Konsultan — kasus negatif', () => {
     // Total termin 40%: belum 100.
     const partial = await createDraftQuotation(page, [['Termin Awal', '40', '20']]);
     await expect(page.getByText('Lengkapi quotation sebelum dikirim: Total persentase termin harus 100%.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Kirim Penawaran', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Kirim Quotation', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Download PDF' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Ubah Detail', exact: true })).toBeVisible();
 
@@ -30,7 +30,7 @@ test.describe('Alur Konsultan — kasus negatif', () => {
     await expect(page.getByRole('row').filter({ hasText: itemName })).toHaveCount(0);
     await page.goto(noItem.viewUrl);
     await expect(page.getByText('Lengkapi quotation sebelum dikirim: Quotation harus memiliki minimal satu item.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Kirim Penawaran', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Kirim Quotation', exact: true })).toHaveCount(0);
 
     // Quotation pertama tetap Draft (tidak ada yang terkirim).
     await page.goto(partial.viewUrl);
