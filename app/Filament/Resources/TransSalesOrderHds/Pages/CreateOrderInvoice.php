@@ -59,6 +59,7 @@ class CreateOrderInvoice extends Page
             'due_date' => now()->addDays(14)->toDateString(),
             // Satu termin siap tagih langsung tercentang; lebih dari satu dibiarkan dipilih Finance.
             'term_ids' => count($readyTermIds) === 1 ? $readyTermIds : [],
+            'bank_account_id' => $this->defaultBankAccountId(),
         ]);
     }
 
@@ -103,7 +104,6 @@ class CreateOrderInvoice extends Page
                             $account->id => $account->optionLabel(),
                         ])->all())
                     ->searchable()->preload()->required()
-                    ->default(fn (): ?int => $this->defaultBankAccountId())
                     ->helperText('Pilih rekening yang dicantumkan di invoice untuk transfer klien. Terisi rekening invoice terakhir perusahaan ini.'),
                 Textarea::make('notes')->label('Catatan')->nullable()->columnSpanFull(),
             ]),
