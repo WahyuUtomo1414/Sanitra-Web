@@ -5,13 +5,8 @@ namespace App\Filament\Resources\TransSalesQuotationHds\Pages;
 use App\Enums\Status\QuotationStatus;
 use App\Filament\Resources\TransSalesQuotationHds\TransSalesQuotationHdResource;
 use App\Models\MsProjectType;
-use App\Services\Quotation\QuotationPdfDataService;
-use App\Services\Quotation\QuotationReadinessService;
 use App\Services\Quotation\RecalculateQuotationService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use DomainException;
-use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +32,7 @@ class EditTransSalesQuotationHd extends EditRecord
                 throw new DomainException('Quotation hanya dapat diedit saat Draft.');
             }
 
-            $data['company_id'] = MsProjectType::query()->findOrFail($data['project_type_id'])->company_id;
+            $data['company_id'] = filled($data['company_id'] ?? null) ? (int) $data['company_id'] : MsProjectType::query()->findOrFail($data['project_type_id'])->company_id;
             $record->update($data);
 
             return app(RecalculateQuotationService::class)->totals($record);

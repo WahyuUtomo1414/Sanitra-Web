@@ -9,6 +9,7 @@ use App\Filament\Resources\MsClients\Schemas\MsClientForm;
 use App\Models\MsClient;
 use App\Models\MsCompany;
 use App\Models\MsProjectType;
+use App\Models\TransSalesQuotationHd;
 use App\Services\Shared\GenerateCodeService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -37,8 +38,12 @@ class TransSalesQuotationHdForm
                         $set('company_id', $state ? MsProjectType::query()->find($state)?->company_id : null);
                     }),
                 Select::make('company_id')->label('Perusahaan Penerbit')
-                    ->options(fn () => MsCompany::query()->orderBy('name')->pluck('legal_name', 'id'))
-                    ->disabled()->dehydrated(false)->placeholder('Terisi dari tipe proyek'),
+                    ->options(fn (?TransSalesQuotationHd $record) => MsCompany::query()
+                        ->where(fn (Builder $query): Builder => $query->where('active', true)
+                            ->when($record?->company_id, fn (Builder $query, int $companyId): Builder => $query->orWhere('id', $companyId)))
+                        ->orderBy('name')->pluck('legal_name', 'id'))
+                    ->searchable()->preload()->required()->placeholder('Terisi dari tipe proyek')
+                    ->helperText('Terisi dari tipe proyek; boleh diganti bila quotation diterbitkan perusahaan lain.'),
                 TextInput::make('code')->label('Nomor Quotation')->disabled()->dehydrated(false)
                     ->placeholder('Dibuat otomatis saat disimpan'),
                 DatePicker::make('transaction_date')->label('Tanggal')->default(now())->required(),
