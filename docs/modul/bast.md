@@ -22,7 +22,7 @@ BAST **tidak** mengubah progres, status project, termin, atau Sales Order. Suppo
 | No | Pelaku | Langkah | Hasil |
 | --- | --- | --- | --- |
 | 1 | Admin | Menyusun **Template BAST** di Master Data: judul dokumen, tipe project (wajib), butir dalam tabel (pilih butir lama, tambah lewat +, ubah lewat pensil, urutan naik/turun, tanda wajib) | Template siap dipakai tipe project itu |
-| 2 | Teknis | Membuat BAST dari menu BAST atau tombol di project: pilih jenis, project, dan tahap (wajib) | Nomor `BAST/YY/MM/0001` |
+| 2 | Teknis | Membuat BAST dari menu BAST atau tombol di project: pilih jenis, project, dan tahap (wajib). Nama Pekerjaan dan periode terisi dari tahap; isian yang sudah diketik tidak ditimpa saat tahap diganti | Nomor `BAST/YY/MM/0001` |
 | 3a | Teknis | Dengan Pemeriksaan: pilih template, butir disalin, halaman Ubah terbuka | Draft |
 | 3b | Teknis | Langsung: tanpa template | Lengkap, halaman Lihat terbuka |
 | 4 | Teknis | Bila diisi di lapangan: cetak **Form Isian** (dari BAST) atau **Form Kosong** (dari template) | Kertas untuk diisi tangan |
