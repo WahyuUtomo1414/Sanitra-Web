@@ -91,6 +91,13 @@ class TransBastForm
                     ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
                 DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start')
                     ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
+                // Nilai terakhir yang diisi otomatis; isian yang sudah diubah pengguna tidak ditimpa saat tahap diganti.
+                Hidden::make('auto_work_name')->dehydrated(false)
+                    ->default(fn (): ?string => self::requestedProject()?->project_name),
+                Hidden::make('auto_period_start')->dehydrated(false)
+                    ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
+                Hidden::make('auto_period_end')->dehydrated(false)
+                    ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
                 Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
             ]),
             Section::make('Butir Pemeriksaan')->columnSpanFull()
@@ -174,12 +181,28 @@ class TransBastForm
 
         $stage = $project->stages()->find($get('project_dt_id'));
 
-        $set('work_name', $stage?->work_name ?? $project->project_name);
-        $set('period_start', ($stage?->start_date ?? $project->start_date)?->toDateString());
-        $set('period_end', ($stage?->end_date ?? $project->end_date)?->toDateString());
+        self::fillUnlessEdited($get, $set, 'work_name', $stage?->work_name ?? $project->project_name);
+        self::fillUnlessEdited($get, $set, 'period_start', ($stage?->start_date ?? $project->start_date)?->toDateString());
+        self::fillUnlessEdited($get, $set, 'period_end', ($stage?->end_date ?? $project->end_date)?->toDateString());
 
         if (blank($get('handover_by'))) {
             $set('handover_by', $project->pic_employee_id);
         }
+    }
+
+    /**
+     * Isi field dari project/tahap hanya bila masih kosong atau masih sama dengan isian otomatis sebelumnya,
+     * supaya Nama Pekerjaan dan periode yang sudah diketik pengguna tidak hilang saat tahap diganti.
+     */
+    private static function fillUnlessEdited(Get $get, Set $set, string $field, ?string $value): void
+    {
+        $current = $get($field);
+
+        if (filled($current) && $current !== $get('auto_'.$field)) {
+            return;
+        }
+
+        $set($field, $value);
+        $set('auto_'.$field, $value);
     }
 }
