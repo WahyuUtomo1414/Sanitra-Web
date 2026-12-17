@@ -6,13 +6,13 @@
 
 Quotation adalah penawaran harga ke klien: item, PPN, dan skema termin. Marketing menyusunnya selama Draft, mengirimnya, lalu mencatat jawaban klien. Begitu disetujui, Sales Order langsung dibuat dan quotation terkunci.
 
-Tipe project dipilih di quotation dan menentukan dua hal: perusahaan penerbit dan alur kerja project nanti (Konsultan, Konstruksi, atau Support Service).
+Tipe project dipilih di quotation dan menentukan dua hal: perusahaan penerbit (bawaan, boleh diganti) dan alur kerja project nanti (Konsultan, Konstruksi, atau Support Service). Perusahaan penerbit yang dipilih ikut ke Sales Order dan project, jadi PIC dan Teknis yang melihat project mengikuti perusahaan itu.
 
 ## 2. Alur
 
 | No | Pelaku | Langkah | Hasil |
 | --- | --- | --- | --- |
-| 1 | Marketing | Mengisi tipe project, tanggal, klien, dan PPN | Quotation Draft bernomor `QUO/YY/MM/0001`. Perusahaan terisi dari tipe project |
+| 1 | Marketing | Mengisi tipe project, tanggal, klien, dan PPN | Quotation Draft bernomor `QUO/YY/MM/0001`. Perusahaan terisi dari tipe project dan boleh diganti |
 | 2 | Marketing | Menambah item: unit, jumlah, harga, diskon baris | Total dihitung ulang |
 | 3 | Marketing | Menyusun termin manual atau lewat **Pakai Template** | Nominal termin dihitung dari grand total |
 | 4 | Marketing | **Kirim Quotation** | Dikirim. Aplikasi hanya mengubah status; tidak ada email ke klien |
