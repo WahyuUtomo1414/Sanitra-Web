@@ -41,7 +41,7 @@ class MsBastTemplateInfolist
                             TextEntry::make('sequence')->alignment(Alignment::Center),
                             TextEntry::make('bastItem.question'),
                             IconEntry::make('is_required')->boolean()->alignment(Alignment::Center),
-                            IconEntry::make('bastItem.allow_photo')->boolean()->alignment(Alignment::Center),
+                            IconEntry::make('allow_photo')->boolean()->alignment(Alignment::Center),
                         ]),
                 ]),
         ]);

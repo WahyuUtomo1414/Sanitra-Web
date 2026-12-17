@@ -69,7 +69,7 @@ class MsBastTemplateForm
                 ]),
 
             Section::make('Butir Pemeriksaan')
-                ->description('Pilih butir yang sudah ada, atau klik + untuk menambah butir baru. Ubah urutan dengan tombol panah atau seret.')
+                ->description('Butir diambil dari daftar butir bersama. Pilih butir di kolom Butir; belum ada? klik + untuk membuat butir baru. Pensil mengubah teks butir di semua template yang memakainya. Wajib dan Foto hanya berlaku untuk template ini. Urutan diubah dengan panah.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('details')
@@ -78,13 +78,17 @@ class MsBastTemplateForm
                         ->relationship('details')
                         ->orderColumn('sequence')
                         ->reorderableWithButtons()
+                        ->reorderableWithDragAndDrop(false)
                         ->cloneable(false)
                         ->addActionLabel('Tambah Butir')
                         ->minItems(1)
                         ->defaultItems(1)
                         ->table([
                             TableColumn::make('Butir')->markAsRequired(),
+                            // Di layar lebar label ada di kepala kolom; di HP tabel menjadi kartu bertumpuk dan label tampil
+                            // di samping toggle.
                             TableColumn::make('Wajib')->width('90px')->alignment(Alignment::Center),
+                            TableColumn::make('Foto')->width('90px')->alignment(Alignment::Center),
                         ])
                         ->schema([
                             Select::make('bast_item_id')
@@ -112,8 +116,12 @@ class MsBastTemplateForm
                                 ->placeholder('Pilih atau tambah butir'),
                             Toggle::make('is_required')
                                 ->label('Wajib')
-                                ->hiddenLabel()
+                                ->inline()
                                 ->default(true),
+                            Toggle::make('allow_photo')
+                                ->label('Foto')
+                                ->inline()
+                                ->default(false),
                         ]),
                 ]),
         ]);
@@ -123,7 +131,7 @@ class MsBastTemplateForm
      * Isian butir untuk modal tambah/ubah. Mengubah teks butir tidak mengubah BAST yang sudah dibuat,
      * karena teks butir disalin ke BAST saat dibuat.
      *
-     * @return array<int, Textarea|Toggle>
+     * @return array<int, Textarea>
      */
     private static function itemForm(): array
     {
@@ -138,8 +146,6 @@ class MsBastTemplateForm
                 ->label('Keterangan untuk pengisi')
                 ->helperText('Tidak dicetak.')
                 ->rows(2),
-            Toggle::make('allow_photo')
-                ->label('Boleh unggah foto'),
         ];
     }
 }

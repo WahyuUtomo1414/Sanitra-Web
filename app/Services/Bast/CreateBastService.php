@@ -90,7 +90,7 @@ class CreateBastService
                 'sequence' => $index + 1,
                 'question' => $templateItem->bastItem->question,
                 'is_required' => $templateItem->is_required,
-                'allow_photo' => $templateItem->bastItem->allow_photo,
+                'allow_photo' => $templateItem->allow_photo,
             ]));
 
             $this->recalculate->execute($bast);

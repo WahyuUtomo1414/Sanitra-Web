@@ -79,6 +79,7 @@ class BastSeeder extends SanitraSeeder
                     'bast_item_id' => $itemIds[$question],
                     'sequence' => ++$sequence,
                     'is_required' => $required,
+                    'allow_photo' => self::ITEMS[$question]['photo'],
                     'active' => true,
                 ]);
             }

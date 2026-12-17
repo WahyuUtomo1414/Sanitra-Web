@@ -17,7 +17,7 @@ class MsBastTemplateDt extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'is_required' => 'boolean'];
+        return ['active' => 'boolean', 'is_required' => 'boolean', 'allow_photo' => 'boolean'];
     }
 
     public function template(): BelongsTo
