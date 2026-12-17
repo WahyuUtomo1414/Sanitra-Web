@@ -26,6 +26,8 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Wizard;
+use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
@@ -35,109 +37,145 @@ class TransBastForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->components([
-            Section::make('Referensi')->visibleOn('create')->columnSpanFull()->columns(2)->schema([
-                ToggleButtons::make('kind')->label('Jenis BAST')->required()->live()->inline()->columnSpanFull()
-                    ->options(BastKind::options())
-                    ->icons([BastKind::Inspection->value => Heroicon::OutlinedClipboardDocumentCheck, BastKind::Direct->value => Heroicon::OutlinedDocumentCheck])
-                    ->default(BastKind::Inspection->value)
-                    ->helperText(fn (Get $get): string => BastKind::tryFrom((string) $get('kind'))?->description() ?? ''),
-                Select::make('project_id')->label('Project')->searchable()->live()->required()
-                    ->default(fn (): ?int => request()->integer('project') ?: null)
-                    ->getSearchResultsUsing(fn (string $search): array => self::projects()
-                        ->where(fn (Builder $query) => $query->where('code', 'like', '%'.$search.'%')
-                            ->orWhere('project_name', 'like', '%'.$search.'%'))
-                        ->limit(50)->get()
-                        ->mapWithKeys(fn (TransProjectHd $project): array => [$project->id => self::projectLabel($project)])->all())
-                    ->getOptionLabelUsing(fn ($value): ?string => ($project = self::projects()->find($value)) ? self::projectLabel($project) : null)
-                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                        $set('project_dt_id', null);
-                        $set('template_id', null);
-                        self::fillFromProject($get, $set);
-                    }),
-                TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false)
-                    ->default(fn (): ?string => self::requestedProject()?->client?->name),
-                Select::make('project_dt_id')->label('Tahap Pekerjaan')->searchable()->live()->required()
-                    ->helperText('Nama dan periode pekerjaan diisi dari tahap ini.')
-                    ->disabled(fn (Get $get): bool => blank($get('project_id')))
-                    ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih tahap')
-                    ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
-                        // BAST per tahap besar (mis. BAST I); sub-pekerjaan Konstruksi tidak ditawarkan.
-                        ->whereNull('parent_id')
-                        ->orderBy('sequence')->pluck('work_name', 'id')->all())
-                    ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
-                    ->columnSpanFull(),
-                Select::make('template_id')->label('Template BAST')->columnSpanFull()
-                    ->visible(fn (Get $get): bool => self::isInspection($get))->required(fn (Get $get): bool => self::isInspection($get))
-                    ->helperText('Butir pemeriksaan template disalin ke BAST ini, lalu diisi Ya/Tidak setelah disimpan.')
-                    ->options(fn (Get $get): array => MsBastTemplate::query()
-                        ->usableFor(self::projects()->find($get('project_id'))?->project_type_id)
-                        ->whereHas('details')
-                        ->orderBy('name')->pluck('name', 'id')->all())
-                    ->disabled(fn (Get $get): bool => blank($get('project_id')))
-                    ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih template'),
-            ]),
-            Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema([
-                TransactionDatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())
-                    ->notBeforeSource(function (Get $get, ?TransBast $record): ?array {
-                        $project = $record?->reference ?? TransProjectHd::query()->find($get('project_id'));
-
-                        return $project instanceof TransProjectHd ? ['date' => $project->transaction_date, 'label' => 'Project'] : null;
-                    }, 'BAST'),
-                TextInput::make('place')->label('Tempat')->required()->maxLength(128)->default('Tangerang Selatan'),
-                TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull()
-                    ->default(fn (): ?string => self::requestedProject()?->project_name),
-                DatePicker::make('period_start')->label('Periode Mulai')->native(false)
-                    ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
-                DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start')
-                    ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
-                // Nilai terakhir yang diisi otomatis; isian yang sudah diubah pengguna tidak ditimpa saat tahap diganti.
-                Hidden::make('auto_work_name')->dehydrated(false)
-                    ->default(fn (): ?string => self::requestedProject()?->project_name),
-                Hidden::make('auto_period_start')->dehydrated(false)
-                    ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
-                Hidden::make('auto_period_end')->dehydrated(false)
-                    ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
-                Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
-            ]),
-            Section::make('Butir Pemeriksaan')->columnSpanFull()
-                ->visible(fn (string $operation, ?TransBast $record): bool => $operation === 'edit' && ($record?->items()->exists() ?? false))
-                ->description('Butir bertanda * wajib dijawab. BAST menjadi Lengkap dan PDF dapat dicetak setelah semua butir wajib terjawab.')
-                ->schema([
-                    // Satu kartu per butir supaya nyaman diisi dari HP di lokasi serah terima.
-                    Repeater::make('items')->label('Butir Pemeriksaan')->hiddenLabel()
-                        ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
-                        ->columns(['default' => 1, 'md' => 2])
-                        ->schema([
-                            // UpdateBastService hanya membaca id, answer, notes, photo_path.
-                            Hidden::make('id'),
-                            ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
-                                ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
-                            // Pertanyaan di dalam kartu (bukan judul item) supaya teks panjang turun baris di HP.
-                            // Nama beda dari Hidden 'question' agar tidak saling menimpa.
-                            TextEntry::make('question_label')->label('Butir')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
-                                ->state(fn (Get $get): string => $get('sequence').'. '.$get('question').($get('is_required') ? ' *' : '')),
-                            ToggleButtons::make('answer')->label('Jawaban')->inline()
-                                ->options(BastAnswer::options())
-                                ->icons([BastAnswer::Ya->value => Heroicon::OutlinedCheck, BastAnswer::Tidak->value => Heroicon::OutlinedXMark])
-                                ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
-                            TextInput::make('notes')->label('Catatan')->placeholder('Opsional')->maxLength(65535),
-                            FileUpload::make('photo_path')->label('Foto')->image()->columnSpanFull()
-                                ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
-                                ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
-                                ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
-                        ]),
-                ]),
-            Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema([
-                Select::make('handover_by')->label('Pihak yang Menyerahkan')->searchable()->required()->columnSpanFull()
-                    ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
-                    ->default(fn (): ?int => self::requestedProject()?->pic_employee_id)
-                    ->helperText('Bawaan: PIC project.'),
-                TextInput::make('receiver_name')->label('Nama Penerima')->required()->maxLength(128),
-                TextInput::make('receiver_position')->label('Jabatan Penerima')->maxLength(128),
-                Textarea::make('notes')->label('Catatan')->helperText('Catatan internal, tidak dicetak di dokumen.')->columnSpanFull(),
-            ]),
+        $reference = Section::make('Referensi')->visibleOn('create')->columnSpanFull()->columns(2)->schema([
+            ToggleButtons::make('kind')->label('Jenis BAST')->required()->live()->inline()->columnSpanFull()
+                ->options(BastKind::options())
+                ->icons([BastKind::Inspection->value => Heroicon::OutlinedClipboardDocumentCheck, BastKind::Direct->value => Heroicon::OutlinedDocumentCheck])
+                ->default(BastKind::Inspection->value)
+                ->helperText(fn (Get $get): string => BastKind::tryFrom((string) $get('kind'))?->description() ?? ''),
+            Select::make('project_id')->label('Project')->searchable()->live()->required()
+                ->default(fn (): ?int => request()->integer('project') ?: null)
+                ->getSearchResultsUsing(fn (string $search): array => self::projects()
+                    ->where(fn (Builder $query) => $query->where('code', 'like', '%'.$search.'%')
+                        ->orWhere('project_name', 'like', '%'.$search.'%'))
+                    ->limit(50)->get()
+                    ->mapWithKeys(fn (TransProjectHd $project): array => [$project->id => self::projectLabel($project)])->all())
+                ->getOptionLabelUsing(fn ($value): ?string => ($project = self::projects()->find($value)) ? self::projectLabel($project) : null)
+                ->afterStateUpdated(function (Get $get, Set $set): void {
+                    $set('project_dt_id', null);
+                    $set('template_id', null);
+                    self::fillFromProject($get, $set);
+                }),
+            TextInput::make('project_client')->label('Klien')->disabled()->dehydrated(false)
+                ->default(fn (): ?string => self::requestedProject()?->client?->name),
+            Select::make('project_dt_id')->label('Tahap Pekerjaan')->searchable()->live()->required()
+                ->helperText('Nama dan periode pekerjaan diisi dari tahap ini.')
+                ->disabled(fn (Get $get): bool => blank($get('project_id')))
+                ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih tahap')
+                ->options(fn (Get $get): array => TransProjectDt::query()->where('project_hd_id', $get('project_id'))
+                    // BAST per tahap besar (mis. BAST I); sub-pekerjaan Konstruksi tidak ditawarkan.
+                    ->whereNull('parent_id')
+                    ->orderBy('sequence')->pluck('work_name', 'id')->all())
+                ->afterStateUpdated(fn (Get $get, Set $set) => self::fillFromProject($get, $set))
+                ->columnSpanFull(),
+            Select::make('template_id')->label('Template BAST')->columnSpanFull()
+                ->visible(fn (Get $get): bool => self::isInspection($get))->required(fn (Get $get): bool => self::isInspection($get))
+                ->helperText('Butir pemeriksaan template disalin ke BAST ini, lalu diisi Ya/Tidak setelah disimpan.')
+                ->options(fn (Get $get): array => MsBastTemplate::query()
+                    ->usableFor(self::projects()->find($get('project_id'))?->project_type_id)
+                    ->whereHas('details')
+                    ->orderBy('name')->pluck('name', 'id')->all())
+                ->disabled(fn (Get $get): bool => blank($get('project_id')))
+                ->placeholder(fn (Get $get): string => blank($get('project_id')) ? 'Pilih project dulu' : 'Pilih template'),
         ]);
+
+        $information = [
+            TransactionDatePicker::make('transaction_date')->label('Tanggal')->required()->default(today())
+                ->notBeforeSource(function (Get $get, ?TransBast $record): ?array {
+                    $project = $record?->reference ?? TransProjectHd::query()->find($get('project_id'));
+
+                    return $project instanceof TransProjectHd ? ['date' => $project->transaction_date, 'label' => 'Project'] : null;
+                }, 'BAST'),
+            TextInput::make('place')->label('Tempat')->required()->maxLength(128)->default('Tangerang Selatan'),
+            TextInput::make('work_name')->label('Nama Pekerjaan')->required()->maxLength(255)->columnSpanFull()
+                ->default(fn (): ?string => self::requestedProject()?->project_name),
+            DatePicker::make('period_start')->label('Periode Mulai')->native(false)
+                ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
+            DatePicker::make('period_end')->label('Periode Selesai')->native(false)->afterOrEqual('period_start')
+                ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
+            // Nilai terakhir yang diisi otomatis; isian yang sudah diubah pengguna tidak ditimpa saat tahap diganti.
+            Hidden::make('auto_work_name')->dehydrated(false)
+                ->default(fn (): ?string => self::requestedProject()?->project_name),
+            Hidden::make('auto_period_start')->dehydrated(false)
+                ->default(fn (): ?string => self::requestedProject()?->start_date?->toDateString()),
+            Hidden::make('auto_period_end')->dehydrated(false)
+                ->default(fn (): ?string => self::requestedProject()?->end_date?->toDateString()),
+            Textarea::make('work_report')->label('Laporan Pekerjaan')->rows(4)->columnSpanFull(),
+        ];
+
+        $inspection = [
+            TextEntry::make('items_progress')->hiddenLabel()->weight(FontWeight::Medium)
+                ->state(fn (Get $get): string => self::inspectionProgress($get('items'))),
+            // Satu kartu per butir supaya nyaman diisi dari HP di lokasi serah terima.
+            Repeater::make('items')->label('Butir Pemeriksaan')->hiddenLabel()
+                ->addable(false)->deletable(false)->reorderable(false)->cloneable(false)
+                ->columns(['default' => 1, 'md' => 2])
+                ->schema([
+                    // UpdateBastService hanya membaca id, answer, notes, photo_path.
+                    Hidden::make('id'),
+                    ...collect(['sequence', 'question', 'is_required', 'allow_photo'])
+                        ->map(fn (string $field): Hidden => Hidden::make($field))->all(),
+                    // Pertanyaan di dalam kartu (bukan judul item) supaya teks panjang turun baris di HP.
+                    // Nama beda dari Hidden 'question' agar tidak saling menimpa.
+                    TextEntry::make('question_label')->label('Butir')->hiddenLabel()->weight(FontWeight::Medium)->columnSpanFull()
+                        ->state(fn (Get $get): string => $get('sequence').'. '.$get('question').($get('is_required') ? ' *' : '')),
+                    ToggleButtons::make('answer')->label('Jawaban')->inline()->live()
+                        ->options(BastAnswer::options())
+                        ->icons([BastAnswer::Ya->value => Heroicon::OutlinedCheck, BastAnswer::Tidak->value => Heroicon::OutlinedXMark])
+                        ->colors([BastAnswer::Ya->value => 'success', BastAnswer::Tidak->value => 'danger']),
+                    TextInput::make('notes')->label('Catatan')->placeholder('Opsional')->maxLength(65535),
+                    FileUpload::make('photo_path')->label('Foto')->image()->columnSpanFull()->helperText('Opsional. JPG atau PNG, maksimal 5 MB; bisa langsung dari kamera HP.')
+                        ->visible(fn (Get $get): bool => (bool) $get('allow_photo'))
+                        ->disk('local')->visibility('private')->maxSize(5120)->preventFilePathTampering()
+                        ->directory(fn (?TransBast $record): string => BastDocument::photoDirectory($record ?? new TransBast)),
+                ]),
+        ];
+
+        $parties = [
+            Select::make('handover_by')->label('Pihak yang Menyerahkan')->searchable()->required()->columnSpanFull()
+                ->options(fn () => MsEmployee::query()->where('active', true)->orderBy('name')->pluck('name', 'id'))
+                ->default(fn (): ?int => self::requestedProject()?->pic_employee_id)
+                ->helperText('Bawaan: PIC project.'),
+            TextInput::make('receiver_name')->label('Nama Penerima')->required()->maxLength(128),
+            TextInput::make('receiver_position')->label('Jabatan Penerima')->maxLength(128),
+            Textarea::make('notes')->label('Catatan')->helperText('Catatan internal, tidak dicetak di dokumen.')->columnSpanFull(),
+        ];
+
+        if ($schema->getOperation() !== 'edit') {
+            return $schema->components([
+                $reference,
+                Section::make('Informasi BAST')->columns(2)->columnSpanFull()->schema($information),
+                Section::make('Para Pihak')->columns(2)->columnSpanFull()->schema($parties),
+            ]);
+        }
+
+        // Ubah BAST dibagi per langkah supaya tidak perlu menggulir jauh (terutama dari HP). Langkah bisa diklik
+        // langsung dan tombol Simpan tetap di bawah, jadi isian bisa disimpan dari langkah mana pun.
+        return $schema->components([
+            Wizard::make([
+                Step::make('Informasi')->icon(Heroicon::OutlinedDocumentText)
+                    ->columns(['default' => 1, 'md' => 2])->schema($information),
+                Step::make('Butir Pemeriksaan')->icon(Heroicon::OutlinedClipboardDocumentCheck)
+                    ->description('Ya/Tidak, catatan, foto')
+                    ->visible(fn (?TransBast $record): bool => $record?->items()->exists() ?? false)
+                    ->schema($inspection),
+                Step::make('Para Pihak')->icon(Heroicon::OutlinedUserGroup)
+                    ->columns(['default' => 1, 'md' => 2])->schema($parties),
+            ])->skippable()->persistStepInQueryString()->columnSpanFull(),
+        ]);
+    }
+
+    /**
+     * Ringkasan di atas butir, mis. "2 dari 3 butir wajib terjawab", supaya pengisi tahu sisa butirnya.
+     *
+     * @param  array<array-key, array<string, mixed>>|null  $items
+     */
+    private static function inspectionProgress(?array $items): string
+    {
+        $required = collect($items ?? [])->filter(fn (array $item): bool => (bool) ($item['is_required'] ?? false));
+        $answered = $required->filter(fn (array $item): bool => filled($item['answer'] ?? null))->count();
+
+        return $answered.' dari '.$required->count().' butir wajib terjawab. BAST menjadi Lengkap dan PDF dapat dicetak setelah semua butir wajib terjawab.';
     }
 
     /**
