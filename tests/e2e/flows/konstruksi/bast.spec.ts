@@ -4,7 +4,7 @@ import { approvedOrder, openTab, rolePage, rowWith } from '../helpers/project-he
 import { submitCreate } from '../helpers/quotation-helpers';
 import { CONSTRUCTION_ORDER, LEAF_NUMBERS, createConstructionProject, expectProgress } from '../helpers/konstruksi-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
-import { BAST_TEMPLATES, fillBastForm, itemRow, openCreateBast } from '../helpers/bast-helpers';
+import { BAST_TEMPLATES, fillBastForm, itemRow, openCreateBast, openInspectionStep } from '../helpers/bast-helpers';
 
 /** PNG 1×1 untuk foto butir. */
 const PHOTO = {
@@ -61,7 +61,7 @@ test.describe('BAST Konstruksi', () => {
       const bastI = page.url();
 
       // Foto butir: hanya butir yang boleh foto (BastSeeder) yang punya unggahan; foto tersimpan dan bisa dibuka.
-      await page.goto(bastI + '/edit');
+      await openInspectionStep(page, bastI);
       await expect(itemRow(page, BAST_I_REQUIRED[0]).locator('input[type="file"]')).toHaveCount(0);
       const photoRow = itemRow(page, BAST_I_REQUIRED[1]);
       await photoRow.locator('input[type="file"]').setInputFiles(PHOTO);

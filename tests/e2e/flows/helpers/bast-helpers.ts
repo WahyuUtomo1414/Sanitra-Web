@@ -99,6 +99,19 @@ export function itemRow(page: Page, question: string): Locator {
   return itemCards(page).filter({ hasText: question });
 }
 
+/** Buka halaman Ubah BAST di langkah Butir Pemeriksaan (halaman Ubah dibagi per langkah sejak 18 Desember 2026). */
+export async function openInspectionStep(page: Page, bastUrl: string): Promise<void> {
+  await page.goto(bastUrl + '/edit');
+  const stepButton = page.getByRole('button', { name: /^Butir Pemeriksaan/ });
+  // Di HP hanya langkah aktif yang tampil di kepala wizard; pindah langkah lewat tombol Selanjutnya.
+  if (await stepButton.isVisible()) {
+    await stepButton.click();
+  } else {
+    await page.getByRole('button', { name: 'Selanjutnya', exact: true }).click();
+  }
+  await expect(itemCards(page).first()).toBeVisible();
+}
+
 /** Semua kartu butir di halaman Ubah BAST. */
 export function itemCards(page: Page): Locator {
   return page.locator('.fi-fo-repeater-item');
@@ -116,7 +129,7 @@ export async function answerItems(
   bastUrl: string,
   answers: Record<string, { answer?: 'Ya' | 'Tidak'; notes?: string }>,
 ): Promise<void> {
-  await page.goto(bastUrl + '/edit');
+  await openInspectionStep(page, bastUrl);
   for (const [question, { answer, notes }] of Object.entries(answers)) {
     const row = itemRow(page, question);
     await expect(row).toHaveCount(1);

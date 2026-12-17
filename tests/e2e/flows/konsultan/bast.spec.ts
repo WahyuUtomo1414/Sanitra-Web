@@ -6,7 +6,7 @@ import { submitCreate } from '../helpers/quotation-helpers';
 import { EMPLOYEES } from '../../fixtures/master-data';
 import {
   BAST_TEMPLATES, KONSULTAN_ITEMS, answerItems, chooseKind, createBast, downloadName, fillBastForm, itemCards, itemQuestions,
-  itemRow, openCreateBast, uploadSigned,
+  itemRow, openCreateBast, openInspectionStep, uploadSigned,
 } from '../helpers/bast-helpers';
 
 // BAST project Konsultan versi SRS (docs/task/bast/README.md): tahap dan template wajib, butir Ya/Tidak, Draft →
@@ -183,7 +183,7 @@ test.describe('BAST Konsultan', () => {
       });
 
       await page.setViewportSize({ width: 375, height: 812 });
-      await page.goto(bast + '/edit');
+      await openInspectionStep(page, bast);
       await expect(itemCards(page)).toHaveCount(KONSULTAN_ITEMS.length);
       // Pertanyaan tampil utuh (turun baris), tidak terpotong.
       expect(await itemQuestions(page)).toEqual([...KONSULTAN_ITEMS]);

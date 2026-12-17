@@ -66,10 +66,12 @@ test.describe('Master Template BAST', () => {
     let dialog = visibleDialog(page);
     await expect(dialog.getByRole('heading', { name: 'Tambah Butir Baru' })).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Pertanyaan / Pernyataan' }).fill(newQuestion);
-    await dialog.getByRole('switch', { name: 'Boleh unggah foto' }).click();
     await dialog.locator('button[type="submit"]').click();
     await expect(dialog).toBeHidden();
     await expect(rows(page).nth(1).locator('button.fi-select-input-btn')).toContainText(newQuestion);
+    // Izin foto diatur per baris template (kolom Foto), bukan di butir master.
+    await rows(page).nth(1).getByRole('switch').nth(1).click();
+    await expect(rows(page).nth(1).getByRole('switch').nth(1)).toHaveAttribute('aria-checked', 'true');
 
     // Ubah butir lewat tombol pensil.
     await rows(page).nth(1).getByRole('button', { name: 'Ubah', exact: true }).click();
@@ -92,8 +94,8 @@ test.describe('Master Template BAST', () => {
     await expect(third.locator('button.fi-select-input-btn')).toContainText(EXISTING_B);
 
     // Butir ketiga tidak wajib.
-    await third.getByRole('switch').click();
-    await expect(third.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    await third.getByRole('switch').first().click();
+    await expect(third.getByRole('switch').first()).toHaveAttribute('aria-checked', 'false');
 
     // Urutan: butir pertama diturunkan, lalu butir terakhir dinaikkan.
     expect(await rowTexts(page)).toEqual([EXISTING_A, editedQuestion, EXISTING_B]);

@@ -21,12 +21,12 @@ BAST **tidak** mengubah progres, status project, termin, atau Sales Order. Suppo
 
 | No | Pelaku | Langkah | Hasil |
 | --- | --- | --- | --- |
-| 1 | Admin | Menyusun **Template BAST** di Master Data: judul dokumen, tipe project (wajib), butir dalam tabel (pilih butir lama, tambah lewat +, ubah lewat pensil, urutan naik/turun, tanda wajib) | Template siap dipakai tipe project itu |
+| 1 | Admin | Menyusun **Template BAST** di Master Data: judul dokumen, tipe project (wajib), butir dalam tabel (pilih butir lama, tambah lewat +, ubah teks lewat pensil yang berlaku di semua template, urutan naik/turun, tanda Wajib dan Foto per template) | Template siap dipakai tipe project itu |
 | 2 | Teknis | Membuat BAST dari menu BAST atau tombol di project: pilih jenis, project, dan tahap (wajib). Nama Pekerjaan dan periode terisi dari tahap; isian yang sudah diketik tidak ditimpa saat tahap diganti | Nomor `BAST/YY/MM/0001` |
 | 3a | Teknis | Dengan Pemeriksaan: pilih template, butir disalin, halaman Ubah terbuka | Draft |
 | 3b | Teknis | Langsung: tanpa template | Lengkap, halaman Lihat terbuka |
 | 4 | Teknis | Bila diisi di lapangan: cetak **Form Isian** (dari BAST) atau **Form Kosong** (dari template) | Kertas untuk diisi tangan |
-| 5 | Teknis | Mengisi Ya/Tidak, catatan, dan foto per butir. Butir tampil sebagai kartu, nyaman dari HP | Lengkap bila semua butir wajib terjawab |
+| 5 | Teknis | Mengisi Ya/Tidak, catatan, dan foto per butir di halaman Ubah yang dibagi tiga langkah (Informasi, Butir Pemeriksaan, Para Pihak); langkah bisa diklik langsung dan Simpan ada di setiap langkah. Butir tampil sebagai kartu dengan ringkasan butir wajib terjawab, nyaman dari HP | Lengkap bila semua butir wajib terjawab |
 | 6 | Teknis | Mengunduh PDF dan meminta tanda tangan di luar aplikasi | – |
 | 7 | Teknis | Mengunggah dokumen bertanda tangan | Ditandatangani dan terkunci |
 
@@ -52,7 +52,7 @@ BAST **tidak** mengubah progres, status project, termin, atau Sales Order. Suppo
 | B-06 | Dengan Pemeriksaan wajib template yang aktif, punya butir, dan bertipe sama dengan project. Langsung tidak memakai template. | `CreateBastService`, `MsBastTemplate::usableFor` |
 | B-07 | Butir template disalin ke dokumen; perubahan template sesudahnya tidak mengubah BAST yang ada. | `CreateBastService` |
 | B-08 | Satu butir hanya sekali dalam satu template; butir nonaktif tidak bisa dipilih. | Form template |
-| B-09 | Foto hanya untuk butir yang mengizinkan, di `documents/bast/{id}/items`. | `UpdateBastService` |
+| B-09 | Foto hanya untuk butir yang diberi tanda Foto di template (sejak 18 Desember 2026 per baris template, bukan per butir master), di `documents/bast/{id}/items`. | `UpdateBastService` |
 | B-10 | PDF dan unggah bertanda tangan hanya saat Lengkap (PDF juga saat Ditandatangani). Form Isian bisa dicetak sebelum Ditandatangani. | `ViewTransBast`, `UploadSignedBastService` |
 | B-11 | Ubah dan hapus selama belum Ditandatangani. | `UpdateBastService`, `DeleteBastService`, `TransBastResource` |
 | B-12 | Satu project boleh punya banyak BAST; BAST tidak mengubah data lain. | – |
